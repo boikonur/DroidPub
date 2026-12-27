@@ -6,3 +6,4 @@ These tags are public reconstructions of the saved Windows releases. The origina
 - **v1.1** Add Droid Depot discovery and controls
 - **v1.2** Unify the Sphero and Depot selectors
 - **v1.3** Display firmware, bootloader and hardware versions
+- **v1.4** Handle disconnects and stale Bluetooth events

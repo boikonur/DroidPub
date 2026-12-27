@@ -9,7 +9,18 @@ export class WindowsTransport {
   constructor(bridge=globalThis.chrome?.webview) {
     this.bridge=bridge
     bridge?.addEventListener('message',({data:msg})=>{
-      if (msg.kind) return this.event(msg)
+      if (!msg || typeof msg!=='object')return
+      if (msg.kind) {
+        if(msg.kind==='lost'){
+          for(const [n,p] of this.pending){
+            if(p.id!==msg.id || p.op==='close')continue
+            clearTimeout(p.timer)
+            this.pending.delete(n)
+            p.reject(Error(msg.reason||'Bluetooth connection lost.'))
+          }
+        }
+        return this.event?.(msg)
+      }
       const pending=this.pending.get(msg.n)
       if (!pending) return
       this.pending.delete(msg.n)
@@ -26,8 +37,9 @@ export class WindowsTransport {
         this.pending.delete(n)
         reject(Error('Bluetooth operation timed out. Reconnect the droid.'))
       },op==='connect'?23000:5000)
-      this.pending.set(n,{resolve,reject,timer})
-      this.bridge.postMessage({n,op,...params})
+      this.pending.set(n,{resolve,reject,timer,id:params.id,op})
+      try { this.bridge.postMessage({n,op,...params}) }
+      catch(e){clearTimeout(timer);this.pending.delete(n);reject(e)}
     })
   }
 }
