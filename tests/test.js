@@ -260,9 +260,12 @@ console.log('PASS  Droid Depot chassis gating, R/BB motor packets, turns, audio,
 
 import {existsSync} from 'node:fs'
 import {grids,sprites} from '../app/emote-icons.js'
-assert.deepEqual(grids.D2,[7,11,14,15,16,17,19,20,21])
+assert.deepEqual(grids.D2.slice(0,9),[7,11,14,15,16,17,19,20,21])
+assert.deepEqual(grids.Q5.slice(0,9),[7,9,13,14,16,17,18,21,24])
 for(const model of ['D2','Q5','BB','GB']){
-  assert.equal(new Set(grids[model]).size,9)
+  const expected=['D2','Q5'].includes(model)?18:9
+  assert.equal(new Set(grids[model]).size,expected)
+  assert.equal(grids[model].length,expected)
   for(const id of grids[model])assert.ok(sprites[model][id])
   for(const sprite of Object.values(sprites[model]))
     assert.ok(existsSync(new URL('../app/emotes/'+sprite+'.png',import.meta.url)),sprite)

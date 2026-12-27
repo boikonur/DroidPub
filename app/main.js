@@ -511,13 +511,20 @@ $('beacon').onclick=()=>{
 }
 $('bbScan').onclick=()=>fire(22)
 const labels={...emotes,14:'Fall',dance:'Dance',panic:'Panic',20:'Spin',23:'Sleep pose',28:'Patrol alarm',29:'Patrol hit',30:'Patrolling'}
+const q5Titles={...movie,...labels}
+const d2Titles={...q5Titles,9:'Annoyed',10:'Chatty',13:'Happy',17:'Sad',18:'Sassy',19:'Scared'}
+const reactionTitles=()=>target==='D2'?d2Titles:q5Titles
 const badges={14:['fall','#de3945'],22:['scan','#2263e9'],12:['droid','#9653e3'],15:['laugh','#df8b08'],21:['yes','#049c77'],16:['no','#51688b'],7:['alarm','#e34951']}
 const soundList=['Hey','Chatty','Positive','Negative','Sad','Alarm']
 function reactionGrid(){
   const ids=target==='both'?groupGrid:grids[target]
   if(!ids)return '<div class="tiles">'+quick().map(id=>effectButton(id,labels[id])).join('')+'</div>'
   const kind=target==='BB'?'oval':target==='GB'?'gb':'reaction'
-  const titles=target==='BB'?names:target==='GB'?bb9:target==='D2'?{...labels,17:'Sad',19:'Scared'}:labels
+  const titles=target==='BB'?names:target==='GB'?bb9:reactionTitles()
+  if(target==='D2'||target==='Q5'){
+    const actions=[...ids,'dance','panic']
+    return '<div class="tiles original r2Quick">'+actions.map(id=>effectButton(id,titles[id])).join('')+'</div>'
+  }
   return '<div class="tiles original">'+ids.map(id=>effectButton(id,titles[id],kind)).join('')+
     '</div><div class="tiles routines">'+['dance','panic'].map(id=>effectButton(id,labels[id])).join('')+'</div>'
 }
@@ -549,7 +556,7 @@ function fire(id,raw=false) {
     else if(r.r2||id>=7)r.react(id,raw)
     else if(raw)r.react(id,true)
   })
-  toast((raw?bb9[id]:labels[id]||movie[id]||other[id]||'Motor'))
+  toast((raw?bb9[id]:reactionTitles()[id]||other[id]||'Motor'))
 }
 function quickSound(category) {
   if(localSounds()){

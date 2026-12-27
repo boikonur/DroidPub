@@ -188,3 +188,19 @@ header #targets{grid-template-columns:repeat(auto-fit,minmax(82px,1fr))}
 }
 @media(min-width:451px) and (max-width:625px){.fleet #modes{height:51px}}
 @media(max-width:370px){.fleet #modes button{letter-spacing:0;font-size:9px;min-width:0}}
+
+/* Full R2 reaction bank with two custom routines. */
+.tiles.r2Quick{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tiles.r2Quick button.emote{min-width:0;gap:4px;padding:5px 2px}
+.tiles.r2Quick button.emote img{width:30px;height:30px}
+@media(min-width:1040px){
+  .tiles.r2Quick button.emote{flex-direction:row;min-height:42px}
+  .tiles.r2Quick button.emote img{width:26px;height:26px}
+}
+@media(max-width:1039px){
+  .tiles.r2Quick button.emote{flex-direction:column;font-size:11px;gap:2px}
+}
+@media(max-width:420px){
+  .tiles.r2Quick{gap:4px}
+  .tiles.r2Quick button.emote{letter-spacing:0;font-size:10px}
+}

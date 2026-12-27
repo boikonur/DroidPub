@@ -120,7 +120,15 @@ try {
     for(const model of ['D2','Q5','BB','GB','both']){
       await page.click('[data-target="'+model+'"]')
       const icons=page.locator('#quick .emote img')
-      assert.equal(await icons.count(),11)
+      const r2=['D2','Q5'].includes(model)
+      assert.equal(await icons.count(),r2?20:11)
+      if(r2){
+        const labels=await page.locator('#quick .emote span').allTextContents()
+        assert.equal(new Set(labels).size,20)
+        assert.ok(!labels.includes('undefined'))
+        assert.ok(labels.includes(model==='D2'?'Chatty':'Whisper'))
+        assert.ok(labels.includes(model==='D2'?'Happy':'Search'))
+      }
       const family=['BB','GB'].includes(model)?'bb':'r2'
       for(const action of ['dance','panic']){
         const tile=page.locator('#quick [data-reaction="'+action+'"] img')
