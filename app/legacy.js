@@ -5,6 +5,7 @@ const check=data=>255-(data.reduce((a,b)=>a+b,0)&255)
 export function v1frame([d,c,...payload],seq) {
   let command
   switch(d*100+c) {
+    case 1700: command=[0,2];break
     case 1913: command=[0,1];break
     case 1904: command=[0,32];break
     case 1901: command=[0,34,0,0,0,0,0];break
