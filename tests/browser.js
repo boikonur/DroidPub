@@ -48,6 +48,7 @@ try {
             }
           })
         }
+        await new Promise(resolve=>window.cancelChooser=resolve)
         this.tried=true
         throw new DOMException('Canceled','NotFoundError')
       }
@@ -101,7 +102,15 @@ try {
     assert.deepEqual(await filters(),Array(6).fill('grayscale(1)'))
     await page.click('#connect')
     await page.click('#scan')
+    const scanChart=page.locator('#scanChart')
+    await scanChart.waitFor()
+    assert.equal(await scanChart.evaluate(el=>el.getAnimations({subtree:true}).length),4)
+    await page.emulateMedia({reducedMotion:'reduce'})
+    assert.equal(await scanChart.evaluate(el=>el.getAnimations({subtree:true}).length),0)
+    await page.emulateMedia({reducedMotion:'no-preference'})
+    await page.evaluate(()=>window.cancelChooser())
     await page.getByText(/No droid selected/).waitFor()
+    assert.ok(await scanChart.isHidden())
     await page.click('#scan')
     await page.locator('#devices .depot-logo').waitFor()
     const tips=page.locator('#connectionTips')
@@ -238,6 +247,7 @@ try {
         if(action==='scan'){
           for(const tag of ['ONE','TWO'])this.event({kind:'found',id:tag,name:'D2-'+tag})
           for(const tag of ['WHEEL','BALL'])this.event({kind:'found',id:tag,name:'DD-'+tag})
+          await new Promise(resolve=>window.finishScan=resolve)
           this.event({kind:'scanEnd'})
         }
         if(action!=='write')return
@@ -253,6 +263,9 @@ try {
     })
     await desktop.goto('http://127.0.0.1:'+server.address().port+'/DroidPub/')
     await desktop.click('#connect')
+    await desktop.locator('#scanChart').waitFor()
+    await desktop.evaluate(()=>window.finishScan())
+    await desktop.locator('#scanChart').waitFor({state:'hidden'})
     assert.ok(await desktop.locator('#connectionHelp').isVisible())
     assert.ok(await desktop.locator('#connectionTips').isHidden())
     await desktop.click('#connectionHelp')
@@ -298,6 +311,7 @@ try {
     assert.ok(await desktop.locator('#parkPlace').isHidden())
     await desktop.click('#close')
     await desktop.click('#connect')
+    await desktop.evaluate(()=>window.finishScan())
     for(const [id,type] of [['WHEEL','wheels'],['BALL','ball']]){
       await desktop.click('[data-link="'+id+'"]')
       await desktop.locator('#depotType[open]').waitFor()

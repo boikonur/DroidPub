@@ -249,3 +249,11 @@ header #targets:has(button:nth-child(8)) button .photo{width:26px;height:26px}
 #connectionHelp[aria-expanded="true"]{color:#fff;background:#355778}
 #connectionTips{padding:12px 14px;border-left:3px solid #8ad6ff;background:#152b44;margin:0}
 @media(max-width:480px){#modal>.row:has(#connectionHelp:not([hidden])){padding:12px;gap:4px}#modalTitle{letter-spacing:.06em}}
+
+.scanRow{min-height:48px}
+#scanStatus{flex:1;min-width:0}
+#scanChart{stroke:#abe4ff;stroke-width:2;fill:none;filter:drop-shadow(0 0 3px #389dff)}
+.scanOrbit{transform-origin:0 0;animation:scanOrbit linear infinite}
+@keyframes scanOrbit{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.scanOrbit{animation:none}}
+@media(max-width:480px){#scanChart{width:36px;height:36px}.scanRow{gap:7px}.scanRow #scan{font-size:12px;padding:4px}}

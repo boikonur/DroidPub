@@ -60,3 +60,18 @@ export function padFace() {
     <g id="bearing"><path d="M171 1h18l-9 11z" fill="#60b6ff"/></g></svg>
     <div id="stick"><div></div></div>`
 }
+
+// Compact counterpart of the Windows startup chart. CSS owns the animation.
+export function scanChart(){
+  const orbits=[[39,4,36,6],[29,7,154,-4.7],[19,4,258,3.2],[11,3,84,-2.6]]
+  return `<svg id="scanChart" viewBox="-50 -50 100 100" width="48" height="48" aria-hidden="true" hidden>
+    <circle r="46" opacity=".65" stroke-dasharray="1.5 4.52"/>
+    <circle r="42" stroke-width="1" opacity=".5"/>
+    ${orbits.map(([r,s,a,t])=>`<g transform="rotate(${a})"><g class="scanOrbit" style="animation-duration:${Math.abs(t)}s;animation-direction:${t<0?'reverse':'normal'}">
+      <circle r="${r}" stroke-dasharray="${2*Math.PI*r-9} 9" stroke-dashoffset="-5"/>
+      <path d="M0 0H${r}" stroke-width="1.3" opacity=".7"/>
+      <circle cx="${r}" r="${s}" fill="#123359"/><circle cx="${r}" r="1" fill="white"/>
+    </g></g>`).join('')}
+    <circle r="3" fill="white"/>
+  </svg>`
+}

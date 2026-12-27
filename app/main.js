@@ -7,7 +7,7 @@ import { WebBluetoothTransport } from './webble.js'
 import { WindowsTransport } from './transport.js'
 import { models,photo,bb9 } from './models.js'
 import { DepotUnit,depotPanel } from './depot.js'
-import { icon, padFace } from './graphics.js'
+import { icon, padFace, scanChart } from './graphics.js'
 import { emotes, movie, other, sounds } from './catalog.js'
 import { installModes } from './modes.js'
 import {firmwarePanel} from './firmware.js'
@@ -337,6 +337,7 @@ function showDevices() {
   if(!$('devices')) return
   const list=new Map([...devices,...robots])
   $('scanStatus').textContent=scanMessage||(scanning?(native.browser?'Select a droid in the browser…':'Scanning nearby…'):list.size?'Scan complete.':'No droids found. Wake them and scan again.')
+  $('scanChart').toggleAttribute('hidden',!scanning)
   $('scan').disabled=scanning||!!native.unavailable
   $('devices').innerHTML=[...list.values()].map(({id,name,rssi})=>{
     const r=robots.get(id)
@@ -361,7 +362,7 @@ $('connectionHelp').onclick=()=>{
 function connections() {
   modal('Bluetooth devices',`<p id="connectionTips" hidden>Wake the droid and close any connected apps. Sphero models start with <b>D2-, Q5-, BB-</b> or <b>GB-</b>. For Galaxy’s Edge, turn off the handheld remote and connect your <b>DD-</b> droid. Choose its type after it connects. Connecting can wake a droid.</p>
     ${native.browser&&!native.unavailable?'<p>Keep this tab visible while driving. Stop before switching apps or locking the screen. A suspended page cannot guarantee a stop.</p>':''}
-    <div class="row"><small id="scanStatus"></small><button id="scan" class="link">${icon('refresh')} Scan again</button></div>
+    <div class="row scanRow">${scanChart()}<small id="scanStatus" role="status"></small><button id="scan" class="link">${icon('refresh')} Scan again</button></div>
     <div id="devices" class="stack"></div>`,true)
   $('scan').onclick=scan
   $('devices').onclick=e=>{
@@ -380,7 +381,6 @@ function connections() {
     scanMessage=native.unavailable||'Select one droid at a time, then press Connect.'
     $('scan').textContent='Choose droid'
     $('scan').hidden=!!native.unavailable
-    $('scanStatus').setAttribute('role','status')
     showDevices()
   } else scan()
 }
