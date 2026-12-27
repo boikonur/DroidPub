@@ -58,6 +58,12 @@ try {
     assert.equal(await page.locator('.padcard #driveHint').count(),1)
     assert.equal(await page.locator('.foot #driveHint').count(),0)
     assert.equal(await page.locator('html').evaluate(el=>getComputedStyle(el).colorScheme),'dark')
+    const checkMenuOrder=async()=>{
+      const targets=await page.locator('#targets').boundingBox()
+      const modes=await page.locator('#modes').boundingBox()
+      assert.ok(targets.y+targets.height<=modes.y,'Droid selector must appear above modes')
+    }
+    await checkMenuOrder()
     const photos=page.locator('#targets img.photo')
     const paths=await photos.evaluateAll(async images=>{
       await Promise.all(images.map(i=>i.decode()))
@@ -93,6 +99,7 @@ try {
     const modeIds=()=>page.locator('#modes button').evaluateAll(buttons=>buttons.map(b=>b.dataset.page))
     assert.deepEqual(await modeIds(),['drive','location','tour','duet'])
     assert.ok(await page.locator('#fwOpen').isHidden())
+    await checkMenuOrder()
     await page.click('[data-page="tour"]')
     assert.match(await page.locator('.parkIntro').innerText(),/Blue · Resistance/)
     assert.equal(await page.locator('#bankDD option').count(),12)

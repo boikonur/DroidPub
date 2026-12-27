@@ -160,3 +160,31 @@ footer,.foot{color:#b6cadd}
   #targets .linked[data-target^="DD:"] span{white-space:normal}
 }
 #targets button.linked[data-target^="DD:"]:after{top:1px;right:1px;width:6px;height:6px}
+
+/* Select a droid first, then a mode for that family. */
+header .bar{height:auto;min-height:80px;padding-block:10px;gap:14px}
+header #targets{grid-template-columns:repeat(auto-fit,minmax(82px,1fr))}
+.fleet{margin:10px 0 16px;gap:18px}
+.fleet #modes{order:0;height:52px;flex:1;min-width:0;gap:clamp(12px,2vw,30px)}
+.fleet .connection{margin-left:auto}
+.fleet #stop{margin-left:0}
+@media(min-width:941px) and (max-width:1290px){
+  header #targets button{flex-direction:column;gap:3px;font-size:12px;padding:5px 1px}
+  header #targets button span{text-align:center}
+  header #targets .photo{width:26px;height:26px}
+  header .bar{gap:8px}
+  header #targets{grid-template-columns:repeat(auto-fit,minmax(72px,1fr))}
+}
+@media(max-width:940px){
+  header .bar{flex-wrap:wrap;gap:9px}
+  header #targets{order:3;flex:1 0 100%;grid-template-columns:repeat(auto-fit,minmax(75px,1fr))}
+  .fleet{gap:8px;margin:0 0 12px}
+  .fleet #modes{grid-column:1/-1;width:100%;justify-content:space-between;gap:4px;height:48px}
+  .fleet .connection{margin-left:0}
+}
+@media(max-width:625px){
+  header #targets{grid-template-columns:repeat(4,1fr)}
+  .fleet #modes{height:36px}
+}
+@media(min-width:451px) and (max-width:625px){.fleet #modes{height:51px}}
+@media(max-width:370px){.fleet #modes button{letter-spacing:0;font-size:9px;min-width:0}}

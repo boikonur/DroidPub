@@ -13,12 +13,12 @@
 <body>
 <header><div class="wrap bar">
   <div class="brand"><img src="droiddeck.ico" alt="" width="37" height="37">Droid Pub</div>
-  <nav id="modes" aria-label="Modes"></nav>
+  <div id="targets" class="switch" role="group" aria-label="Choose a droid"></div>
   <div class="tools"><button id="help" class="bare" aria-label="Help and shortcuts" title="Help and shortcuts" data-icon="help"></button><button id="connect" class="primary" data-icon="bluetooth">Connect</button></div>
 </div></header>
 <main class="wrap">
   <div class="fleet">
-    <div id="targets" class="switch" aria-label="Control target"></div>
+    <nav id="modes" aria-label="Modes"></nav>
     <div class="connection"><span id="status"></span><button class="link" id="fwOpen">Firmware</button></div>
     <button id="stop" data-icon="stop">Stop all <kbd>Space</kbd></button>
   </div>
