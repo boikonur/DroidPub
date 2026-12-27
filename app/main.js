@@ -74,6 +74,8 @@ function modal(title,html,wide=false) {
   $('modalTitle').textContent=title
   dialog.classList.toggle('wide',wide)
   $('content').innerHTML=html+'<p class="notice" id="notice" hidden></p>'
+  $('connectionHelp').hidden=!$('connectionTips')
+  $('connectionHelp').setAttribute('aria-expanded','false')
   dialog.showModal()
   dialog.scrollTop=0
 }
@@ -349,8 +351,15 @@ function showDevices() {
       ${r?.active?(dd?'':'<button title="Sleep and disconnect" aria-label="Sleep and disconnect" data-sleep="'+key+'" class="bare">'+icon('sleep')+'</button>')+'<button data-unlink="'+key+'">Disconnect</button>':'<button class="primary" data-link="'+key+'" '+(busy?'disabled':'')+'>Connect</button>'}</div>`
   }).join('')
 }
+$('connectionHelp').onclick=()=>{
+  const tips=$('connectionTips')
+  if(!tips)return
+  tips.hidden=!tips.hidden
+  $('connectionHelp').setAttribute('aria-expanded',String(!tips.hidden))
+  if(!tips.hidden)dialog.scrollTop=0
+}
 function connections() {
-  modal('Bluetooth devices',`<p>Wake the droid and close any connected apps. Sphero models start with <b>D2-, Q5-, BB-</b> or <b>GB-</b>. For Galaxy’s Edge, turn off the handheld remote and connect your <b>DD-</b> droid. Choose its type after it connects. Connecting can wake a droid.</p>
+  modal('Bluetooth devices',`<p id="connectionTips" hidden>Wake the droid and close any connected apps. Sphero models start with <b>D2-, Q5-, BB-</b> or <b>GB-</b>. For Galaxy’s Edge, turn off the handheld remote and connect your <b>DD-</b> droid. Choose its type after it connects. Connecting can wake a droid.</p>
     ${native.browser&&!native.unavailable?'<p>Keep this tab visible while driving. Stop before switching apps or locking the screen. A suspended page cannot guarantee a stop.</p>':''}
     <div class="row"><small id="scanStatus"></small><button id="scan" class="link">${icon('refresh')} Scan again</button></div>
     <div id="devices" class="stack"></div>`,true)

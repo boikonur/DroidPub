@@ -243,3 +243,9 @@ header #targets:has(button:nth-child(8)) button .photo{width:26px;height:26px}
 
 .fallWarning{display:flex;align-items:center;gap:14px;padding:14px;color:#ffcf77;background:#442b11;border:1px solid #ecae45;border-radius:6px;line-height:1.45}
 .fallWarning svg{flex:none}
+
+#modalTitle{margin-right:auto}
+#connectionHelp,#close{flex:none;width:36px;height:36px}
+#connectionHelp[aria-expanded="true"]{color:#fff;background:#355778}
+#connectionTips{padding:12px 14px;border-left:3px solid #8ad6ff;background:#152b44;margin:0}
+@media(max-width:480px){#modal>.row:has(#connectionHelp:not([hidden])){padding:12px;gap:4px}#modalTitle{letter-spacing:.06em}}
