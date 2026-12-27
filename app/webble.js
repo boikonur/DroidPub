@@ -5,6 +5,7 @@ const prefixes=['D2-','Q5-','BB-','GB-','DD-']
 export const chooserOptions={
   filters:[...prefixes.map(namePrefix=>({namePrefix})),{name:'DROID'},{services:[profiles.depot.service]},
     {manufacturerData:[{companyIdentifier:0x0183}]}],
+  optionalManufacturerData:[0x0183],
   optionalServices:[...new Set(Object.values(profiles).flatMap(p=>[p.service,...p.init.map(([service])=>service)]))]
 }
 function deviceName(device){
@@ -28,6 +29,7 @@ export class WebBluetoothTransport extends MobileTransport {
   }
   async scan(){
     if(this.unavailable)throw Error(this.unavailable)
+    this.stopWatch()
     const ticket=++this.scanId
     try {
       // No await before requestDevice: the picker requires an active user gesture.
@@ -36,6 +38,7 @@ export class WebBluetoothTransport extends MobileTransport {
       const name=deviceName(device)
       this.grants.set(device.id,{device,name})
       this.event({kind:'found',id:device.id,name})
+      if(name.startsWith('DD-'))this.watchChip(device)
       this.event({kind:'scanEnd',reason:this.devices.has(device.id)?'Already connected.':'Selected '+name+'. Press Connect to wake it.'})
     } catch(e){
       if(ticket!==this.scanId)return
@@ -43,7 +46,31 @@ export class WebBluetoothTransport extends MobileTransport {
       else throw Error(e.name==='SecurityError'?'Bluetooth permission blocked. Open this page directly and allow Bluetooth.':e.message)
     }
   }
-  async endScan(){this.scanId++}
+  // Advertisement events are optional. A missing grant must never block GATT.
+  watchChip(device){
+    if(!device.watchAdvertisements)return
+    const controller=new AbortController()
+    const listener=e=>{
+      const view=e.manufacturerData?.get(0x0183)
+      if(!view||view.byteLength!==6||view.getUint8(0)!==3||view.getUint8(1)!==4)return
+      this.event({kind:'personality',id:device.id,data:Array.from(new Uint8Array(view.buffer,view.byteOffset,6))})
+      cleanup()
+    }
+    const cleanup=()=>{
+      if(this.unwatch!==cleanup)return
+      this.unwatch=null
+      clearTimeout(timer)
+      device.removeEventListener('advertisementreceived',listener)
+      controller.abort()
+    }
+    const timer=setTimeout(cleanup,10000)
+    this.unwatch=cleanup
+    device.addEventListener('advertisementreceived',listener)
+    try {Promise.resolve(device.watchAdvertisements({signal:controller.signal})).catch(cleanup)}
+    catch {cleanup()}
+  }
+  stopWatch(){this.unwatch?.()}
+  async endScan(){this.scanId++;this.stopWatch()}
   current(d){
     if(this.devices.get(d.id)!==d)throw Error('Bluetooth session ended.')
   }

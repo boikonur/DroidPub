@@ -1,7 +1,23 @@
-Droid Pub 1.7.0   /   Windows x64
+Droid Pub 1.8.0   /   Windows x64
 Independent Bluetooth remote for Sphero and Galaxy's Edge Droid Depot
 
-GALAXY'S EDGE
+GALAXY'S EDGE EXPERIENCES
+Select a Depot tile and open Galaxy's Edge. For sound cues, connect the
+droid first. With two connected droids, use Droid conversation for a
+call and reply. Sound groups and tracks start at 1 on screen. Most chips
+have only a few tracks in each group. Some sounds include movement.
+
+To broadcast from Windows, leave your droids awake and disconnected.
+Choose a location or a visiting personality and press Broadcast. Other
+nearby droids may react. Use only in a private, clear space. Keep the
+window focused. Closing the dialog, losing focus or pressing Stop ends
+future cues and broadcasts. A clip already sent may finish playing.
+Single broadcasts last 90 seconds. A tour visits six areas once each.
+Advertising depends on your Bluetooth adapter and is experimental.
+Inspired by The Forgettable Mister Ruthsarian's Droid Toolbox.
+https://github.com/ruthsarian/Droid-Toolbox
+
+CONNECTING A DROID DEPOT DROID
 1. Switch off the handheld remote, close other control apps
    and restart the droid. Choose Connect. Look for Droid Depot and DD-
    followed by the last four digits of its Bluetooth address.

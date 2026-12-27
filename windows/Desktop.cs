@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using Windows.Devices.Bluetooth.Advertisement;
+using Windows.Storage.Streams;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -50,7 +52,7 @@ sealed class Desktop : Form
     }
     Desktop()
     {
-        Text = "Droid Pub 1.7.0  -  Sphero and Droid Depot";
+        Text = "Droid Pub 1.8.0  -  Sphero and Droid Depot";
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         BackColor = Color.FromArgb(242,245,251);
         StartPosition = FormStartPosition.CenterScreen;
@@ -134,6 +136,9 @@ sealed class Desktop : Form
             if (scanner != current) return;
             discovered[id]=name;
             Post(new {kind="found",id,name,rssi});
+        });
+        current.Personality = (id,data)=>UI(()=>{
+            if(scanner==current) Post(new {kind="personality",id,data});
         });
         current.Ended = reason=>UI(()=>{
             if (scanner!=current) return;
@@ -231,6 +236,47 @@ sealed class Desktop : Form
             }
         }
     }
+    // One finite advertisement at a time. Only accept the supported Depot formats.
+    BluetoothLEAdvertisementPublisher publisher;
+    System.Threading.Timer expiry;
+    void StopBeacon()
+    {
+        var old=publisher;
+        publisher=null;
+        if(expiry!=null) { expiry.Dispose(); expiry=null; }
+        if(old!=null) BleErrors.Guard(()=>old.Stop());
+    }
+    void StartBeacon(Request req)
+    {
+        var b=req.packet;
+        if (b==null || b.Length!=6 || b[1]!=4 ||
+            !(b[0]==10 && b[2]>=1 && b[2]<=7 && b[2]!=4 && b[3]==12 && b[4]==166 && b[5]==1 ||
+              b[0]==3 && b[2]==68 && b[3]==129 && (b[4]==130 || b[4]==138 || b[4]==146) && b[5]>=1 && b[5]<=16))
+            throw new Exception("Invalid Depot beacon.");
+        if(!ContainsFocus && Form.ActiveForm!=this) throw new Exception("Focus Droid Pub before broadcasting.");
+        StopBeacon();
+        var p=new BluetoothLEAdvertisementPublisher();
+        using(var writer=new DataWriter()){
+            writer.WriteBytes(b);
+            p.Advertisement.ManufacturerData.Add(new BluetoothLEManufacturerData(0x0183,writer.DetachBuffer()));
+        }
+        p.StatusChanged += (sender,args)=>UI(()=>{
+            if(publisher!=p)return;
+            var state=args.Status;
+            if(state==BluetoothLEAdvertisementPublisherStatus.Aborted || state==BluetoothLEAdvertisementPublisherStatus.Stopped)
+                StopBeacon();
+            Post(new {kind="beacon",id=req.id,status=state.ToString(),reason=args.Error.ToString()});
+        });
+        publisher=p;
+        try {
+            p.Start();
+            expiry=new System.Threading.Timer(_=>UI(()=>{
+                if(publisher!=p)return;
+                StopBeacon();
+                Post(new {kind="beacon",id=req.id,status="Expired"});
+            }),null,130000,System.Threading.Timeout.Infinite);
+        } catch {StopBeacon();throw;}
+    }
     async void Message(object sender, CoreWebView2WebMessageReceivedEventArgs evt)
     {
         if(evt.Source!=home || exiting) return;
@@ -239,6 +285,8 @@ sealed class Desktop : Form
             req=json.Deserialize<Request>(evt.WebMessageAsJson);
             switch(req.op) {
                 case "firmwareFile": await Task.Run(()=>SaveFirmware(req.id)); break;
+                case "beacon": StartBeacon(req); break;
+                case "endBeacon": StopBeacon(); break;
                 case "scan": await Scan(); break;
                 case "endScan": StopScan(); break;
                 case "connect": await Connect(req.id); break;
@@ -263,11 +311,13 @@ sealed class Desktop : Form
     async void Backup(Link link) { await link.Brake(); }
     void Pause()
     {
+        StopBeacon();
         Post(new {kind="blur"});
         foreach(var link in links.Values.ToArray()) Backup(link);
     }
     void Reset()
     {
+        StopBeacon();
         StopScan();
         foreach(var link in links.Values) link.Dispose();
         links.Clear();
@@ -278,6 +328,7 @@ sealed class Desktop : Form
         e.Cancel=true;
         if(exiting) return;
         exiting=true;
+        StopBeacon();
         watchdog.Stop();
         await Task.Yield();
         await Task.WhenAny(Task.WhenAll(links.Values.Select(l=>l.Brake())),Task.Delay(700));

@@ -1,5 +1,7 @@
 # Web Bluetooth
 
+**Galaxy’s Edge in a browser.** Connect a Depot droid for location sounds and tours, or two for a conversation. If the browser supplies manufacturer data through advertisement events, Droid Pub can also show the chip and faction. Missing data does not prevent connecting. Broadcasting location or droid beacons requires the Windows app.
+
 [Launch Droid Pub](https://boikonur.github.io/DroidPub/) in a regular Chrome or Edge tab on Windows or Chrome on Android. iPhone Safari does not support Web Bluetooth. Direct Bluetooth requires a browser that exposes the Web Bluetooth API. No installation, BLE relay or GitHub login is needed.
 
 1. Place the droid on clear, level flooring and unplug the charging cable. Wake the droid and close any other connected app, including Droid Pub for Windows. Turn off the handheld remote for Droid Depot.

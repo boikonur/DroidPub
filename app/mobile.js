@@ -23,9 +23,12 @@ export class MobileTransport {
     this.scanning=true
     await this.client.requestLEScan({},result=>{
       let name=result.localName||result.device.name||''
-      if(name.toUpperCase()==='DROID'||result.uuids?.includes(profiles.depot.service))name='DD-'+result.device.deviceId.replace(/[^0-9a-f]/gi,'').slice(-4)
+      const data=result.manufacturerData?.[0x0183]
+      const depotAd=data?.byteLength===6&&data.getUint8(0)===3&&data.getUint8(1)===4
+      if(depotAd||name.toUpperCase()==='DROID'||result.uuids?.includes(profiles.depot.service))name='DD-'+result.device.deviceId.replace(/[^0-9a-f]/gi,'').slice(-4)
       if(this.scanning&&/^(D2|Q5|BB|GB|DD)-/i.test(name))
         this.event({kind:'found',id:result.device.deviceId,name,rssi:result.rssi})
+      if(this.scanning&&depotAd)this.event({kind:'personality',id:result.device.deviceId,data:Array.from(new Uint8Array(data.buffer,data.byteOffset,6))})
     })
     this.timer=setTimeout(async()=>{
       await this.endScan()

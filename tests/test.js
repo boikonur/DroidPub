@@ -292,3 +292,42 @@ assert.ok(powerEvents.some(([kind])=>kind==='halt'))
 batteryReply(23,1)
 assert.equal(powerUnit.battery,'Good')
 console.log('PASS  R2 voltage warnings independent of displayed 3.66 V and critical stop')
+
+import {identify,beacon,banks,places,tour,galaxyPanel} from '../app/galaxy.js'
+assert.equal(banks.length,12)
+for(const [id,name] of Object.entries(places)){
+  assert.equal(banks[id-1],name)
+  assert.deepEqual(beacon('location',+id),[10,4,+id,12,166,1])
+}
+assert.deepEqual(beacon('visitor',5),[3,4,68,129,146,5])
+assert.equal(identify(beacon('visitor',2)).label,'BB-Series · Scoundrel')
+assert.equal(identify(beacon('visitor',11)).label,'C1-Series · Resistance')
+assert.equal(identify([3,4,68,1,146,231]).label,'Chip 231 · First Order')
+assert.equal(identify([3,4,68,129,138]),null)
+assert.equal(identify(beacon('location',1)),null)
+assert.throws(()=>beacon('location',4))
+assert.throws(()=>beacon('visitor',17))
+const itinerary=tour(5)
+assert.equal(itinerary[0],5)
+assert.deepEqual(itinerary.sort(),[1,2,3,5,6,7])
+const controls={},get=id=>controls[id]??={},requests=[],cues=[]
+const actors=[{name:'First',active:true,profile:'wheels'},{name:'Second',active:true,profile:'ball'}]
+const park=galaxyPanel({$:get,native:{bridge:{},async call(op,args){requests.push({op,args})}},
+  current:()=>actors[0],units:()=>actors,choice:()=>'',modal:()=>{},sound:(...args)=>cues.push(args)})
+get('parkOpen').onclick()
+get('parkPlace').value='2'
+get('parkMode').value='visitor'
+get('parkChip').value='5'
+get('parkStart').onclick()
+assert.deepEqual(requests[0].args.packet,beacon('visitor',5))
+park.status({id:requests[0].args.id,status:'Started'})
+assert.match(get('parkStatus').textContent,/Broadcasting/)
+park.stop()
+assert.equal(requests[1].op,'endBeacon')
+get('parkMode').value='duet'
+get('parkOther').value='0'
+get('parkStart').onclick()
+assert.deepEqual(cues[0],[actors[0],1,0])
+park.disconnect(actors[1])
+assert.equal(get('parkStatus').textContent,'Droid disconnected')
+console.log('PASS  Galaxy’s Edge bank numbers, chip and faction, beacons, tour and conversation cancellation')

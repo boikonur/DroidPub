@@ -1,3 +1,4 @@
+import {banks} from './galaxy.js'
 // Galaxy's Edge Droid Depot. This is a separate GATT command format.
 // Drive is relative to the chassis, with separate packets for both motors.
 import {clamp} from './protocol.js'
@@ -55,6 +56,9 @@ export class DepotUnit {
       this.report('state',this)
     }
   }
+  playTrack(bank,track){
+    this.enqueue('Play sound',[depotPacket.bank(bank),depotPacket.play(track)])
+  }
   enqueue(key,packets,opts={}) {
     if(this.closed||!this.active)return
     this.queue=this.queue.filter(b=>b.key!==key)
@@ -72,7 +76,7 @@ export class DepotUnit {
           if(batch.canceled||this.closed)break
           const clear=batch.key==='stop' && i===batch.packets.length-1
           await this.write(p,{...batch.opts,clear})
-          if(i+1<batch.packets.length)await wait(18)
+          if(i+1<batch.packets.length)await wait(batch.key==='Play sound'?100:18)
         }
         this.current=null
       }
@@ -125,7 +129,7 @@ export class DepotUnit {
 export function depotPanel({$,icon,choice,need,toast,release,current,profile:readProfile}) {
   const d=depotPacket
   $('depotControls').innerHTML=`<article class="card controls">
-    <div class="row"><h2 id="depotHeading">Droid controls</h2><span class="tag">Droid Depot</span></div>
+    <div class="row"><h2 id="depotHeading">Droid controls</h2><button id="parkOpen" class="link">Galaxy’s Edge ${icon('arrow',16)}</button></div>
     <p id="depotGuide"></p>
     <div class="stances" id="depotDome">
       <button id="depotLeft">${icon('left')}Dome</button><button id="depotZero">Center</button><button id="depotRight">Dome${icon('right')}</button>
@@ -134,8 +138,8 @@ export function depotPanel({$,icon,choice,need,toast,release,current,profile:rea
     </article>
     <article class="card controls">
     <div class="row"><h2 id="depotSoundTitle">Sounds &amp; lights</h2><button class="link" id="depotNext">Next sound ${icon('arrow',16)}</button></div>
-      <div class="inline"><select id="bankDD" class="full" aria-label="Sound bank">${choice({0:'Default',1:'General',2:'Droid Depot',3:'Resistance',4:'Bank 4',5:'Nearby droid',6:'Marketplace',7:'First Order',8:'Activation',9:'Motors',10:'Bank 10',11:'Accessory'},1)}</select>
-      <select id="clipDD" aria-label="Track">${choice(Object.fromEntries(Array.from({length:16},(_,i)=>[i,'Track '+(i+1)])))}</select>
+      <div class="inline"><select id="bankDD" class="full" aria-label="Sound bank">${choice(banks.map((name,i)=>(i+1)+' · '+name),0)}</select>
+      <select id="clipDD" aria-label="Track">${choice(Object.fromEntries(Array.from({length:99},(_,i)=>[i,'Track '+(i+1)])))}</select>
       <button id="playDD" class="primary">${icon('play',15)}Play</button></div>
       <div class="inline">${icon('sound')}<input type="range" min="0" max="100" value="50" id="volumeDD" aria-label="Depot volume"><output id="volDD">50%</output></div>
       <div class="split" id="lightsDD"><button id="onDD">Lights on</button><button id="offDD">Lights off</button></div>
@@ -150,7 +154,7 @@ export function depotPanel({$,icon,choice,need,toast,release,current,profile:rea
   $('depotLeft').onclick=()=>head(1)
   $('depotRight').onclick=()=>head(-1)
   $('depotZero').onclick=()=>head(0)
-  $('playDD').onclick=()=>action('Play sound',[d.bank(+$('bankDD').value),d.play(+$('clipDD').value)])
+  $('playDD').onclick=()=>{if(need())current().playTrack(+$('bankDD').value,+$('clipDD').value)}
   $('depotNext').onclick=()=>action('Next sound',[d.next])
   $('onDD').onclick=()=>action('Lights on',[d.lights(true)])
   $('offDD').onclick=()=>action('Lights off',[d.lights(false)])
@@ -163,7 +167,7 @@ export function depotPanel({$,icon,choice,need,toast,release,current,profile:rea
     const profile=readProfile()
     $('depotHeading').textContent=profile==='wheels'?'Dome & steering':profile==='ball'?'Ball steering':'Choose chassis'
     $('depotSoundTitle').textContent=profile==='wheels'?'Sounds & lights':'Sounds'
-    $('depotGuide').textContent=current()?current().name+' · Galaxy’s Edge':'Turn off the handheld remote, restart your droid and choose Connect.'
+    $('depotGuide').textContent=current()?current().name+' · '+(current().personality?.label||'Personality unavailable'):'Turn off the handheld remote, restart your droid and choose Connect.'
     $('lightsDD').hidden=$('depotDome').hidden=profile!=='wheels'
     $('depotTip').textContent=profile==='wheels'?'Q / E nudges the dome. C requests center. C-series support may vary.':
       profile==='ball'?'Up and down roll the ball. Left and right rotate it.':'Choose wheels or ball to enable drive commands.'

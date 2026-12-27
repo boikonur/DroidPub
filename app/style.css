@@ -303,3 +303,13 @@ nav{gap:clamp(10px,1.4vw,25px)}
 .typeBody [data-profile]{flex-direction:column;gap:4px;padding:18px 4px;background:#f6f9fd}
 .typeBody [data-profile] strong{font-size:21px;color:var(--blue)}
 .typeBody [data-profile]:is(:hover,:focus-visible){border-color:var(--blue);background:#edf4ff}
+
+.parkIntro,#parkStatus{background:#edf4ff;padding:12px 15px;border-radius:12px;color:#164aad;font-weight:650;overflow-wrap:anywhere}
+#parkOptions{border:0;margin:0;padding:0;min-width:0}
+#parkOptions label{font-size:13px;font-weight:650;gap:6px;min-width:0}
+#parkOptions select{width:100%;min-width:0;max-width:100%;font-size:14px}
+#parkHint{line-height:1.55}
+#parkStop{color:#b52237}
+#depotControls #bankDD{min-width:0}
+#parkOpen{white-space:nowrap}
+@media(max-width:480px){#parkOptions .split{grid-template-columns:1fr}#parkOpen{font-size:13px}}

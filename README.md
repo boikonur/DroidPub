@@ -17,9 +17,19 @@ Droid Pub is an independent fan project. The MIT license covers the code. See [a
 
 [Quick start](docs/Quick-start.txt) · [Mobile port](docs/PORTING.md) | [Hardware](docs/R2-D2-architecture.md) | [Firmware research](docs/R2-firmware-report.md)
 
+## Galaxy’s Edge
+
+Choose a Depot tile and open **Galaxy’s Edge**. With a connected droid you can play a location sound or start a six-stop tour. Connect two custom droids to hear them answer each other. These are timed sound cues. Some clips can also move the droid.
+
+The Windows app can also broadcast location and nearby-droid beacons on adapters that support Bluetooth LE advertising. For this mode leave your droids awake and disconnected. Use a clear private area where nearby droids can react safely. This feature is experimental. Physical beacon reception has not been verified.
+
+The scanner displays personality and faction when the droid advertises them and the platform supplies the data. A removable chip can change the personality, so you still choose the drive type after connecting.
+
+Thanks to **The Forgettable Mister Ruthsarian** for [Droid Toolbox](https://github.com/ruthsarian/Droid-Toolbox), the inspiration and protocol reference for the beacons, chip IDs and audio groups. [Original MIT notice](docs/Droid-Toolbox-license.txt)
+
 ## Run and build
 
-Open `dist/DroidPub-1.7.0/DroidPub.exe` with its neighboring files or extract the whole Windows ZIP. Use Windows 10 version 1903 or later on x64, .NET Framework 4.8, a Bluetooth Low Energy central adapter and Microsoft Edge WebView2 Runtime. Windows 11 is the tested platform. No Node installation is needed for normal use.
+Open `dist/DroidPub-1.8.0/DroidPub.exe` with its neighboring files or extract the whole Windows ZIP. Use Windows 10 version 1903 or later on x64, .NET Framework 4.8, a Bluetooth Low Energy central adapter and Microsoft Edge WebView2 Runtime. Windows 11 is the tested platform. No Node installation is needed for normal use.
 
 Build from the project directory with 64-bit PowerShell. The script uses the .NET Framework compiler and Windows WinMetadata. The first build downloads the pinned Microsoft WebView2 NuGet package, checks SHA-256, then creates the folder and ZIP in `dist`.
 

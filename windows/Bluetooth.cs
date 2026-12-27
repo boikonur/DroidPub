@@ -40,6 +40,7 @@ sealed class Discovery : IDisposable
 {
     BluetoothLEAdvertisementWatcher watcher;
     public Action<string, string, int> Found;
+    public Action<string,byte[]> Personality;
     public Action<string> Ended;
     async Task Begin()
     {
@@ -54,10 +55,18 @@ sealed class Discovery : IDisposable
             var name = e.Advertisement.LocalName ?? "";
             // Some Depot firmware advertises only Disney manufacturer data.
             // Always confirm the vendor-specific GATT service before writing.
+            var disney=e.Advertisement.ManufacturerData.FirstOrDefault(m=>m.CompanyId==0x0183 && m.Data.Length==6);
+            byte[] data=null;
+            if(disney!=null) {
+                data=new byte[6];
+                using(var reader=DataReader.FromBuffer(disney.Data)) reader.ReadBytes(data);
+                if(data[0]!=3 || data[1]!=4) return; // Exclude park locations.
+            }
             if (name.Equals("DROID",StringComparison.OrdinalIgnoreCase) ||
                 e.Advertisement.ServiceUuids.Contains(new Guid("09b600a0-3e42-41fc-b474-e9c0c8f0c801")) ||
-                e.Advertisement.ManufacturerData.Any(m=>m.CompanyId==0x0183 && m.Data.Length==6 && String.IsNullOrEmpty(name))) {
+                (data!=null && String.IsNullOrEmpty(name))) {
                 Found(e.BluetoothAddress.ToString("X12"),"DD-"+(e.BluetoothAddress & 65535).ToString("X4"),e.RawSignalStrengthInDBm);
+                if(data!=null && Personality!=null) Personality(e.BluetoothAddress.ToString("X12"),data);
                 return;
             }
             if (Regex.IsMatch(name, @"^(D2|Q5|BB|GB)-[a-zA-Z0-9_-]{1,24}$", RegexOptions.IgnoreCase))

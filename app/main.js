@@ -1,3 +1,4 @@
+import {galaxyPanel,identify} from './galaxy.js'
 import {grids,sprites,groupGrid} from './emote-icons.js'
 import { cmd, degrees, clamp } from './protocol.js'
 import { Robot } from './controller.js'
@@ -38,6 +39,7 @@ const dialog=$('modal')
 const choice=(obj,chosen)=>Object.entries(obj).map(([v,s])=>`<option value="${v}" ${String(chosen)===v?'selected':''}>${s}</option>`).join('')
 const modes=installModes({$,icon,selected,primary,need,stop,toast,choice,send,readSpeed:()=>Number($('speed').value)})
 const panel=depotPanel({$,icon,choice,need,toast,release,current:activeDepot,profile})
+const park=galaxyPanel({$,native,modal,current:activeDepot,units:depotUnits,choice,sound:(r,bank,track)=>r.playTrack(bank,track)})
 const refreshFirmware=firmwarePanel({$,modal,live,detach,native,target:()=>target,connections})
 
 function toast(text,ms=2600) {
@@ -58,7 +60,7 @@ function modal(title,html,wide=false) {
   dialog.scrollTop=0
 }
 $('close').onclick=()=>dialog.close()
-dialog.onclose=()=>{endScan();$('content').replaceChildren()}
+dialog.onclose=()=>{park.stop();endScan();$('content').replaceChildren()}
 dialog.onclick=e=>{
   const box=dialog.getBoundingClientRect()
   if(e.target===dialog && (e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)) dialog.close()
@@ -124,7 +126,7 @@ function promptDepotType(){
   const unit=depotUnits().find(r=>!r.profile)
   if(!unit)return
   pendingDepot=unit
-  $('depotName').textContent=unit.name+' connected'
+  $('depotName').textContent=unit.name+(unit.personality?' · '+unit.personality.label:' connected')
   typeDialog.showModal()
 }
 typeDialog.onclose=()=>{
@@ -217,6 +219,17 @@ function report(type,r,message) {
 }
 function receive(event) {
   const {kind,id,name,rssi,reason,data}=event
+  if(kind==='beacon')return park.status(event)
+  if(kind==='personality'){
+    const personality=identify(data),device=devices.get(id),unit=robots.get(id)
+    if(!personality||!device?.name.startsWith('DD-')||device.personality?.label===personality.label)return
+    device.personality=personality
+    if(unit)unit.personality=personality
+    if(unit&&pendingDepot===unit)$('depotName').textContent=unit.name+' · '+personality.label
+    if(unit&&activeDepot()===unit)panel.update()
+    showDevices()
+    return
+  }
   if(kind==='found' && scanning && /^(D2|Q5|GB|BB|DD)-[a-z0-9_-]+$/i.test(name)) {
     if(devices.has(id))return
     devices.set(id,{id,name:name.toUpperCase(),rssi})
@@ -257,6 +270,7 @@ async function detach(r,sleep=false) {
   if(r.closing || robots.get(r.id)!==r)return
   stop(false)
   if(pendingDepot===r)typeDialog.close()
+  park.disconnect(r)
   const task=r.close(sleep)
   refresh()
   try { await task }
@@ -266,7 +280,7 @@ async function detach(r,sleep=false) {
   }
 }
 function endScan() {
-  if(scanning) native.call('endScan').catch(()=>{})
+  if(scanning||native.browser) native.call('endScan').catch(()=>{})
   scanning=false
 }
 async function scan() {
@@ -286,7 +300,8 @@ function showDevices() {
     const r=robots.get(id)
     const info=r?(r.closing?'Disconnecting…':r.active?([r.battery,r.voltage].filter(Boolean).join(' · ')||'Connected'):'Connecting…'):Number.isFinite(rssi)?rssi+' dBm':'Browser permission granted'
     const dd=name.startsWith('DD-')
-    const versions=!dd && r?.active ?
+    const personality=(r||devices.get(id)).personality
+    const versions=dd&&personality?'<br><small>'+personality.label+'</small>':!dd && r?.active ?
       '<br><small>'+[r.firmware?'Firmware '+r.firmware:'Firmware unavailable',r.boot && 'Boot '+r.boot,r.board!=null && (r.legacy?'HW ':'Board ')+r.board].filter(Boolean).join(' · ')+'</small>':''
     const busy=!!r||(!dd&&[...robots.values()].some(v=>v.model===name.slice(0,2)))
     const key=encodeURIComponent(id)
@@ -333,7 +348,7 @@ function help() {
     <p>Some reactions travel. Supervise automatic modes. Bluetooth stops are best effort and cannot reach a disconnected robot. Routes are timed and may drift.</p>
     <p>R2 units play onboard audio. BB-8 uses custom light and turn reactions. BB-9E uses its own animation bank. Dance and Panic are custom routines. Cinema uses your local movie and cues. Explore uses an original virtual ship.</p>
     <h3>Galaxy’s Edge</h3><p>Connect a DD device, then choose R / C for wheels or BB for a rolling body. To change it, disconnect and reconnect. Down backs up. The Sphero group and automatic modes use only Sphero droids.</p>
-    <small>Independent remote for Sphero and Droid Depot · v1.7.0</small>`)
+    <small>Independent remote for Sphero and Droid Depot · v1.8.0 · Galaxy’s Edge features inspired by Ruthsarian’s Droid Toolbox</small>`)
 }
 $('help').onclick=$('shortcuts').onclick=help
 $('modes').innerHTML=['Drive','Routes','Patrol','Interact','Cinema','Explore'].map(s=>`<button data-page="${s.toLowerCase()}">${icon(s.toLowerCase())}${s}</button>`).join('')
@@ -397,6 +412,7 @@ function release() {
   updatePad(0,0)
 }
 function stop(full=true) {
+  park.stop()
   silence()
   release()
   live().forEach(r=>r.stop(full))
@@ -404,6 +420,7 @@ function stop(full=true) {
   if(full) toast('All controls stopped')
 }
 function pauseMotion() {
+  park.stop()
   if(direction||modes.running()||live().some(r=>r.moving||r.performing||r.stance===3)) stop(false)
   else release()
 }

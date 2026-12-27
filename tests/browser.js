@@ -41,7 +41,12 @@ try {
             async connect(){return this},disconnect(){},
             async getPrimaryService(){return {async getCharacteristic(){return characteristic}}}
           }
-          return Object.assign(new EventTarget(),{name:'DD-TEST',id:'mock-depot',gatt})
+          return Object.assign(new EventTarget(),{name:'DD-TEST',id:'mock-depot',gatt,
+            async watchAdvertisements(){
+              const manufacturerData=new Map([[0x0183,new DataView(Uint8Array.from([3,4,68,129,138,3]).buffer)]])
+              this.dispatchEvent(Object.assign(new Event('advertisementreceived'),{manufacturerData}))
+            }
+          })
         }
         this.tried=true
         throw new DOMException('Canceled','NotFoundError')
@@ -70,7 +75,7 @@ try {
     await connectDepot.click()
     const picker=page.locator('#depotType[open]')
     await picker.waitFor()
-    assert.equal(await picker.locator('#depotName').innerText(),'DD-TEST connected')
+    assert.equal(await picker.locator('#depotName').innerText(),'DD-TEST · Blue · Resistance')
     await page.keyboard.press('Escape')
     await page.locator('#devices [data-link]:enabled').waitFor()
     await connectDepot.click()
@@ -78,6 +83,19 @@ try {
     await picker.waitFor({state:'hidden'})
     await page.locator('#targets .linked[data-target="DD:mock-depot"]').waitFor()
     assert.deepEqual(await filters(),[...Array(5).fill('grayscale(1)'),'none'])
+    await page.click('#close')
+    await page.click('#parkOpen')
+    assert.match(await page.locator('.parkIntro').innerText(),/Blue · Resistance/)
+    assert.equal(await page.locator('#bankDD option').count(),12)
+    assert.equal(await page.locator('#clipDD option').count(),99)
+    assert.ok(await page.locator('#parkOutput option[value=radio]').isDisabled())
+    await page.selectOption('#parkMode','tour')
+    await page.click('#parkStart')
+    assert.match(await page.locator('#parkStatus').innerText(),/Marketplace · 1 of 6/)
+    await page.click('#parkStop')
+    await page.click('#close')
+    await page.click('#connect')
+    await page.click('#scan')
     await page.click('#devices [data-unlink]')
     await page.locator('#devices [data-link]:enabled').waitFor()
     assert.deepEqual(await filters(),Array(6).fill('grayscale(1)'))
