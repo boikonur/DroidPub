@@ -27,7 +27,7 @@ header{background:linear-gradient(180deg,#0b1425b5,#14233b70);box-shadow:0 6px 2
   text-transform:uppercase;letter-spacing:.085em;font-weight:500
 }
 .brand{font-size:clamp(16px,1.58vw,22px);font-weight:750;letter-spacing:.11em;white-space:nowrap}
-.brand img{border-radius:50%;box-shadow:0 0 0 1px #c9e6ff73,0 0 14px #86d8ff3b}
+.brand img{border-radius:21%;box-shadow:0 0 0 1px #c9e6ff73,0 0 14px #86d8ff3b}
 nav button{background:none;color:#dae5f4;font-size:13px;font-weight:500;position:relative;border-bottom-width:2px}
 nav button.active,nav button:hover,.tabs button.active,.tabs button:hover{
   color:#fff;background:linear-gradient(transparent 30%,#94dfff22);
@@ -240,3 +240,6 @@ header #targets:has(button:nth-child(8)) button .photo{width:26px;height:26px}
 #artResults p{font-size:13px;margin-top:5px}
 #artResults b{color:var(--gold)}
 @media(max-width:500px){.artTools{grid-template-columns:1fr 1fr;gap:7px}.artTools button{grid-column:span 2;justify-self:start}.artTools input,.artTools select{font-size:13px}.artGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.fallWarning{display:flex;align-items:center;gap:14px;padding:14px;color:#ffcf77;background:#442b11;border:1px solid #ecae45;border-radius:6px;line-height:1.45}
+.fallWarning svg{flex:none}

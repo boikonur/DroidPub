@@ -1,4 +1,4 @@
-Droid Pub 1.8.2   /   Windows x64
+Droid Pub 1.8.3   /   Windows x64
 Independent Bluetooth remote for Sphero and Galaxy's Edge Droid Depot
 
 GALAXY'S EDGE EXPERIENCES
@@ -53,6 +53,9 @@ SPHERO
    for the R2 to lower its third leg before driving. Release to brake.
    Hold Shift to reverse. Use Q and E for the dome, C to center it, and
    keys 1 through 6 for the six quick reactions. Press Space to stop all.
+   Waddle runs for 3.5 seconds. Tap again to stop early. Wait for the
+   droid to stop before disconnecting. If Bluetooth drops while it is
+   rocking, reconnect and press Stop all. A lost link cannot carry a stop.
 6. To drive in a group, connect and aim each droid separately.
    Select All when at least two Sphero droids are connected.
    Keep them separated. All targets every connected Sphero.

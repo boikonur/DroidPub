@@ -244,6 +244,7 @@ function report(type,r,message) {
   if(type==='state') return refresh()
   if(type==='lost') {
     if(r.closing)return
+    if(r.waddling||r.stance===3)message+=' Reconnect now to stop Waddle if it is still running.'
     r.active=false
     scanMessage=r.name+' · '+message
     void detach(r)
@@ -394,7 +395,7 @@ function help() {
     <p>Some reactions travel. Supervise automatic modes. Bluetooth stops are best effort and cannot reach a disconnected robot. Routes are timed and may drift.</p>
     <p>R2 units play onboard audio. BB-8 uses custom light and turn reactions. BB-9E uses its own animation bank. Dance and Panic are custom routines. Cinema uses your local movie and cues. Explore uses an original virtual ship.</p>
     <p>Select a Droid Depot tile for Galaxy’s Edge locations, sound tours and conversations.</p>
-    <small>Independent remote for Sphero and Droid Depot · v1.8.2 · Galaxy’s Edge features inspired by Ruthsarian’s Droid Toolbox</small>`)
+    <small>Independent remote for Sphero and Droid Depot · v1.8.3 · Galaxy’s Edge features inspired by Ruthsarian’s Droid Toolbox</small>`)
 }
 function openHelp(){
   help()
@@ -496,7 +497,7 @@ function stop(full=true) {
 }
 function pauseMotion() {
   park.stop()
-  if(direction||modes.running()||live().some(r=>r.moving||r.performing||r.stance===3)) stop(false)
+  if(direction||modes.running()||live().some(r=>r.moving||r.performing||r.waddling||r.stance===3)) stop(false)
   else release()
 }
 $('stop').onclick=()=>stop()
@@ -550,7 +551,7 @@ for(const el of all('[data-stance]')) el.onclick=()=>{
   release()
   for(const r of selected()) {
     if(r.performing)r.cancelReaction()
-    if(r.stance===3&&el.dataset.stance==='3')r.endWaddle()
+    if((r.waddling||r.stance===3)&&el.dataset.stance==='3')r.endWaddle()
     else r.setLegs(+el.dataset.stance)
   }
 }
@@ -595,7 +596,8 @@ function fire(id,raw=false) {
   if(id===14&&!raw) {
     if(!forR2().length)return toast('Fall is for R2 models only.')
     const confirmFall=()=>{
-      modal('Fall · Ion Blast','<p>This command can tip the R2 droid completely over. Use a soft, flat floor, disconnect the cable and leave room all around it. You may need to stand it back up by hand.</p><div class="row"><button id="cancelFall">Cancel</button><button id="fallNow" class="primary">Play Fall on R2</button></div>')
+      modal('Fall · Ion Blast','<div class="fallWarning" role="alert"><svg width="40" height="40" viewBox="0 0 32 32" aria-hidden="true"><path d="M14 4Q16 1 18 4L30 26Q31 29 28 29H4Q1 29 2 26Z" fill="currentColor"/><path d="M16 11v8M16 24v.1" stroke="#291905" stroke-width="3.2" stroke-linecap="round"/></svg><strong>Warning! Your droid may tip completely over.</strong></div><p>Unplug the charging cable. Use a soft, flat floor with space on all sides. You may need to stand the droid back up by hand.</p><div class="row"><button id="cancelFall">Cancel</button><button id="fallNow" class="primary">Play Fall on R2</button></div>')
+      $('cancelFall').focus()
       $('cancelFall').onclick=()=>dialog.close()
       $('fallNow').onclick=()=>{dialog.close();forR2().forEach(r=>r.react(14))}
     }

@@ -15,10 +15,13 @@ sealed class StartupChart : Control
     readonly Font script;
     IntPtr memory;
     Bitmap sky;
+    readonly Bitmap logo;
     public long Elapsed { get { return clock.ElapsedMilliseconds; } }
 
     public StartupChart()
     {
+        using(var file=typeof(StartupChart).Assembly.GetManifestResourceStream("DroidLogo"))
+        using(var image=Image.FromStream(file))logo=new Bitmap(image);
         Dock=DockStyle.Fill;
         DoubleBuffered=true;
         ResizeRedraw=true;
@@ -45,6 +48,7 @@ sealed class StartupChart : Control
     {
         if(disposing){
             timer.Dispose();
+            logo.Dispose();
             if(sky!=null)sky.Dispose();
             script.Dispose();
             fonts.Dispose();
@@ -137,6 +141,7 @@ sealed class StartupChart : Control
             Chart(g,halo,t);
             Chart(g,glow,t);
             Chart(g,light,t);
+            g.DrawImage(logo,-25,-25,50,50);
         }
         using(var center=new StringFormat { Alignment=StringAlignment.Center })
         using(var title=new Font("Segoe UI",22,FontStyle.Bold,GraphicsUnit.Pixel))
