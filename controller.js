@@ -18,6 +18,10 @@ export class Robot {
   angle=0
   stance=0
   volume=128
+  audioCount=0
+  audioState=''
+  lastClip=new Map()
+  audioLockedUntil=0
   battery=''
   voltage=''
   active=false
@@ -61,6 +65,28 @@ export class Robot {
     if(this.r2)return
     this.send(this.legacy?[26,33,level]:[26,14,0,8,level],{key:'aimLight'})
   }
+  playClip(ids,category=''){
+    if(!this.active||this.closing||!this.r2||!ids.length)return false
+    const q5=this.model==='Q5'
+    if(q5 && (this.audioWaiting || performance.now()<this.audioLockedUntil))return false
+    const last=this.lastClip.get(category)
+    const options=q5 && ids.length>1?ids.filter(n=>n!==last):ids
+    const id=options[Math.floor(Math.random()*options.length)]
+    this.lastClip.set(category,id)
+    if(!q5){this.send(cmd.sound(id));return true}
+    // Busy clips are skipped by the firmware. Never replay a missing ACK.
+    this.audioWaiting=true
+    this.audioLockedUntil=performance.now()+500
+    this.send(cmd.sound(id,1),{key:'sound',ack:true})
+      .catch(e=>{if(!this.closed)this.report('error',this,e.message)})
+      .finally(()=>{this.audioWaiting=false})
+    return true
+  }
+  stopSound(){
+    this.drop(j=>j.opts.key==='sound')
+    this.audioLockedUntil=0
+    this.send(cmd.stopAudio,{silent:true})
+  }
   send(command,opts={}) {
     if(this.closed) return Promise.resolve(false)
     return new Promise((resolve,reject)=>{
@@ -102,7 +128,16 @@ export class Robot {
       }
       if(this.legacy) this.decoder.track(command,seq)
       const key=packetKey(command[0],command[1],seq)
+      const audio=this.model==='Q5' && command[0]===26 && command[1]===7
+      const ticket=audio?++this.audioCount:0
+      const audioStatus=status=>{
+        if(!ticket||ticket!==this.audioCount||this.closed)return
+        this.audioState='Q5 · Play #'+ticket+' · Clip '+number16(command.slice(2))+' · '+status
+        this.report('audio',this)
+      }
+      audioStatus('Sending')
       const finishError=message=>{
+        audioStatus(message)
         if (opts.ack) reject(Error(message))
         else {
           resolve(false)
@@ -115,7 +150,7 @@ export class Robot {
         if (opts.key===motionKey && this.moving && performance.now()-(this.lastDriveReply||0)>1350)
           this.report('halt',this,'No drive acknowledgment. Stopping.')
       },opts.ack?3500:1500)
-      this.pending.set(key,{resolve,finishError,opts,timer})
+      this.pending.set(key,{resolve,finishError,opts,timer,audioStatus})
       this.nextWrite=performance.now()+120
       try {
         await this.transport.call('write',{id:this.id,packet,fallback,clear:!!opts.clear,duration:opts.duration})
@@ -143,6 +178,7 @@ export class Robot {
           continue
         }
         if(job.opts.key===motionKey) this.lastDriveReply=performance.now()
+        job.audioStatus('Acknowledged')
         if(job.opts.ack) job.resolve(true)
       }
       if(error) continue
@@ -280,7 +316,8 @@ export class Robot {
     if(this.r2) {
       if(dance)this.setLegs(3)
       const track=this.model==='D2'?(panic?3797:2600):(panic?3864:3914)
-      this.send(cmd.sound(track),{key:'sound'})
+      if(this.model==='Q5')this.playClip([track])
+      else this.send(cmd.sound(track),{key:'sound'})
     }
     let i=0
     const tick=()=>{
@@ -300,7 +337,7 @@ export class Robot {
     this.report('state',this)
   }
   stop(all=false) {
-    this.drop(j=>!j.opts.clear && !j.opts.cleanup && (!j.opts.ack || j.opts.key==='legs'))
+    this.drop(j=>!j.opts.clear && !j.opts.cleanup && (!j.opts.ack || j.opts.key==='legs' || j.opts.key==='sound'))
     if(this.readyAt===Infinity) {this.stance=0;this.readyAt=0}
     if(this.stance===3) this.endWaddle()
     if(this.performing) this.cancelReaction()
