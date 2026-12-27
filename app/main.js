@@ -367,7 +367,7 @@ function help() {
     <p>Some reactions travel. Supervise automatic modes. Bluetooth stops are best effort and cannot reach a disconnected robot. Routes are timed and may drift.</p>
     <p>R2 units play onboard audio. BB-8 uses custom light and turn reactions. BB-9E uses its own animation bank. Dance and Panic are custom routines. Cinema uses your local movie and cues. Explore uses an original virtual ship.</p>
     <p>Select a Droid Depot tile for Galaxy’s Edge locations, sound tours and conversations.</p>
-    <small>Independent remote for Sphero and Droid Depot · v1.8.1 · Galaxy’s Edge features inspired by Ruthsarian’s Droid Toolbox</small>`)
+    <small>Independent remote for Sphero and Droid Depot · v1.8.2 · Galaxy’s Edge features inspired by Ruthsarian’s Droid Toolbox</small>`)
 }
 $('help').onclick=help
 function renderModes(){

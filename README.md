@@ -29,7 +29,7 @@ Thanks to **The Forgettable Mister Ruthsarian** for [Droid Toolbox](https://gith
 
 ## Run and build
 
-Open `dist/DroidPub-1.8.1/DroidPub.exe` with its neighboring files or extract the whole Windows ZIP. Use Windows 10 version 1903 or later on x64, .NET Framework 4.8, a Bluetooth Low Energy central adapter and Microsoft Edge WebView2 Runtime. Windows 11 is the tested platform. No Node installation is needed for normal use.
+Open `dist/DroidPub-1.8.2/DroidPub.exe` with its neighboring files or extract the whole Windows ZIP. Use Windows 10 version 1903 or later on x64, .NET Framework 4.8, a Bluetooth Low Energy central adapter and Microsoft Edge WebView2 Runtime. Windows 11 is the tested platform. No Node installation is needed for normal use.
 
 Build from the project directory with 64-bit PowerShell. The script uses the .NET Framework compiler and Windows WinMetadata. The first build downloads the pinned Microsoft WebView2 NuGet package, checks SHA-256, then creates the folder and ZIP in `dist`.
 
@@ -83,3 +83,5 @@ Cinema supports your own timed cues and a short example. BB-8 actions are approx
 ## Firmware reporting in 1.3
 
 Connect a Sphero and reopen the device list to see firmware, bootloader and hardware details. See [protocol and sources](docs/Firmware.txt) and [historical BB-8 index](docs/BB8-archive.csv).
+
+The Windows startup chart uses [FT Aurebesh](https://github.com/ChewKeanHo/visuals-fonts-ft-aurebesh/releases/tag/v1.0.0) by Rodrigo Fuenzalida, distributed by Chew Kean Ho under the [SIL Open Font License](docs/FT-Aurebesh-OFL.txt). The embedded resource is the original variable TTF encoded as Base64. No system font installation is required.

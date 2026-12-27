@@ -34,6 +34,7 @@ sealed class Release
 sealed class Desktop : Form
 {
     const string home = "https://droiddeck.local/index.html";
+    readonly StartupChart chart = new StartupChart();
     readonly WebView2 web = new WebView2 { Dock=DockStyle.Fill };
     readonly JavaScriptSerializer json = new JavaScriptSerializer();
     readonly Dictionary<string,Link> links = new Dictionary<string,Link>();
@@ -52,15 +53,18 @@ sealed class Desktop : Form
     }
     Desktop()
     {
-        Text = "Droid Pub 1.8.1";
+        Text = "Droid Pub 1.8.2";
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-        BackColor = Color.FromArgb(242,245,251);
+        BackColor = web.DefaultBackgroundColor = chart.BackColor;
         StartPosition = FormStartPosition.CenterScreen;
         AutoScaleMode = AutoScaleMode.Dpi;
         AutoScaleDimensions = new SizeF(96,96);
         MinimumSize = new Size(420,520);
         ClientSize = new Size(1250,805);
         Controls.Add(web);
+        Controls.Add(chart);
+        chart.BringToFront();
+        web.Enabled=false;
         Shown += LoadView;
         Deactivate += (s,e) => Pause();
         FormClosing += Shutdown;
@@ -81,6 +85,10 @@ sealed class Desktop : Form
             ClientSize=new Size((int)(1250*scale),(int)(805*scale));
             if (Width>area.Width || Height>area.Height) WindowState=FormWindowState.Maximized;
             else CenterToScreen();
+            chart.Start();
+#if UITEST
+            CaptureChart("start");
+#endif
             var profile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"DroidDeck","WebView");
 #if UITEST
             profile = Path.Combine(folder,"test-profile");
@@ -101,8 +109,9 @@ sealed class Desktop : Form
 #if UITEST
             var mock=Path.Combine(folder,"mock.js");
             if(File.Exists(mock)) await core.AddScriptToExecuteOnDocumentCreatedAsync(File.ReadAllText(mock));
-            core.NavigationCompleted += TestView;
 #endif
+            core.NavigationCompleted += Reveal;
+
             core.Navigate(home);
         } catch(Exception e) {
 #if UITEST
@@ -112,6 +121,30 @@ sealed class Desktop : Form
 #endif
             Close();
         }
+    }
+
+    async void Reveal(object sender, CoreWebView2NavigationCompletedEventArgs args)
+    {
+        core.NavigationCompleted-=Reveal;
+        if(exiting)return;
+        if(!args.IsSuccess){
+            MessageBox.Show(this,"Could not open Droid Pub. Keep the app folder beside the executable.",Text);
+            Close();
+            return;
+        }
+        // Keep the first frame legible on a warm start. Slow starts need no extra delay.
+        int remaining=1350-(int)chart.Elapsed;
+        if(remaining>0 && SystemInformation.IsMenuAnimationEnabled)await Task.Delay(remaining);
+        if(exiting)return;
+#if UITEST
+        CaptureChart("ready");
+#endif
+        chart.Dispose();
+        web.Enabled=true;
+        web.Focus();
+#if UITEST
+        TestView(sender,args);
+#endif
     }
 
     void Post(object message)
@@ -337,6 +370,13 @@ sealed class Desktop : Form
         Close();
     }
 #if UITEST
+    void CaptureChart(string name)
+    {
+        using(var image=new Bitmap(chart.Width,chart.Height)){
+            chart.DrawToBitmap(image,chart.ClientRectangle);
+            image.Save(Path.Combine(folder,name+".png"),System.Drawing.Imaging.ImageFormat.Png);
+        }
+    }
     async void TestView(object sender, CoreWebView2NavigationCompletedEventArgs args)
     {
         try {

@@ -1,4 +1,4 @@
-Droid Pub 1.8.1   /   Windows x64
+Droid Pub 1.8.2   /   Windows x64
 Independent Bluetooth remote for Sphero and Galaxy's Edge Droid Depot
 
 GALAXY'S EDGE EXPERIENCES
