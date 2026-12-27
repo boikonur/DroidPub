@@ -1,6 +1,6 @@
 # Web Bluetooth
 
-[Launch Droid Pub](https://boikonur.github.io/DroidDeck/) in a regular Chrome or Edge tab on Windows or Chrome on Android. iPhone Safari can use demo mode. Direct Bluetooth requires a browser that exposes the Web Bluetooth API. No installation, BLE relay or GitHub login is needed.
+[Launch Droid Pub](https://boikonur.github.io/DroidPub/) in a regular Chrome or Edge tab on Windows or Chrome on Android. iPhone Safari can use demo mode. Direct Bluetooth requires a browser that exposes the Web Bluetooth API. No installation, BLE relay or GitHub login is needed.
 
 1. Place the droid on clear, level flooring and unplug the charging cable. Wake the droid and close any other connected app, including Droid Pub for Windows. Turn off the handheld remote for Droid Depot.
 2. Open **Connect**, then **Choose droid**. Select one droid in the browser picker and allow the connection. Canceling the picker sends no commands.
@@ -22,6 +22,6 @@ Serve the app directory at localhost, for example with `python -m http.server 80
 
 ## Deployment
 
-[Validate and deploy](https://github.com/boikonur/DroidDeck/actions/workflows/pages.yml) runs on pull requests and pushes to main. It checks JavaScript, simulated Bluetooth and the interface in desktop and phone-sized Chrome windows. A successful main build publishes only the app directory. Pull requests cannot deploy. You can also run the workflow manually on main.
+[Validate and deploy](https://github.com/boikonur/DroidPub/actions/workflows/pages.yml) runs on pull requests and pushes to main. It checks JavaScript, simulated Bluetooth and the interface in desktop and phone-sized Chrome windows. A successful main build publishes only the app directory. Pull requests cannot deploy. You can also run the workflow manually on main.
 
 To reproduce the checks locally, use Node 22 and installed Chrome. Run `npm ci --ignore-scripts`, `npm test` and `npm run test:browser`. The browser test uses a loopback server and a simulated chooser. It does not pair with a droid.

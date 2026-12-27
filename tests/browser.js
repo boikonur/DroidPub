@@ -10,9 +10,9 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg
 const server=createServer(async(req,res)=>{
   try {
     const url=new URL(req.url,'http://localhost')
-    const file=resolve(root,decodeURIComponent(url.pathname.slice('/DroidDeck/'.length))||'index.html')
+    const file=resolve(root,decodeURIComponent(url.pathname.slice('/DroidPub/'.length))||'index.html')
     const mime=types[extname(file)]
-    if(!url.pathname.startsWith('/DroidDeck/')||!file.startsWith(root+sep)||!mime)throw Error('Invalid path')
+    if(!url.pathname.startsWith('/DroidPub/')||!file.startsWith(root+sep)||!mime)throw Error('Invalid path')
     const data=await readFile(file)
     res.writeHead(200,{'Content-Type':mime})
     res.end(data)
@@ -36,7 +36,7 @@ try {
         throw new DOMException('Canceled','NotFoundError')
       }
     }}))
-    await page.goto('http://127.0.0.1:'+server.address().port+'/DroidDeck/')
+    await page.goto('http://127.0.0.1:'+server.address().port+'/DroidPub/')
     assert.equal(await page.title(),'Droid Pub')
     assert.equal((await page.locator('.brand').innerText()).trim(),'Droid Pub')
     const photos=page.locator('#targets img.photo')

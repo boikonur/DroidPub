@@ -1,8 +1,8 @@
 # Droid Pub
 
-**[Launch Droid Pub](https://boikonur.github.io/DroidDeck/)** · [Bluetooth setup](docs/WEB-BLUETOOTH.md)
+**[Launch Droid Pub](https://boikonur.github.io/DroidPub/)** · [Bluetooth setup](docs/WEB-BLUETOOTH.md)
 
-[![Validate and deploy](https://github.com/boikonur/DroidDeck/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/boikonur/DroidDeck/actions/workflows/pages.yml)
+[![Validate and deploy](https://github.com/boikonur/DroidPub/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/boikonur/DroidPub/actions/workflows/pages.yml)
 
 [MIT code license](LICENSE) · [Release history](HISTORY.md)
 
