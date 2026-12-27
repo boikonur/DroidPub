@@ -1,10 +1,10 @@
-# Droid Pub
+# 🍺 Droid Pub
 
 **[Launch Droid Pub](https://boikonur.github.io/DroidPub/)** · [Bluetooth setup](docs/WEB-BLUETOOTH.md)
 
 Built a droid at Galaxy’s Edge? Still have a Sphero favorite on the shelf? **Droid Pub** lets you drive both from the same screen over Bluetooth.
 
-- **🍺 Droid Depot** — Connect your custom droid from Galaxy’s Edge, then choose **R/C** for wheels or **BB** for a rolling body. Try a sound from its personality chip or turn the dome on a wheeled build. C-series support is still experimental.
+- **Droid Depot **Droids**** — Connect your custom droid from Galaxy’s Edge, then choose **R/C** for wheels or **BB** for a rolling body. Try a sound from its personality chip or turn the dome on a wheeled build. C-series support is still experimental.
 - **Legacy Sphero droids** — Take **R2-D2**, **R2-Q5**, **BB-8** or **BB-9E** for a spin without the original app. Try Dance or Panic, change the lights, or send your droid on patrol. BB-8 uses turns and lights for its reactions.
 
 Use the Windows app or open Droid Pub in Chrome or Edge on Windows, or Chrome on Android. The native iPhone adapter is still a prototype.
