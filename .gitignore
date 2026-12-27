@@ -16,5 +16,4 @@ node_modules/
 .env.*
 
 app/photos/
-app/emotes/
 *.bundle

@@ -470,7 +470,7 @@ function reactionGrid(){
 }
 function effectButton(id,name,kind='reaction') {
   const sprite=['reaction','gb','oval'].includes(kind)&&sprites[target==='both'?'D2':target]?.[id]
-  if(sprite)return '<button class="emote" data-'+kind+'="'+id+'">'+icon(({Fall:'fall',Laugh:'laugh',No:'no',Yes:'yes',Sad:'sad',Alarm:'alarm',Scan:'scan',Drive:'drive',Spin:'reset',Search:'scan',Scared:'alarm',Retreat:'left',Angry:'alarm',Understood:'yes',Attention:'aim'})[name]||'excited',24)+'<span>'+name+'</span></button>'
+  if(sprite)return '<button class="emote" data-'+kind+'="'+id+'"><img alt="" src="emotes/'+sprite+'.png"><span>'+name+'</span></button>'
   const [symbol,color]=kind==='sound'?['wave','#2263e9']:badges[id]||['excited','#3563cc']
   return `<button data-${kind}="${id}" style="--color:${color}">${icon(symbol,22)}${name}</button>`
 }

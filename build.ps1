@@ -42,7 +42,7 @@ $references += "/resource:$PSScriptRoot\app\releases.js,Releases"
 $references += '/r:System.Windows.Forms.dll','/r:System.Drawing.dll','/r:System.Web.Extensions.dll'
 $options = @('/nologo','/target:winexe','/platform:x64','/optimize+',"/out:$dir\DroidDeck.exe",'/win32manifest:windows\app.manifest')
 if ($TestUI) { $options += '/define:UITEST' }
-& "$PSScriptRoot\windows\Icon.ps1" -Path "$build\app.ico"
+Copy-Item "$PSScriptRoot\app\droiddeck.ico" "$build\app.ico" -Force
 Copy-Item "$build\app.ico" "$dir\app\droiddeck.ico" -Force
 $options += "/win32icon:$build\app.ico"
 & $compiler @options @references windows\Bluetooth.cs windows\Desktop.cs

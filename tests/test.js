@@ -252,6 +252,8 @@ assert.deepEqual(grids.D2,[7,11,14,15,16,17,19,20,21])
 for(const model of ['D2','Q5','BB','GB']){
   assert.equal(new Set(grids[model]).size,9)
   for(const id of grids[model])assert.ok(sprites[model][id])
+  for(const sprite of Object.values(sprites[model]))
+    assert.ok(existsSync(new URL('../app/emotes/'+sprite+'.png',import.meta.url)),sprite)
   assert.ok(existsSync(new URL('../app/badges/'+model+'.svg',import.meta.url)))
 }
 import {groupGrid} from '../app/emote-icons.js'
