@@ -5,6 +5,7 @@ const v2=prefix=>prefix+'-574f-4f20-5370-6865726f2121'
 const view=bytes=>new DataView(Uint8Array.from(bytes).buffer)
 const ascii=text=>Array.from(new TextEncoder().encode(text))
 const profiles={
+  depot:{service:'09b600a0-3e42-41fc-b474-e9c0c8f0c801',tx:'09b600b1-3e42-41fc-b474-e9c0c8f0c801',rx:'09b600b0-3e42-41fc-b474-e9c0c8f0c801',init:[]},
   classic:{service:v1('2ba0'),tx:v1('2ba1'),rx:v1('2ba6'),init:[
     [v1('2bb0'),v1('2bbd'),ascii('011i3')],[v1('2bb0'),v1('2bb2'),[7]],[v1('2bb0'),v1('2bbf'),[1]]
   ]},
@@ -21,8 +22,9 @@ export class MobileTransport {
     if(!this.ready) {await this.client.initialize();this.ready=true}
     this.scanning=true
     await this.client.requestLEScan({},result=>{
-      const name=result.localName||result.device.name||''
-      if(this.scanning&&/^(D2|Q5|BB|GB)-/i.test(name))
+      let name=result.localName||result.device.name||''
+      if(name.toUpperCase()==='DROID'||result.uuids?.includes(profiles.depot.service))name='DD-'+result.device.deviceId.replace(/[^0-9a-f]/gi,'').slice(-4)
+      if(this.scanning&&/^(D2|Q5|BB|GB|DD)-/i.test(name))
         this.event({kind:'found',id:result.device.deviceId,name,rssi:result.rssi})
     })
     this.timer=setTimeout(async()=>{
@@ -39,7 +41,7 @@ export class MobileTransport {
   }
   async connect(id,model) {
     if(this.scanning){await this.endScan();this.event({kind:'scanEnd'})}
-    const profile=model==='BB'?profiles.classic:profiles.modern
+    const profile=model==='DD'?profiles.depot:model==='BB'?profiles.classic:profiles.modern
     const device={profile,id,chain:Promise.resolve()}
     this.devices.set(id,device)
     try {

@@ -17,6 +17,7 @@
 <main class="wrap">
   <div class="fleet">
     <div id="targets" class="switch" aria-label="Control target"></div>
+    <select id="depotTarget" aria-label="Droid Depot target" hidden></select>
     <div class="connection"><span id="status"></span><button id="demo" class="link">Try demo</button></div>
     <button id="stop" data-icon="stop">Stop all <kbd>Space</kbd></button>
   </div>
@@ -33,7 +34,7 @@
         <input type="range" min="10" max="100" step="1" value="35" id="speed">
       </div>
     </article>
-    <div class="column">
+    <div id="spheroControls" class="column">
       <article class="card domecard">
         <div class="row"><h2 id="hardware">Dome &amp; stance</h2><button class="link" id="center" data-icon="reset">Center</button></div>
         <div id="gauge">
@@ -62,6 +63,7 @@
         <div id="quick"></div>
       </article>
     </div>
+    <div id="depotControls" hidden></div>
   </section>
   <section id="routes" class="page" hidden></section>
   <section id="patrol" class="page" hidden></section>

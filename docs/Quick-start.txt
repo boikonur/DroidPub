@@ -1,7 +1,25 @@
-DroidDeck 1.0   /   Windows x64
-Independent Bluetooth remote for Sphero Star Wars droids
+DroidDeck 1.1   /   Windows x64
+Independent Bluetooth remote for Sphero and Galaxy's Edge Droid Depot
 
-GET STARTED
+GALAXY'S EDGE
+1. Choose Depot. Switch off the handheld remote, close other control apps
+   and restart the droid. Choose Connect. Look for Droid Depot and DD-
+   followed by the last four digits of its Bluetooth address.
+2. Select your droid and close the connection window. GATT connected means
+   the service opened. Connected means the droid replied to the firmware
+   query too. Neither status verifies physical motion.
+3. Choose R-series / C-series wheels or BB-series ball before driving.
+   The drive pad steers relative to the droid. Up drives forward, down
+   reverses, left and right turn. Use a low speed and a short first press.
+4. On wheeled units, Q and E nudge the dome and C requests centering.
+   Lights and sounds vary with hardware, accessories and personality chip.
+5. To connect a second Depot unit, open Devices and repeat. Switch between
+   them with the selector above the pad. Each has its own chassis setting.
+   Switch units only while stopped. Stop all covers both families.
+6. Sphero All, Routes, Patrol, Interact, Cinema and Explore only address
+   Sphero models. Depot devices have a separate manual remote.
+
+SPHERO
 1. Keep this folder together and open DroidDeck.exe. The app uses Windows
    Bluetooth LE and Microsoft Edge WebView2. It needs no server or account.
 2. Place the charged, unplugged robot on a level floor with plenty of space.
@@ -17,7 +35,7 @@ GET STARTED
    Hold Shift to reverse. Use Q and E for the dome, C to center it, and
    keys 1 through 6 for the six quick reactions. Press Space to stop all.
 6. To drive in a group, connect one of each model and aim each separately.
-   Select All. Keep them separated. All targets every connected droid.
+   Select All. Keep them separated. All targets every connected Sphero.
 7. Devices opens the connection list. Use the moon to sleep and disconnect
    or Disconnect to release a device. Try demo tests all models offline.
 
