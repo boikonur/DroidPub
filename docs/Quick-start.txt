@@ -1,4 +1,4 @@
-DroidDeck 1.5   /   Windows x64
+DroidDeck 1.5.1   /   Windows x64
 Independent Bluetooth remote for Sphero and Galaxy's Edge Droid Depot
 
 GALAXY'S EDGE
@@ -83,3 +83,10 @@ again. Only one active connection per model is supported. A charging or
 critical battery state blocks driving. If you have just unplugged the cable,
 wait for the next battery reading or retry. A low battery may cut a session
 short. Close any other app controlling the droid before reconnecting.
+
+Q5 AUDIO
+Select Q5 and open Sounds. Choose Q5 speaker for onboard clips. Acknowledged
+means the droid accepted a command, not that playback finished. Select PC
+speaker for synthesized alternatives to the individual Q5 sound buttons.
+This choice is saved on the PC. All-group commands and onboard animations
+continue to use the droid. The PC volume slider only affects local effects.

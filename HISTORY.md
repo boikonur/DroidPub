@@ -8,3 +8,4 @@ These tags are public reconstructions of the saved Windows releases. The origina
 - **v1.3** Display firmware, bootloader and hardware versions
 - **v1.4** Handle disconnects and stale Bluetooth events
 - **v1.5** Expand firmware, movie and sound controls
+- **v1.5.1** Offer synthesized PC audio for Q5

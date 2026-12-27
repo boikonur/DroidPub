@@ -74,7 +74,7 @@ export const cmd = {
   legs:stance=>[23,13,stance],
   reaction:id=>[23,5,...word(id)],
   idle:on=>[23,44,Number(on)],
-  sound:id=>[26,7,...word(id),0],
+  sound:(id,mode=0)=>[26,7,...word(id),mode],
   setVolume:level=>[26,8,byte(level)],
   lights:(front,back,logic,holo)=>[26,14,0,255,...[...front,logic,...back,holo].map(byte)],
   stream:on=>[24,0,...word(on?200:0),0,0,0,on?0x01:0,on?0x78:0],
