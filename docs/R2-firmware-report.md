@@ -1,5 +1,7 @@
 # R2 firmware investigation | Revision 4
 
+[Droid Pub](../README.md) · [All guides](README.md) · [Open app](https://boikonur.github.io/DroidPub/)
+
 [Hardware](R2-D2-hardware.svg) · [ST signals](R2-signal-map.svg) · [Battery and motion](R2-battery-flow.svg) · [Animation and audio](R2-animation-flow.svg)
 
 ## What matters for the Q5 unit

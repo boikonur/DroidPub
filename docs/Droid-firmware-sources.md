@@ -1,5 +1,7 @@
 # Star Wars Droids firmware sources
 
+[Droid Pub](../README.md) · [All guides](README.md) · [Open app](https://boikonur.github.io/DroidPub/)
+
 All seven original CloudFront links returned HTTP 200. Each file matched its archived copy by SHA-256 and its app manifest by size and MD5. These comparisons establish consistency only. Current release status and manufacturer signatures have not been verified. Nordic and ST versions are for different chips.
 
 [Archived Android app data](https://archive.org/download/sphero-android-apks/Sphero%20Android%20Apks.zip/) | [Checksums and URLs](Droid-firmware-sources.csv) | [Official update guidance](https://help.sphero.com/sphero-support/sphero-edu-firmware-updates)

@@ -1,5 +1,7 @@
 # Mobile port
 
+[Droid Pub](../README.md) · [All guides](README.md) · [Open app](https://boikonur.github.io/DroidPub/)
+
 Keep the contents of `app/` together. They use standard HTML, ES modules, CSS, SVG and canvas. The UI supports pointer events and compact layouts. The Windows build maps them to a local secure origin via WebView2. No Windows assemblies are needed by the shared code.
 
 ## Capacitor entry point

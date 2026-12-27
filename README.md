@@ -1,87 +1,32 @@
 # 🍺 Droid Pub
 
-**[Launch Droid Pub](https://boikonur.github.io/DroidPub/)** · [Bluetooth setup](docs/WEB-BLUETOOTH.md)
+Drive your custom **Droid Depot** build from Galaxy’s Edge or bring a **legacy Sphero** droid back off the shelf. Droid Pub puts both remotes on one screen.
 
-Built a droid at Galaxy’s Edge? Still have a Sphero favorite on the shelf? **Droid Pub** lets you drive both from the same screen over Bluetooth.
-
-- **Droid Depot **Droids**** — Connect your custom droid from Galaxy’s Edge, then choose **R/C** for wheels or **BB** for a rolling body. Try a sound from its personality chip or turn the dome on a wheeled build. C-series support is still experimental.
-- **Legacy Sphero droids** — Take **R2-D2**, **R2-Q5**, **BB-8** or **BB-9E** for a spin without the original app. Try Dance or Panic, change the lights, or send your droid on patrol. BB-8 uses turns and lights for its reactions.
-
-Use the Windows app or open Droid Pub in Chrome or Edge on Windows, or Chrome on Android. The native iPhone adapter is still a prototype.
+**[Open Droid Pub](https://boikonur.github.io/DroidPub/)** · [Connect in a browser](docs/WEB-BLUETOOTH.md) · [Windows setup](docs/WINDOWS.md) · [All documentation](docs/README.md)
 
 [![Validate and deploy](https://github.com/boikonur/DroidPub/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/boikonur/DroidPub/actions/workflows/pages.yml)
 
-[MIT code license](LICENSE) · [Release history](HISTORY.md)
+## Take your droid for a spin
 
-Droid Pub is an independent fan project. The MIT license covers the code. See [artwork credits](ARTWORK.md) for the photos and icons. Firmware packages, prerecorded sounds and archived movie timelines are excluded.
+Open the app in Chrome or Edge on Windows, or Chrome on Android. The iPhone adapter is still a prototype.
 
-[Quick start](docs/Quick-start.txt) · [Mobile port](docs/PORTING.md) | [Hardware](docs/R2-D2-architecture.md) | [Firmware research](docs/R2-firmware-report.md)
+Wake your droid, close other connected apps and select **Connect**. Start at low speed on a clear floor.
 
-## Galaxy’s Edge
+- **Droid Depot** — Turn off the handheld remote. After connecting, choose **R/C** for wheels or **BB** for a rolling body. Try a location sound or let two droids answer each other. C-series support is experimental.
+- **Sphero** — Pick **R2-D2**, **R2-Q5**, **BB-8** or **BB-9E**. Set forward, then try a reaction, draw a route or start a patrol.
 
-Choose a Depot tile for **Locations**, **Sound tour**, **Conversation** and, in the Windows app, **Droid beacon**. Routes and Patrol are Sphero-only. With a connected droid you can play a location sound or start a six-stop tour. Connect two custom droids to hear them answer each other. These are timed sound cues. Some clips can also move the droid.
+Connect two or more droids from the same family to reveal its **All** button. **Stop all** covers both families.
 
-The Windows app can also broadcast location and nearby-droid beacons on adapters that support Bluetooth LE advertising. For this mode leave your droids awake and disconnected. Use a clear private area where nearby droids can react safely. This feature is experimental. Physical beacon reception has not been verified.
+## Find a guide
 
-The scanner displays personality and faction when the droid advertises them and the platform supplies the data. A removable chip can change the personality, so you still choose the drive type after connecting.
+| I want to… | Start here |
+| --- | --- |
+| Connect and drive | [Quick start](docs/Quick-start.txt) · [Bluetooth help](docs/WEB-BLUETOOTH.md) · [Supported controls](docs/COMPATIBILITY.md) |
+| Explore Galaxy’s Edge | [Locations, tours, conversations and beacons](docs/DROID-DEPOT.md) |
+| Understand my R2 | [Hardware diagrams](docs/R2-D2-architecture.md) · [Battery and audio research](docs/R2-firmware-report.md) · [Animation index](docs/R2-animation-index.csv) |
+| Check firmware | [Version checks](docs/FIRMWARE.md) · [Release sources](docs/Droid-firmware-sources.md) |
+| Build or contribute | [Windows build and tests](docs/WINDOWS.md) · [Android and iPhone port](docs/PORTING.md) · [History](HISTORY.md) |
 
-Thanks to **The Forgettable Mister Ruthsarian** for [Droid Toolbox](https://github.com/ruthsarian/Droid-Toolbox), the inspiration and protocol reference for the beacons, chip IDs and audio groups. [Original MIT notice](docs/Droid-Toolbox-license.txt)
+Droid Pub is an independent fan project. Thanks to **The Forgettable Mister Ruthsarian** for [Droid Toolbox](https://github.com/ruthsarian/Droid-Toolbox), which inspired the Galaxy’s Edge features.
 
-## Run and build
-
-Open `dist/DroidPub-1.8.2/DroidPub.exe` with its neighboring files or extract the whole Windows ZIP. Use Windows 10 version 1903 or later on x64, .NET Framework 4.8, a Bluetooth Low Energy central adapter and Microsoft Edge WebView2 Runtime. Windows 11 is the tested platform. No Node installation is needed for normal use.
-
-Build from the project directory with 64-bit PowerShell. The script uses the .NET Framework compiler and Windows WinMetadata. The first build downloads the pinned Microsoft WebView2 NuGet package, checks SHA-256, then creates the folder and ZIP in `dist`.
-
-```powershell
-.\build.ps1
-node tests/test.js
-```
-
-Tests use Node 16.20 or newer. The controller tests exercise synthetic status bytes, framing, checksums, escaped bytes, command ordering, the simulator and a mock Capacitor client. To produce screenshots using only virtual robots, run the following in a fresh test directory generated by the build.
-
-```powershell
-.\build.ps1 -TestUI
-Copy-Item tests\steps.txt .build\preview\steps.txt -Force
-Start-Process -FilePath .build\preview\DroidPub.exe -Wait
-Get-Content .build\preview\results.txt -Tail 30
-```
-
-The test-only build executes JavaScript from steps.txt in its own local WebView2 profile. Only run trusted test scripts. The release executable omits this feature. The optional `-ScanOnly` build compiles two separate diagnostic programs. Scan.exe only discovers devices. Status.exe is a development check that wakes a matching device and requests status. No diagnostic executables ship in the ZIP.
-
-## Support and verification
-
-| Model | BLE | Features |
-|---|---|---|
-| R2-D2 | D2- · v2 | Dome, legs, onboard reactions and sounds, front and rear LEDs, logic and projector |
-| R2-Q5 | Q5- · v2 | R2 controls with its own audio and reaction labels |
-| BB-8 | BB- · v1 | Steering, aim LED, body light, host-side turn and light reactions |
-| BB-9E | GB- · v2 | Steering, aiming, body and head lights, onboard animation IDs |
-| Droid Depot wheeled | DD- · Disney | Relative drive, differential turns, dome nudges and centering, light commands and sound banks |
-| Droid Depot rolling | DD- · Disney | Relative roll, rotation, sound banks and volume |
-
-Depot units use a vendor GATT service and return no Sphero-style heading data. Connect the DD device, then choose R / C (wheels) or BB (rolling ball) in the separate dialog. Cancel disconnects that device. Disconnect and reconnect to change it. R-series motor addressing is used for wheeled units. C-series compatibility is provisional. The ball profile uses the two separate rotation and translation commands. These units do not take part in Sphero autonomous modes.
-
-The Windows app detected, connected to, woke and read the status of an R2-D2 and R2-Q5. A Galaxy’s Edge unit connected and replied to the firmware query. Its chassis was not identified. No physical movement, audio, animation or light commands were included in those live checks. Sphero BB-8 and BB-9E, motor responses, physical sensor reports, camera and the mobile integration still require device testing. Firmware may reject individual API commands. Tests simulate one-byte BLE notifications. Keep device logs and downloaded firmware outside the public checkout.
-
-The app implements original routines and alternatives for the discontinued film and exploration experiences. See the quick start for operational differences. Do not rely on Bluetooth as physical protection against runaway motion.
-
-## Sources and assets
-
-- [Sphero legacy product history](https://sphero.com/pages/legacy-products) and [original play modes](https://static6.arrow.com/aropdfconversion/bef5dc7a952e57a2a7d715a77c6474597382a798/pgurl_676415927057985.pdf) informed the feature inventory.
-- [SpheroV2](https://github.com/artificial-intelligence-class/spherov2.py) 0.12.1 provided device identifiers, command semantics and the sound and animation tables. See [MIT notice](docs/SpheroV2-license.txt).
-- [R2 animation table](https://gist.github.com/ivesdebruycker/a31fcfd24d0cb554bf715a9d82c8be95) and [BB-8 protocol](https://github.com/Alexei-Simons/bb8-app/blob/main/docs/PROTOCOL.md) document model differences. Dance and Panic are original timed sequences.
-- Depot command references include [Droid Toolbox](https://github.com/ruthsarian/Droid-Toolbox/blob/main/Droid-Toolbox.ino), [Droid Depot motor and sound commands](https://github.com/russdill/droid_depot/blob/d4c8c5123d965551c5170611ad83e5a4d26a2016/droid_cmd.py), [drive packets](https://github.com/rileytb/droid-depot-bt/blob/901f17025593ab8d8e9a085d82113aede515fa23/droid-instructions.js) and [pyDroidDepot](https://github.com/thetestgame/pyDroidDepot). The transport verifies the service and characteristic UUIDs before sending initialization bytes.
-- [Windows GATT client](https://learn.microsoft.com/en-us/windows/apps/develop/devices-sensors/gatt-client) and [WebView2 content hosting](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/working-with-local-content) describe the host APIs. Microsoft notices are included in each Windows build.
-- Original Droid Pub code is MIT licensed. Third-party notices and trademarks remain with their respective owners. The project is unaffiliated with Sphero, Disney and Lucasfilm.
-
-## Version 1.5
-
-The Firmware panel reads primary and secondary firmware on supported v2 droids. The secondary request uses 0x11/0x17 and the version arrives on 0x11/0x18. BB-8 uses its original v1 query. The downloader accepts only the seven embedded filenames, checks SHA-256 and saves in %LOCALAPPDATA%\DroidDeck\Firmware. Installation is handled separately by Sphero Edu on a phone. [Release sources](docs/Droid-firmware-sources.md)
-
-Cinema supports your own timed cues and a short example. BB-8 actions are approximations. See [sources and limits](docs/Sources.txt).
-## Firmware reporting in 1.3
-
-Connect a Sphero and reopen the device list to see firmware, bootloader and hardware details. See [protocol and sources](docs/Firmware.txt) and [historical BB-8 index](docs/BB8-archive.csv).
-
-The Windows startup chart uses [FT Aurebesh](https://github.com/ChewKeanHo/visuals-fonts-ft-aurebesh/releases/tag/v1.0.0) by Rodrigo Fuenzalida, distributed by Chew Kean Ho under the [SIL Open Font License](docs/FT-Aurebesh-OFL.txt). The embedded resource is the original variable TTF encoded as Base64. No system font installation is required.
+[MIT code license](LICENSE) · [Artwork credits](ARTWORK.md) · [Sources and acknowledgments](docs/REFERENCES.md)

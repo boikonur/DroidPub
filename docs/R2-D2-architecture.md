@@ -1,5 +1,7 @@
 # R2-D2 board identification
 
+[Droid Pub](../README.md) · [All guides](README.md) · [Open app](https://boikonur.github.io/DroidPub/)
+
 [Functional diagram](R2-D2-hardware.svg)
 
 The reference photos are excluded from this source distribution. Their board revisions have not been independently matched to the D2 unit. The app read 7.0.101 on the primary processor and 7.1.86 on the secondary. The [archive](Droid-firmware-sources.md) assigns those versions to Nordic and ST respectively.
