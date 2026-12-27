@@ -1,19 +1,19 @@
 # 🍺 Droid Pub
 
-Drive your custom **Droid Depot** build from Galaxy’s Edge or bring a **legacy Sphero** droid back off the shelf. Droid Pub puts both remotes on one screen.
+Droid Pub is a Bluetooth remote for custom **Droid Depot** droids from Galaxy’s Edge and **legacy Sphero** Star Wars droids.
 
 **[Open Droid Pub](https://boikonur.github.io/DroidPub/)** · [Connect in a browser](docs/WEB-BLUETOOTH.md) · [Windows setup](docs/WINDOWS.md) · [All documentation](docs/README.md)
 
 [![Validate and deploy](https://github.com/boikonur/DroidPub/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/boikonur/DroidPub/actions/workflows/pages.yml)
 
-## Take your droid for a spin
+## Connect your droid
 
 Open the app in Chrome or Edge on Windows, or Chrome on Android. The iPhone adapter is still a prototype.
 
 Wake your droid, close other connected apps and select **Connect**. Start at low speed on a clear floor.
 
-- **Droid Depot** — Turn off the handheld remote. After connecting, choose **R/C** for wheels or **BB** for a rolling body. Try a location sound or let two droids answer each other. C-series support is experimental.
-- **Sphero** — Pick **R2-D2**, **R2-Q5**, **BB-8** or **BB-9E**. Set forward, then try a reaction, draw a route or start a patrol.
+- For **Droid Depot**, turn off the handheld remote before connecting. After connecting, choose **R/C** for wheels or **BB** for a rolling body. Try a location sound or let two droids answer each other. C-series support is experimental.
+- For **Sphero**, pick **R2-D2**, **R2-Q5**, **BB-8** or **BB-9E**. Set forward, then try a reaction, draw a route or start a patrol.
 
 Connect two or more droids from the same family to reveal its **All** button. **Stop all** covers both families.
 
