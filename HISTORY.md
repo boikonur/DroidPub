@@ -12,3 +12,4 @@ These tags are public reconstructions of the saved Windows releases. The origina
 - **v1.5.2** Refine Q5 playback feedback and volume handling
 - **v1.6** Show original model-specific reaction icons
 - **v1.6.1** Use shared reaction icons in Sphero All
+- **v1.6.2** Use a full-body R2-D2 photo in Sphero views
