@@ -82,3 +82,6 @@ export const sprites={
     "50": "UI_BB8_Emote_BuzzBlast"
   }
 }
+
+// Shared R2 actions only. Preserve the existing group command routing for BB models.
+export const groupGrid=[7,22,14,15,16,8,12,24,21]
