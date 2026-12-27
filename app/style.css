@@ -300,3 +300,10 @@ nav{gap:clamp(10px,1.4vw,25px)}
   .original button.emote img,.routines button.emote img{width:29px;height:29px}
   .column:has(.original) .domecard{padding-block:14px}
 }
+
+#depotType{width:min(420px,95vw)}
+.typeBody{display:grid;gap:18px;padding:20px;text-align:center}
+.typeBody p{margin:0;overflow-wrap:anywhere}
+.typeBody [data-profile]{flex-direction:column;gap:4px;padding:18px 4px;background:#f6f9fd}
+.typeBody [data-profile] strong{font-size:21px;color:var(--blue)}
+.typeBody [data-profile]:is(:hover,:focus-visible){border-color:var(--blue);background:#edf4ff}

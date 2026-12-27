@@ -2,14 +2,14 @@ Droid Pub 1.7.0   /   Windows x64
 Independent Bluetooth remote for Sphero and Galaxy's Edge Droid Depot
 
 GALAXY'S EDGE
-1. Choose Depot R / C (wheels) or BB (ball) on Drive. Switch off the handheld remote, close other control apps
+1. Switch off the handheld remote, close other control apps
    and restart the droid. Choose Connect. Look for Droid Depot and DD-
    followed by the last four digits of its Bluetooth address.
-2. Check the type on Connect. If both types appear, choose the correct one.
+2. Connect the DD device, then choose R / C (wheels) or BB (rolling ball).
    Close the connection window. GATT connected means
    the service opened. Connected means the droid replied to the firmware
    query too. Neither status verifies physical motion.
-3. To change the type, disconnect and reconnect using the correct tile.
+3. To change the type, disconnect and reconnect. Canceling the type dialog disconnects the droid.
    The drive pad steers relative to the droid. Up drives forward, down
    reverses, left and right turn. Use a low speed and a short first press.
 4. On wheeled units, Q and E nudge the dome and C requests centering.

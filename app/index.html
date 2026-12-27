@@ -72,6 +72,17 @@
   <section id="explore" class="page" hidden></section>
   <div class="foot"><span id="activity"></span><button id="shortcuts" class="bare">Keyboard shortcuts</button></div>
 </main>
+<dialog id="depotType" aria-labelledby="typeTitle" aria-describedby="depotName">
+  <div class="row"><h2 id="typeTitle">Which Droid Depot type?</h2></div>
+  <div class="typeBody">
+    <p id="depotName"></p>
+    <div class="split">
+      <button data-profile="wheels"><strong>R / C</strong><small>Wheels</small></button>
+      <button data-profile="ball"><strong>BB</strong><small>Rolling ball</small></button>
+    </div>
+    <button id="cancelDepot" class="link">Cancel and disconnect</button>
+  </div>
+</dialog>
 <dialog id="modal"><div class="row"><h2 id="modalTitle"></h2><button id="close" class="bare" aria-label="Close dialog" data-icon="close"></button></div><div id="content"></div></dialog>
 <div id="toast" role="status" hidden></div>
 </body></html>
