@@ -1,37 +1,60 @@
-# R2-D2 board identification
+# R2-D2 and R2-Q5 board identification
 
 [Droid Pub](../README.md) · [All guides](README.md) · [Open app](https://boikonur.github.io/DroidPub/)
 
-[Functional diagram](R2-D2-hardware.svg)
+[Functional diagram](R2-D2-hardware.svg) · [STM32 signal map](R2-signal-map.svg) · [Firmware evidence](R2-firmware-report.md)
 
-The reference photos are excluded from this source distribution. Their board revisions have not been independently matched to the D2 unit. The app read 7.0.101 on the primary processor and 7.1.86 on the secondary. The [archive](Droid-firmware-sources.md) assigns those versions to Nordic and ST respectively.
+![Radio and motion boards, their connectors and the probable serial link](R2-D2-hardware.svg)
+
+## What the photos establish
+
+The photographs show one board pair. The PCB numbers below identify the photographed hardware. They do not establish which droid supplied either board, especially after a swap. The board value `3` returned over Bluetooth is a separate identifier. Reference designators such as U2 start again on each board.
+
+| Board | Chip and marking | Package | Flash | RAM |
+|---|---|---|---|---|
+| Radio and power · `001950-D` | U1 · Nordic **nRF52832** · `N52832` / `QFAAB0` | QFN48 | 512 KiB | 64 KiB |
+| Motion · `002111-E` | U2 · ST **STM32F373CCT6** · `STM32` / `F373CCT6` | LQFP48 | 256 KiB | 32 KiB |
+
+Nordic's [revision matrix](https://docs.nordicsemi.com/r/bundle/comp_matrix_nrf52832/page/comp/nrf52832/ic_revision_overview.html) maps `QF` to the package and `AA` to the larger memory option. The visible `B0` fits production revision 1. The [nRF52832](https://www.nordicsemi.com/Products/nRF52832) uses a 64 MHz Cortex-M4 with an FPU. The [STM32F373 datasheet](https://www.st.com/resource/en/datasheet/stm32f373cc.pdf) specifies a Cortex-M4 with an FPU rated up to 72 MHz. The board's actual ST clock setting has not been measured.
+
+## The probable UART link
+
+The motor board has a connector marked **J2 BLE**. Both boards have separate `TX` and `RX` test pads. Both ST applications configure USART1 at 115200 baud on PA9 and PA10 with alternate function 7. These are pins 30 and 31 of the photographed LQFP48. See the [serial setup and firmware offsets](R2-firmware-report.md#st-serial-interface-and-motion).
+
+Together these observations support a serial link between the two processors. The photographs do not show continuity from the pads to the chips or which radio connector mates with J2. The presence of a harness in J6 alone does not establish its destination. Wire order, signal voltage, UART framing and packet format remain open.
 
 ## Motion path
 
-The first photo shows U2 marked STM32 F373C… in a 48-lead package. The suffix is ambiguous. The [STM32F373 datasheet](https://www.st.com/resource/en/datasheet/stm32f373rb.pdf) documents PWM timers and analog inputs suitable for motor control and position sensing. The exact GPIO mapping, clock rate and control algorithm remain unknown.
+| Connector on 002111-E | Likely function | Supporting labels on reverse |
+|---|---|---|
+| J1 LEFT | Left track | `LO1`, `LO2`, `ENL1`, `ENL2` |
+| J5 RIGHT | Right track | `RO1`, `RO2`, `ENR1`, `ENR2` |
+| J3 HEAD | Dome rotation and position | `HO1`, `HO2`, `HPOT` |
+| J4 SHDR | Shoulder tilt and center foot | `SO1`, `SO2`, `SPOT` |
 
-The annotation identifies U1 and U4 as TI DRV8833. The [driver datasheet](https://www.ti.com/lit/ds/symlink/drv8833.pdf) describes two H-bridges per chip. Two chips can drive four independent brushed motors. Position or speed control would require feedback outside those bridges. The [published teardown](https://www.eeworldonline.com/teardown-inside-spheros-r2-d2-toy/) reports magnetic encoders in the tracks and potentiometers for dome and stance. The stance motor also deploys the center foot through a cam.
-
-J3 HEAD makes the STM board the leading candidate for dome rotation. Dome lighting is separate. The photo does not identify which processor drives the LEDs. J2 is a candidate for the multiwire inter-board harness based on its location and wire colors. The opposite endpoint and signal assignments remain unverified. Both ST application images contain USART1 configuration consistent with 115200 baud. Routing to J2 remains unverified. See [the firmware report](R2-firmware-report.md).
+These are label groups, not a connector pinout. The [R2-D2 teardown](https://www.eeworldonline.com/teardown-inside-spheros-r2-d2-toy/) reports track encoders and two position potentiometers. A cam couples shoulder tilt to the center foot. Earlier annotations identify U1 and U4 as TI DRV8833 drivers. The [TI datasheet](https://www.ti.com/lit/ds/symlink/drv8833.pdf) describes two H-bridges per driver. The new photos do not resolve their chip markings independently.
 
 ## Power and audio
 
-Photo 2 shows the battery harness entering J4 on the power board. The yellow lead could carry temperature or identification information. Its purpose cannot be assigned from color. The teardown places the radio, speaker amplifier and charging circuit together. Its suggestion that external flash stores audio remains speculative.
+On `001950-D`, the antenna is marked `ANT1`. The reverse has `VBAT`, `VUSB`, `VDD` and `GND` pads. An earlier installed view shows the battery harness entering J4. The yellow lead's role is unknown.
+
+| Radio board labels | What they tell us |
+|---|---|
+| `HOLO`, `WHITE`, `R1/G1/B1`, `R2/G2/B2` | Separate light-related labels support a distinction between the dome motor and lighting. They do not identify the cause of the projector flash. |
+| `CS`, `SCLK`, `MOSI`, `MISO` | Consistent with SPI. The eight-pin U2 is a candidate for external storage. Its exact part number, bus destination and contents remain unverified. |
+| `SWDIO`, `SWCLK` | Both boards have these debug labels. The markings give no information about read access. |
+
+The teardown reports Winbond flash and an audio amplifier on the radio board. It proposes that the flash holds sound clips. The photos cannot confirm that assignment. In the earlier comparison the same direct request for clip 1950 finished on R2-D2 and cut off on R2-Q5. The comparison does not locate the fault or establish that a swapped motor board caused it. These findings do not justify a firmware write.
 
 ## Best next evidence
 
-1. A face-on macro of the radio board showing the Nordic marking, antenna, memory and amplifier.
-2. Both ends of the multicolor harness in the same frame, including connector labels and pin-one indicators.
-3. The reverse side of the motor board and an unobstructed view of the right-hand connectors to identify the stance harness.
-
-The [FCC filing](https://fccid.io/SXOR201/Internal-Photos/Internal-Photos-3480106) lists internal photos for R201. The circuit and block diagrams are listed as metadata only. This map does not establish a wiring pinout or programming interface.
-
+1. A view of both ends of the J2 cable in place would identify the radio-side connector.
+2. A sharp, obliquely lit view of **U2 on 001950-D** would help identify the eight-pin device. **U2 on 002111-E** is the STM32.
+3. A passive timing comparison of a complete and interrupted clip could distinguish a second command from a failure during playback. No bus capture has established this yet.
 
 ## STM32 peripheral mapping
 
-[Signal map and file offsets](R2-signal-map.svg) · [ST pin and alternate function tables](https://www.st.com/resource/en/datasheet/stm32f373rb.pdf)
-
-The D2 and Q5 images agree on four timer pairs and two analog inputs. The 115200 baud USART1 setup supports the UART hypothesis. The connector pins, peer and motor assignments still need physical verification. The Q5 layout is inferred from the matching tables and has not been traced. A matching peripheral layout cannot establish that swapping boards caused the sound cutoff.
+The [signal map](R2-signal-map.svg) shows the four timer pairs and two analog inputs present in both firmware builds. The `SPOT` and `HPOT` labels support two position inputs. Their assignment to PB0 and PB1 and the mapping of timer pairs to axes remain unresolved.
 
 ## Battery state on Q5
 
@@ -39,8 +62,6 @@ The archived Q5 ST 7.1.87 image references OneOrTwoCells/Slave/battery.c at file
 
 Droid Pub reads command 3 in hundredths of a volt, command 4 for power state and command 23 for the separate warning. The 3.65 float at 0x2B17C is loaded at 0x2B048 into a configuration field. Its purpose remains unconfirmed. Neither a voltage cutoff nor a white LED pattern was established. The archived Nordic app was not readable as plain code.
 
-## Revision 4 findings
+[Motor restriction and voltage warning](R2-battery-flow.svg) · [Animations and audio](R2-animation-flow.svg)
 
-[Full firmware investigation](R2-firmware-report.md) · [Motor restriction and voltage warning](R2-battery-flow.svg) · [Animations and audio](R2-animation-flow.svg)
-
-Both ST builds select PA9 TX and PA10 RX on alternate function 7. The physical connector routing remains unresolved. The separate Critical flag suppresses three logical motor outputs. No white LED fault pattern has been identified.
+[Internal photos from the R201 FCC filing](https://fccid.io/SXOR201/Internal-Photos/Internal-Photos-3480106)

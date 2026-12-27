@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1120" height="916" viewBox="0 0 1120 916" role="img" aria-labelledby="title desc">
-<title>STM32F373 signal map</title>
-<desc>Controller signal groups identified in both ST firmware packages.</desc>
+<title id="title">STM32F373CCT6 signal map</title>
+<desc id="desc">Controller signal groups identified in both ST firmware packages.</desc>
 <style>
 text{font-family:Segoe UI,Arial,sans-serif;fill:#162841;font-size:17px}
 .head{font-weight:700;font-size:34px}.sub{fill:#4a617c;font-size:16px}.bold{font-weight:650;font-size:21px}
@@ -9,9 +9,9 @@ text{font-family:Segoe UI,Arial,sans-serif;fill:#162841;font-size:17px}
 .line{stroke:#2967c0;stroke-width:3;fill:none}.guess{stroke:#95600e;stroke-width:2.5;stroke-dasharray:6 6;fill:none}
 </style>
 <rect width="1120" height="916" fill="#f3f6fb"/>
-<text x="44" y="42" class="tag">DROID PUB   /   HARDWARE NOTES    ·    04B</text>
-<text x="44" y="85" class="head">STM32F373   /   Signal map</text>
-<text x="44" y="118" class="sub">R2-D2 7.1.86 and R2-Q5 7.1.87   ·   Matching peripheral tables   ·   Physical pin numbers assume LQFP48</text>
+<text x="44" y="42" class="tag">DROID PUB   /   HARDWARE NOTES    ·    05B</text>
+<text x="44" y="85" class="head">STM32F373CCT6   /   Signal map</text>
+<text x="44" y="118" class="sub">R2-D2 7.1.86 and R2-Q5 7.1.87   ·   Matching peripheral tables   ·   LQFP48 on board 002111-E</text>
 <rect x="44" y="148" width="1032" height="346" rx="12" fill="white"/>
 <text x="68" y="184" class="bold">Four candidate motor channel pairs</text>
 <text x="68" y="213" class="sub">Each timer pair can control one bidirectional driver channel. The motor attached to each pair is unknown.</text>
@@ -53,15 +53,15 @@ text{font-family:Segoe UI,Arial,sans-serif;fill:#162841;font-size:17px}
 <text x="67" y="594" class="">PB1   ·   pin 19   →   ADC input 9</text>
 <text x="67" y="626" class="">PB0   ·   pin 18   →   ADC input 8</text>
 <text x="67" y="662" class="sub">Table offsets   D2 0x320C4   /   Q5 0x320C8</text>
-<text x="67" y="696" class="sub">Likely dome and shoulder potentiometers.</text>
+<text x="67" y="696" class="sub">HPOT and SPOT pads on the motion board.</text>
 <text x="67" y="719" class="sub">The axis order needs a physical trace.</text>
 <rect x="567" y="516" width="509" height="230" rx="12" fill="#fff2dc"/>
 <text x="590" y="554" class="bold">USART1   ·   115200 baud</text>
 <text x="590" y="594" class="">PA9 / PA10   ·   pins 30 / 31   ·   TX / RX</text>
 <text x="590" y="626" class="">GPIOA   ·   AF7 on both pins</text>
 <text x="590" y="662" class="sub">Setup offsets   D2 0x26332   /   Q5 0x2633E</text>
-<text x="590" y="696" class="sub">Both builds select PA9 and PA10. J2 routing</text>
-<text x="590" y="719" class="sub">and the receiving board remain unverified.</text>
+<text x="590" y="696" class="sub">J2 is marked BLE. Both boards have TX / RX</text>
+<text x="590" y="719" class="sub">pads. Pad-to-connector routing is unknown.</text>
 <text x="44" y="796" class="tag">HOW TO READ THE EVIDENCE</text>
 <text x="44" y="831" class="">The ST files contain matching GPIO masks, alternate functions and timer register addresses.</text>
 <text x="44" y="863" class="sub">The two analog channels also match. These mappings identify MCU resources, not the cable pinout.</text>

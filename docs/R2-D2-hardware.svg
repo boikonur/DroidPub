@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1120" height="916" viewBox="0 0 1120 916" role="img" aria-labelledby="title desc">
-<title id="title">Sphero R2-D2 functional architecture</title>
-<desc id="desc">The Bluetooth and power board links to an STM32F373 motor board. Four axes have sensor feedback. Pinouts and inter-board signalling are unresolved.</desc>
+<title id="title">Sphero R2 board identification and motion control</title>
+<desc id="desc">The radio board uses an nRF52832. The STM32F373CCT6 board carries the four motor connectors and J2 BLE. A UART link is likely. Pin routing is unverified.</desc>
 <style>
 text{font-family:Segoe UI,Arial,sans-serif;fill:#162841;font-size:17px}
 .head{font-weight:700;font-size:34px}.sub{fill:#4a617c;font-size:16px}.bold{font-weight:650;font-size:21px}
@@ -9,51 +9,51 @@ text{font-family:Segoe UI,Arial,sans-serif;fill:#162841;font-size:17px}
 .line{stroke:#2967c0;stroke-width:3;fill:none}.guess{stroke:#95600e;stroke-width:2.5;stroke-dasharray:6 6;fill:none}
 </style>
 <rect width="1120" height="916" fill="#f3f6fb"/>
-<text x="44" y="43" class="tag">DROID PUB   /   HARDWARE NOTES    ·    04</text>
+<text x="44" y="43" class="tag">DROID PUB   /   HARDWARE NOTES    ·    05</text>
 <text x="44" y="88" class="head">R2-D2 and R2-Q5   /   Control architecture</text>
-<text x="44" y="120" class="sub">Board revision 3 reported by both units   ·   Firmware and teardown evidence   ·   Connector routing remains provisional</text>
+<text x="44" y="120" class="sub">One photographed board pair   ·   Firmware evidence from both models   ·   PCB numbers do not identify the donor droid</text>
 <path class="line" d="M46 158h42"/><text x="100" y="164">Observed or documented function</text>
 <path class="guess" d="M496 158h42"/><text x="550" y="164">Inferred connection or unresolved routing</text>
 <rect x="44" y="195" width="400" height="62" rx="14" fill="#183a6b"/>
 <text x="244" y="233" text-anchor="middle" class="bold" style="fill:white">Droid Pub  ↔  Bluetooth LE</text>
 <path class="line" d="M244 257v34"/>
 <rect class="card" x="44" y="291" width="400" height="240" rx="15"/>
-<text x="68" y="325" class="tag">RADIO, AUDIO AND POWER</text>
-<text x="68" y="363" class="bold">Nordic  ·  D2 7.0.101 / Q5 7.0.102</text>
-<text x="68" y="397">BLE radio and antenna</text>
-<text x="68" y="428">Audio amplifier → speaker</text>
-<text x="68" y="459">USB charging circuit and reset switch</text>
-<text x="68" y="497" class="sub">Audio storage location unconfirmed</text>
+<text x="68" y="325" class="tag">001950-D   /   RADIO AND POWER</text>
+<text x="68" y="363" class="bold">U1   ·   Nordic nRF52832-QFAA</text>
+<text x="68" y="397">QFN48   ·   512 KiB flash   ·   64 KiB RAM</text>
+<text x="68" y="428">ANT1   ·   Bluetooth LE antenna</text>
+<text x="68" y="459">USB charging   ·   Audio amplifier</text>
+<text x="68" y="497" class="sub">SPI pads present. Audio storage unverified.</text>
 <path class="guess" d="M444 394h152"/>
-<text x="520" y="354" text-anchor="middle" class="sub">PA9 / PA10</text>
+<text x="520" y="354" text-anchor="middle" class="sub">Likely UART</text>
 <text x="520" y="377" text-anchor="middle" class="sub">115200 baud</text>
-<text x="520" y="423" text-anchor="middle" class="sub">J2 uncertain</text>
+<text x="520" y="423" text-anchor="middle" class="sub">J2  ·  BLE</text>
 <rect class="card" x="596" y="195" width="480" height="336" rx="15"/>
-<text x="621" y="233" class="tag">MOTION BOARD   /   REFERENCE</text>
-<text x="621" y="273" class="bold">U2  ·  STM32F373  ·  D2 7.1.86 / Q5 7.1.87</text>
-<text x="621" y="306">Cortex-M4   ·   LQFP48   ·   external crystal</text>
-<text x="621" y="338" class="sub">Firmware references head and shoulder ADC, PID</text>
+<text x="621" y="233" class="tag">002111-E   /   MOTION</text>
+<text x="621" y="273" class="bold">U2   ·   STM32F373CCT6</text>
+<text x="621" y="306">LQFP48   ·   256 KiB flash   ·   32 KiB SRAM</text>
+<text x="621" y="338" class="sub">USART1   ·   PA9 TX and PA10 RX   ·   AF7</text>
 <path class="guess" d="M836 356v36"/>
 <rect x="620" y="392" width="432" height="113" rx="12" fill="#eaf2ff"/>
-<text x="641" y="427" class="bold">U1 + U4  ·  TI DRV8833 × 2</text>
+<text x="641" y="427" class="bold">U1 + U4   ·   Likely DRV8833 pair</text>
 <text x="641" y="458">Two H-bridges per driver → four channels</text>
-<text x="641" y="485" class="sub">TIM3 / 12 / 15 / 19   ·   56 animation slots</text>
+<text x="641" y="485" class="sub">TIM3 / 12 / 15 / 19   ·   Axis order unknown</text>
 <path class="line" d="M244 531v39M836 531v39"/>
 <rect x="44" y="570" width="400" height="119" rx="13" fill="#d9f3eb"/>
 <text x="68" y="604" class="bold">J4  ·  Battery harness</text>
 <text x="68" y="635">3.7 V pack  ·  red, yellow, black</text>
-<text x="68" y="665" class="sub">Yellow may sense temperature. Unverified.</text>
+<text x="68" y="665" class="sub">VBAT, VUSB and VDD pads on reverse</text>
 <rect class="card" x="44" y="709" width="400" height="103" rx="13"/>
-<text x="68" y="745" class="bold">Dome LED boards</text>
-<text x="68" y="775">Separate from the rotation motor.</text>
-<text x="68" y="798" class="sub">LED control path remains unresolved.</text>
+<text x="68" y="745" class="bold">Lighting pads</text>
+<text x="68" y="775">HOLO, WHITE and two RGB groups</text>
+<text x="68" y="798" class="sub">Blink codes remain unknown.</text>
 <rect x="536" y="570" width="540" height="242" rx="13" fill="#d9f3eb"/>
-<text x="560" y="605" class="bold">Motor axes and feedback</text>
+<text x="560" y="605" class="bold">Connector labels and likely functions</text>
 <text x="560" y="645">J1  LEFT</text><text x="715" y="645">Left track  ·  Hall encoder</text>
-<text x="560" y="681">RIGHT</text><text x="715" y="681">Right track  ·  Hall encoder</text>
+<text x="560" y="681">J5  RIGHT</text><text x="715" y="681">Right track  ·  Hall encoder</text>
 <text x="560" y="717">J3  HEAD</text><text x="715" y="717">Dome rotation  ·  potentiometer</text>
-<text x="560" y="753">Unassigned</text><text x="715" y="753">Stance and foot  ·  potentiometer</text>
-<text x="560" y="787" class="sub">One mechanism tilts the legs and lowers the center foot.</text>
-<text x="44" y="858" class="sub">Evidence: R2 photos and teardown, both BLE captures and ST images. Q5 board layout has not been traced.</text>
-<text x="44" y="884" class="sub">Audio comparison: D2 finished clip 1950. Q5 cut off despite an identical request. The faulty stage is unknown.</text>
+<text x="560" y="753">J4  SHDR</text><text x="715" y="753">Stance and foot  ·  potentiometer</text>
+<text x="560" y="787" class="sub">HPOT and SPOT suggest two feedback channels.</text>
+<text x="44" y="858" class="sub">Both boards have TX and RX pads. The cable pinout, logic levels and packet format remain unverified.</text>
+<text x="44" y="884" class="sub">Firmware reported over BLE   ·   R2-D2  7.0.101 / 7.1.86   ·   R2-Q5  7.0.102 / 7.1.87   ·   Nordic / ST</text>
 </svg>
