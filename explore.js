@@ -83,7 +83,7 @@ export function installExplore({$,need,selected,icon,toast}) {
       $('camera').srcObject=stream
       $('camera').hidden=false
       $('cameraBtn').textContent='Turn camera off'
-    }catch{toast('Camera unavailable. Check Windows camera permissions.')}
+    }catch{toast('Camera unavailable. Check camera permissions.')}
   }
   new ResizeObserver(draw).observe(screen)
   pick(0)

@@ -1,6 +1,7 @@
 import {grids,sprites,groupGrid} from './emote-icons.js'
 import { cmd, degrees, clamp } from './protocol.js'
 import { Robot } from './controller.js'
+import { WebBluetoothTransport } from './webble.js'
 import { WindowsTransport, DemoTransport } from './transport.js'
 import { models,photo,bb9 } from './models.js'
 import { DepotUnit,depotPanel } from './depot.js'
@@ -14,7 +15,8 @@ import {voices,level,chirp,setChirpLevel,silence} from './chirps.js'
 const $=id=>document.getElementById(id)
 const all=(selector,root=document)=>[...root.querySelectorAll(selector)]
 const devices=new Map(), robots=new Map(), keys=new Set()
-const native=globalThis.droidTransport??new WindowsTransport(), demo=new DemoTransport()
+const native=globalThis.droidTransport??(globalThis.chrome?.webview?new WindowsTransport():new WebBluetoothTransport())
+const demo=new DemoTransport()
 let lastChassis='wheels'
 let virtual=false, scanning=false, scanMessage='', target='D2', page='drive', tab='Reactions'
 let toastTimer, manualTimer, pointer, lastManual=0, angle=0, direction=null
@@ -277,12 +279,12 @@ async function scan() {
 function showDevices() {
   if(!$('devices')) return
   const list=new Map([...devices,...robots])
-  $('scanStatus').textContent=scanMessage||(scanning?'Scanning nearby…':list.size?'Scan complete.':'No droids found. Wake them and scan again.')
-  $('scan').disabled=scanning
+  $('scanStatus').textContent=scanMessage||(scanning?(native.browser?'Select a droid in the browser…':'Scanning nearby…'):list.size?'Scan complete.':'No droids found. Wake them and scan again.')
+  $('scan').disabled=scanning||!!native.unavailable
   $('useDemo').hidden=!!robots.size
   $('devices').innerHTML=[...list.values()].map(({id,name,rssi})=>{
     const r=robots.get(id)
-    const info=r?(r.closing?'Disconnecting…':r.active?([r.battery,r.voltage].filter(Boolean).join(' · ')||'Connected'):'Connecting…'):rssi+' dBm'
+    const info=r?(r.closing?'Disconnecting…':r.active?([r.battery,r.voltage].filter(Boolean).join(' · ')||'Connected'):'Connecting…'):Number.isFinite(rssi)?rssi+' dBm':'Browser permission granted'
     const dd=name.startsWith('DD-')
     const versions=!dd && !virtual && r?.active ?
       '<br><small>'+[r.firmware?'Firmware '+r.firmware:'Firmware unavailable',r.boot && 'Boot '+r.boot,r.board!=null && (r.legacy?'HW ':'Board ')+r.board].filter(Boolean).join(' · ')+'</small>':''
@@ -299,6 +301,7 @@ function connections() {
     return
   }
   modal('Bluetooth devices',`<p>Wake the droid and close any connected apps. Sphero models start with <b>D2-, Q5-, BB-</b> or <b>GB-</b>. For Galaxy’s Edge, turn off the handheld remote and look for <b>Droid Depot · DD-</b>. Connecting can wake a droid.</p>
+    ${native.browser&&!native.unavailable?'<p>Keep this tab visible while driving. Stop before switching apps or locking the screen. A suspended page cannot guarantee a stop.</p>':''}
     <div class="row"><small id="scanStatus"></small><button id="scan" class="link">${icon('refresh')} Scan again</button></div>
     <div id="devices" class="stack"></div><button id="useDemo">Try demo mode</button>`,true)
   $('scan').onclick=scan
@@ -310,7 +313,14 @@ function connections() {
     if(data.link) attach(native,devices.get(id))
     else if(robots.has(id)) detach(robots.get(id),!!data.sleep)
   }
-  scan()
+  if(native.browser){
+    devices.clear()
+    scanMessage=native.unavailable||'Select one droid at a time, then press Connect.'
+    $('scan').textContent='Choose droid'
+    $('scan').hidden=!!native.unavailable
+    $('scanStatus').setAttribute('role','status')
+    showDevices()
+  } else scan()
 }
 $('connect').onclick=connections
 setInterval(()=>{for(const r of live()) if(!r.moving&&!r.performing) {
@@ -319,7 +329,7 @@ setInterval(()=>{for(const r of live()) if(!r.moving&&!r.performing) {
 
 function help() {
   modal('Using DroidDeck',`<h3>Connect and aim</h3>
-    <p>Enable Bluetooth in Windows. Place each unplugged droid on clear, level flooring away from stairs. Choose Connect, then select the advertised name. All controls the connected Sphero models together. Aim each separately and leave space between them.</p>
+    <p>Enable Bluetooth. ${native.browser?'Use Choose droid to grant access, then press Connect. Keep this tab visible.':''} Place each unplugged droid on clear, level flooring away from stairs. Choose Connect, then select the advertised name. All controls the connected Sphero models together. Aim each separately and leave space between them.</p>
     <p>Face the droid away from you and press Set forward. Drag the pad or hold a direction. The third leg deploys before driving. Release to brake. Point down to turn around, or hold Shift while driving to back up.</p>
     <h3>Keyboard controls</h3><div class="stack small">${[['W A S D / arrows','Drive'],['Q / E','Turn the dome'],['C','Center dome'],['1 – 6','Quick reactions'],['Space / Esc','Stop all']].map(([a,b])=>'<div class="row"><b>'+a+'</b>'+b+'</div>').join('')}</div>
     <p>Some reactions travel. Supervise automatic modes. Bluetooth stops are best effort and cannot reach a disconnected robot. Routes are timed and may drift.</p>
@@ -401,6 +411,11 @@ function pauseMotion() {
 }
 $('stop').onclick=()=>stop()
 window.addEventListener('blur',pauseMotion)
+if(native.browser)window.addEventListener('pagehide',()=>{
+  endScan()
+  stop(false)
+  for(const r of live())void detach(r)
+})
 document.addEventListener('visibilitychange',()=>{if(document.hidden) pauseMotion()})
 const pad=$('pad')
 pad.onpointerdown=e=>{

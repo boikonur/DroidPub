@@ -48,7 +48,7 @@ export function firmwarePanel({$,modal,live,detach,native,target,virtual,connect
     $('fwRows').innerHTML=chips().map(p=>`<section class="fwRow"><div class="row"><b>${p.Chip}</b><span class="tag" id="match${p.Chip}"></span></div>
       <div class="split"><div>Installed <strong id="fw${p.Chip}"></strong></div><div>Archive <strong>${p.Version}</strong></div></div>
       <details><summary>Package details &amp; download</summary><small>${p.File}<br>${p.Bytes} bytes · SHA-256<br>${p.SHA256}<br>${p.Original}</small>
-      <button data-package="${p.File}">Save &amp; verify on PC</button><p role="status"></p></details></section>`).join('')
+      ${native.browser?'<small>Use the Windows app to save and verify packages.</small>':'<button data-package="'+p.File+'">Save &amp; verify on PC</button>'}<p role="status"></p></details></section>`).join('')
     refresh()
   }
   $('fwOpen').onclick=()=>{
@@ -57,7 +57,7 @@ export function firmwarePanel({$,modal,live,detach,native,target,virtual,connect
       <p id="fwInfo"></p><section class="fwRow"><b>Read-only update check</b><p id="fwCheck" role="status" style="white-space:pre-line"></p><small>Refresh to read bootloader and pending update details. A version match cannot verify the physical board.</small></section><div id="fwRows"></div>
       <small>Star Wars Droids 1.7.2 archive. Versions may differ from current releases. Downloads are for reference and do not install firmware.</small>
       <h3>Update with Sphero Edu</h3>
-      <div class="fwGuide"><div><p>1. Charge the droid, then disconnect it from this PC.</p><button class="primary" id="fwRelease">Disconnect for update</button>
+      <div class="fwGuide"><div><p>1. Charge the droid, then disconnect it from this device.</p><button class="primary" id="fwRelease">Disconnect for update</button>
       <p>2. Scan a code to get Sphero Edu. Connect the droid on your phone and follow any update prompt there. Keep it powered until the update finishes.</p>
       <p>3. Disconnect the phone, then reconnect here to check both versions where available.</p></div>
       <div class="fwCodes"><div><img src="android.png" alt="Google Play QR code">Android</div><div><img src="ios.png" alt="App Store QR code">iPhone</div></div></div>`,true)
