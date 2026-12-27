@@ -1,0 +1,7 @@
+fleetWheels sel('[data-target="DD:DD-R"]').click();[el('depotHeading').innerText,el('chassis').value,err]
+fleetBall sel('[data-target="DD:DD-BB"]').click();[el('depotHeading').innerText,el('chassis').value,el('lightsDD').hidden,err]
+fleetDrive window.dispatchEvent(new KeyboardEvent('keydown',{key:'a'}));[el('heading').textContent,err]
+fleetSwitch sel('[data-target=Q5]').click();[el('heading').textContent,el('spheroControls').hidden,err]
+routeSwitch go('routes');sel('[data-target="DD:DD-R"]').click();[el('drive').hidden,el('routes').hidden,err]
+resize 585x1245
+smallFleet [innerWidth,document.body.scrollWidth,err]

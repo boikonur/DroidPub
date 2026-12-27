@@ -1,0 +1,279 @@
+import assert from 'node:assert/strict'
+import {cmd,frame,Decoder,floatBytes,floats} from '../app/protocol.js'
+import {v1frame,legacyReply,V1Decoder} from '../app/legacy.js'
+import {Robot} from '../app/controller.js'
+import {DemoTransport,WindowsTransport} from '../app/transport.js'
+import {MobileTransport} from '../app/mobile.js'
+import {trajectory,patrolPlan,seconds,clock} from '../app/programs.js'
+import {models} from '../app/models.js'
+import {films,names,offsets} from '../app/tracks.js'
+import {compareVersion,preflight} from '../app/firmware.js'
+import {trackBetween} from '../app/cinema.js'
+import {releases} from '../app/releases.js'
+import {pcGain} from '../app/chirps.js'
+assert.equal(pcGain(0),0)
+assert.ok(pcGain(153)>.25&&pcGain(255)<.5)
+import {DepotUnit,depotPacket as dd,traction} from '../app/depot.js'
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+const hex=s=>s.split(' ').map(b=>parseInt(b,16))
+assert.equal(releases.length,7)
+assert.equal(compareVersion('7.0.101','7.0.99'),'Above archive')
+assert.equal(compareVersion('7.1.86','7.1.86'),'Matches archive')
+assert.equal(compareVersion(undefined,'7.1.86'),'Not read')
+assert.equal(names.length,51)
+assert.equal(Object.keys(films).length,1)
+let total=0
+for(const [film,tracks] of Object.entries(films)){
+  assert.ok(Number.isFinite(+offsets[film].EN))
+  for(const model of Object.keys(models)){
+    const track=tracks[model]
+    assert.ok(track.length>0)
+    for(const [at,id] of track){
+      total++
+      assert.ok(Number.isFinite(at)&&Number.isInteger(id))
+      assert.ok(model==='BB'?names[id]:model==='GB'?id>=18&&id<=41:id>=31&&id<=54)
+    }
+    const t=track[0][0]
+    assert.equal(trackBetween(film,model,t-.1,t),track[0])
+    assert.equal(trackBetween(film,model,t-8,t),undefined)
+  }
+}
+assert.equal(total,8)
+const roam=patrolPlan('roam',60)
+assert.equal(roam.reduce((n,r)=>n+r.ms,0),60000)
+assert.ok(roam.every(s=>s.ms<=9000&&s.ramp&&s.limit<=50))
+console.log('PASS  Firmware comparisons, 4 example tracks, 8 cues, turn profiles and roam limits')
+
+let deliver
+const bridge=new WindowsTransport({
+  addEventListener(_,fn){deliver=data=>fn({data})},
+  postMessage(req){if(req.op==='fail')throw Error('Bridge unavailable')}
+})
+const interrupted=assert.rejects(bridge.call('write',{id:'A'}),/lost/)
+const other=bridge.call('write',{id:'B'})
+deliver({kind:'lost',id:'A'})
+deliver({kind:'lost',id:'A'})
+await interrupted
+const retry=bridge.call('connect',{id:'A'})
+deliver({n:1,error:'stale reply'})
+assert.equal(bridge.pending.size,2)
+deliver({n:2})
+deliver({n:3})
+await Promise.all([other,retry])
+await assert.rejects(bridge.call('fail'),/Bridge unavailable/)
+assert.equal(bridge.pending.size,0)
+console.log('PASS  Disconnect during write, duplicate loss, concurrent link, stale reply and bridge failure')
+
+// Captured Windows BLE replies. The Q5 delivered the notifications a byte at a time.
+assert.deepEqual(frame(cmd.wake,32),hex('8d 0a 13 0d 20 b5 d8'))
+const capture=hex('8d 09 13 0d 20 00 b6 d8 8d 08 13 11 ff d4 d8 8d 09 13 04 17 00 01 c7 d8 8d 09 13 03 16 00 01 6f 5a d8 8d 09 1a 09 23 00 80 30 d8 8d 09 17 25 3c 00 00 7e d8 8d 09 17 14 2b 00 40 30 c1 80 ef d8')
+const unit=new Robot(null,{name:'Q5-UNIT'},()=>{})
+const checks=[]
+unit.send=c=>checks.push(c)
+unit.readVersions(true)
+assert.deepEqual(checks,[[17,0],[17,1],[17,3],[17,23],[17,36],[29,13],[17,40]])
+delete unit.send
+assert.match(preflight(unit,'Q5'),/Incomplete/)
+const firmwareCapture=[141,9,17,0,10,0,0,7,0,0,0,102,110,216,141,9,17,1,11,0,0,4,0,1,0,19,193,216,141,9,17,3,12,0,3,211,216,141,9,17,23,13,0,193,216,141,8,17,24,255,0,7,0,1,0,87,112,216,141,9,17,36,14,0,179,216,141,8,17,37,255,0,4,0,0,0,20,170,216,141,9,29,13,15,0,0,0,0,0,189,216,141,9,17,40,16,0,81,82,87,179,216]
+for(const byte of firmwareCapture)unit.receive([byte])
+assert.deepEqual([unit.firmware,unit.boot,unit.secondary,unit.secondaryBoot,unit.board,unit.pendingUpdates,unit.sku],['7.0.102','4.1.19','7.1.87','4.0.20',3,0,'QRW'])
+assert.match(preflight(unit,'Q5'),/match this model/)
+assert.match(preflight(unit,'D2'),/Versions differ/)
+assert.match(preflight({...unit,pendingUpdates:8},'Q5'),/audio/)
+console.log('PASS  Read-only firmware command list and live Q5 dual-processor capture')
+for(const b of capture)unit.receive([b])
+assert.equal(unit.voltage,'3.67 V')
+assert.equal(unit.battery,'Charging')
+assert.equal(unit.angle,3)
+assert.equal(unit.volume,128)
+assert.equal(new Decoder().push(capture).length,7)
+for(let seq=0;seq<255;seq++) {
+  const packet=frame([23,5,141,171,216,seq],seq)
+  const dec=new Decoder()
+  const decoded=packet.flatMap(b=>dec.push([b]))
+  assert.deepEqual(decoded[0].data,[141,171,216,seq])
+  assert.equal(decoded[0].seq,seq)
+  packet[2]^=1
+  assert.equal(dec.push(packet).length,0)
+}
+assert.deepEqual(floats(floatBytes(-45)),[-45])
+assert.deepEqual(cmd.roll(300,-90),[22,7,255,1,14,0])
+assert.deepEqual(cmd.head(-190),[23,15,...floatBytes(-160)])
+assert.deepEqual(cmd.lights([1,2,3],[4,5,6],77,88),[26,14,0,255,1,2,3,77,4,5,6,88])
+assert.deepEqual(cmd.reaction(14),[23,5,0,14])
+assert.deepEqual(v1frame(cmd.wake,0),[255,255,0,1,0,1,253])
+assert.deepEqual(v1frame(cmd.roll(0,0),0),[255,255,2,48,0,6,0,0,0,0,0,199])
+const v1=new V1Decoder()
+v1.track(cmd.battery,5)
+const legacy=legacyReply(5,[1,2,1,147,0,0,0,0])
+assert.deepEqual(v1.push(legacy.slice(0,4)),[])
+assert.equal(v1.push(legacy.slice(4))[0].cid,4)
+assert.equal(v1.push([255,254,7,0,1,247])[0].cid,18)
+console.log('PASS  Sphero v1 / v2 framing, checksum, captured replies, fragmented data and ranges')
+
+const route=trajectory([{x:0,y:50},{x:0,y:0,effect:22},{x:20,y:0},{x:50,y:0}],600)
+assert.deepEqual(route.map(s=>[s.heading,s.ms,s.effect]),[[0,600,22],[90,600,undefined]])
+for(const pattern of ['square','triangle','sweep']) {
+  const steps=patrolPlan(pattern,60)
+  assert.ok(Math.abs(steps.reduce((n,s)=>n+s.ms,0)-60000)<50)
+}
+assert.equal(seconds('2:01:05'),7265)
+assert.equal(clock(7265),'02:01:05')
+assert.ok(isNaN(seconds('2:68:05')))
+console.log('PASS  Waypoints, headings, patrol timing and movie cues')
+
+const sim=new DemoTransport()
+const reports=[],writes=[]
+const call=sim.call.bind(sim)
+sim.call=(op,p)=>{
+  if(op==='write')writes.push(p)
+  return call(op,p)
+}
+const bots=Object.keys(models).map(id=>new Robot(sim,{id,name:id+'-TEST'},(type,r,m)=>reports.push([type,r.id,m])))
+sim.event=event=>bots.find(r=>r.id===event.id).receive(event.data)
+await Promise.all(bots.map(b=>b.open()))
+await wait(1150)
+for(const b of bots)assert.deepEqual([b.firmware,b.boot,b.board],b.legacy?['4.63','4.8',1]:['1.2.259','2.0.5',0])
+for(const b of bots)assert.equal(b.secondary,b.legacy?undefined:'7.1.86')
+assert.ok(bots.every(b=>b.active && b.battery==='Good' && b.voltage==='4.03 V'))
+const q5=bots.find(b=>b.model==='Q5')
+const plays=()=>writes.filter(w=>w.id==='Q5').flatMap(w=>new Decoder().push(w.packet)).filter(p=>p.did===26&&p.cid===7)
+assert.equal(q5.playClip([3896]),true)
+assert.equal(q5.playClip([3896]),false)
+await wait(600)
+assert.deepEqual(plays().map(p=>p.data),[[15,56,1]])
+assert.match(q5.audioState,/Play #1 .*3896 .*Acknowledged/)
+q5.playClip([3896,3901],'Hey')
+await wait(550)
+q5.playClip([3896,3901],'Hey')
+await wait(550)
+assert.equal(plays().length,3)
+assert.notEqual(plays()[1].data[1],plays()[2].data[1])
+q5.audioMode=2
+q5.playClip([3875])
+await wait(600)
+assert.deepEqual(plays().at(-1).data,[15,35,2])
+q5.audioMode=1
+assert.equal(q5.playClip([3907]),true)
+q5.stop(true)
+await wait(420)
+assert.equal(q5.audioWaiting,false)
+console.log('PASS  Q5 single write, busy mode, duplicate suppression, clip rotation, acknowledgement and cancellation')
+assert.ok(!writes.some(w=>w.fallback))
+const due=bots.map(b=>b.prepare())
+assert.equal(due.filter(n=>n>0).length,2)
+assert.ok(!bots[0].drive(60,0))
+for(const b of bots){b.send(cmd.resetLocator);b.send(cmd.stream(true))}
+await wait(1820)
+assert.ok(bots.every(b=>b.drive(80,90)))
+await wait(460)
+assert.ok(bots.every(b=>b.odometry?.x>0))
+for(const b of bots){b.drive(90,80);b.drive(100,70);b.brake()}
+await wait(240)
+assert.ok([...sim.robots.values()].every(r=>r.speed===0))
+for(const b of bots) {
+  const motion=writes.filter(w=>w.id===b.id&&w.fallback)
+  assert.ok(motion.length>0)
+  assert.equal(motion[0].fallback[0][b.legacy?6:5],0)
+  b.pattern('dance')
+}
+await wait(650)
+for(const b of bots)b.stop(true)
+await wait(750)
+const count=writes.length
+await wait(460)
+assert.equal(writes.length,count)
+assert.equal(reports.filter(e=>['error','lost','halt'].includes(e[0])).length,0)
+assert.ok(bots.every(b=>!b.performing&&!b.moving))
+await Promise.all(bots.map(b=>b.close()))
+assert.equal(sim.robots.size,0)
+console.log('PASS  Four simultaneous models, tripod interlock, odometry, release, brake frames and routine cancellation')
+
+const log=[]
+const adapter=new MobileTransport({
+  initialize:async()=>{},requestLEScan:async(_,found)=>found({device:{name:'BB-TEST',deviceId:'one'}}),
+  stopLEScan:async()=>{},connect:async()=>{},getServices:async()=>[],
+  writeWithoutResponse:async(id,s,c,v)=>log.push([c,v.byteLength]),
+  startNotifications:async(id,s,c,callback)=>callback(new DataView(new Uint8Array([0,5,6,0]).buffer,1,2)),
+  disconnect:async()=>{}
+})
+const events=[]
+adapter.event=e=>events.push(e)
+await adapter.call('scan')
+assert.equal(events[0].name,'BB-TEST')
+await adapter.call('connect',{id:'one',model:'BB'})
+assert.deepEqual(events.at(-1).data,[5,6])
+assert.deepEqual(log.map(item=>item[1]),[5,1,1])
+await adapter.call('write',{id:'one',packet:Array(23).fill(7),fallback:[[1,2,3]]})
+await adapter.suspend()
+assert.deepEqual(log.slice(3).map(item=>item[1]),[20,3,3])
+await adapter.call('close',{id:'one'})
+await adapter.call('connect',{id:'two',model:'Q5'})
+assert.ok(log.at(-1)[0].startsWith('00020005'))
+await adapter.call('close',{id:'two'})
+console.log('PASS  Mobile BLE adapter contract with mock client and both handshake profiles')
+
+assert.deepEqual(dd.init,hex('22 20 01'))
+assert.deepEqual(dd.play(0),hex('27 42 0f 44 44 00 18 00'))
+assert.deepEqual(dd.volume(100),hex('27 42 0f 44 44 00 0e 1f'))
+assert.deepEqual(dd.dome(-160),hex('2b 42 0f 48 44 02 80 a0 01 2c 00 00'))
+assert.deepEqual(traction('wheels',100,0)[0],hex('29 42 05 46 00 64 01 2c 00 00'))
+assert.deepEqual(traction('wheels',0,100)[1],hex('29 42 05 46 81 64 01 2c 00 00'))
+assert.deepEqual(traction('ball',-100,0)[0],hex('2b 42 0f 48 44 05 80 64 01 2c 00 00'))
+assert.deepEqual(traction('ball',0,120)[1],hex('2b 42 0f 48 44 04 00 78 01 2c 00 00'))
+assert.throws(()=>traction('',100,120))
+const depotWrites=[]
+const fake={call:async(op,args)=>{if(op==='write'){depotWrites.push(args);await wait(5)}}}
+const depotBots=['wheels','ball'].map(id=>new DepotUnit(fake,{id,name:'DD-'+id},()=>{}))
+await Promise.all(depotBots.map(r=>r.open()))
+for(const r of depotBots){
+  const prior=depotWrites.length
+  r.drive(80,0)
+  assert.equal(depotWrites.length,prior)
+  r.profile=r.id
+  r.drive(80,0)
+  r.drive(130,90)
+  r.stop()
+}
+await wait(210)
+for(const r of depotBots) {
+  const local=depotWrites.filter(p=>p.id===r.id)
+  assert.deepEqual(local.map(p=>p.packet).slice(-r.stops().length),r.stops())
+  assert.ok(local.at(-1).clear)
+  assert.deepEqual(local.find(p=>p.fallback).fallback,r.stops())
+  assert.ok(local.every(p=>p.packet.length+31===p.packet[0]))
+  await r.close()
+}
+console.log('PASS  Droid Depot chassis gating, R/BB motor packets, turns, audio, two links and priority stops')
+
+import {existsSync} from 'node:fs'
+import {grids,sprites} from '../app/emote-icons.js'
+assert.deepEqual(grids.D2,[7,11,14,15,16,17,19,20,21])
+for(const model of ['D2','Q5','BB','GB']){
+  assert.equal(new Set(grids[model]).size,9)
+  for(const id of grids[model])assert.ok(sprites[model][id])
+  assert.ok(existsSync(new URL('../app/badges/'+model+'.svg',import.meta.url)))
+}
+import {groupGrid} from '../app/emote-icons.js'
+assert.equal(new Set(groupGrid).size,9)
+for(const id of groupGrid) {
+  assert.ok(sprites.D2[id] && sprites.Q5[id])
+  if(id!==14)assert.equal(sprites.D2[id].split('_').pop(),sprites.Q5[id].split('_').pop())
+}
+
+const powerEvents=[]
+const powerUnit=new Robot(null,{name:'Q5-POWER'},(kind,r,msg)=>powerEvents.push([kind,msg]))
+const batteryReply=(cid,...data)=>powerUnit.receive(frame([19,cid,0,...data],11,9))
+batteryReply(4,3)
+batteryReply(3,1,110)
+assert.equal(powerUnit.voltage,'3.66 V')
+batteryReply(23,2)
+assert.equal(powerUnit.battery,'Low')
+powerUnit.moving=true
+batteryReply(23,3)
+batteryReply(23,0)
+assert.equal(powerUnit.battery,'Critical')
+assert.ok(powerEvents.some(([kind])=>kind==='halt'))
+batteryReply(23,1)
+assert.equal(powerUnit.battery,'Good')
+console.log('PASS  R2 voltage warnings independent of displayed 3.66 V and critical stop')

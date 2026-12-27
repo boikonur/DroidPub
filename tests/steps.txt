@@ -1,0 +1,33 @@
+remote window.el=id=>document.getElementById(id);window.sel=q=>document.querySelector(q);window.go=page=>sel('[data-page='+page+']').click();window.err=[];window.addEventListener('error',e=>err.push(e.message));window.addEventListener('unhandledrejection',e=>err.push(String(e.reason)));[el('status').textContent,innerWidth,innerHeight,document.body.scrollHeight,...Array.from(document.images,i=>i.naturalWidth)]
+simulate el('demo').click()
+both sel('[data-target=both]').click();el('status').innerText
+wait 500
+drive window.dispatchEvent(new KeyboardEvent('keydown',{key:'w'}));el('activity').innerText
+wait 2300
+driving [el('heading').textContent,el('stick').style.transform,el('toast').textContent,err]
+brake window.dispatchEvent(new KeyboardEvent('keyup',{key:'w'}));el('stick').style.transform
+groupDance sel('[data-reaction=dance]').click();el('toast').textContent
+wait 1300
+halt el('stop').click();el('toast').textContent
+routes go('routes');[el('runRoute').innerText,err]
+stroke window.grid=el('map').getBoundingClientRect();for(let x of [70,140,200]){let ev=new PointerEvent('pointerdown',{clientX:grid.x+x,clientY:grid.y+x});el('map').setPointerCapture=()=>{};el('map').onpointerdown(ev);el('map').onpointerup(ev)};el('routeInfo').innerText
+route el('runRoute').click()
+wait 3800
+routed [el('routeInfo').innerText,err]
+patrol go('patrol');el('runPatrol').click()
+wait 3200
+patrolling [el('eta').innerText,el('metrics').innerText,err]
+chat go('interact');el('conversation').value='chat';el('conversation').onchange();el('speak').click();[el('talkLog').innerText,err]
+film go('cinema');el('addCue').click();el('arm').click();el('clockToggle').click()
+wait 5500
+filmed [el('cueStatus').innerText,err]
+ship go('explore');[el('room').innerText,err]
+back go('drive');sel('[data-target=Q5]').click()
+fall sel('[data-reaction="14"]').click();el('content').innerText
+wait 200
+canceled el('cancelFall').click()
+bb8 sel('[data-target=BB]').click();[el('hardware').innerText,err]
+bb9e sel('[data-target=GB]').click();el('library').click()
+done el('close').click();err
+resize 585x1245
+small [innerWidth,innerHeight,document.body.scrollWidth,err]

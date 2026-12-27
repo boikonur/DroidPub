@@ -1,0 +1,14 @@
+scan clickTest('#connect')
+open clickTest('[data-link=D2]')
+wait 1150
+lost [document.querySelector('#status').innerText,dropLink('D2'),err]
+reconnect clickTest('[data-link=D2]')
+wait 1150
+state [document.querySelector('#status').innerText,err]
+disconnect clickTest('[data-unlink=D2]')
+wait 1000
+setup clickTest('[data-link=DD-R]');setTimeout(()=>dropLink('DD-R'),50)
+retry clickTest('[data-link=DD-R]')
+depot [document.querySelector('#status').innerText,dropLink('DD-R'),err]
+wait 800
+offline [document.querySelector('#status').innerText,document.querySelectorAll('[data-link]:enabled').length,err]

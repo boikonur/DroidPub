@@ -1,0 +1,18 @@
+base window.el=id=>document.getElementById(id);window.sel=q=>document.querySelector(q);window.go=page=>sel('[data-page='+page+']').click();window.err=[];window.addEventListener('error',e=>err.push(e.message));window.addEventListener('unhandledrejection',e=>err.push(String(e.reason)));[el('status').textContent,innerWidth,document.body.scrollWidth]
+fw el('fwOpen').click();[el('fwInfo').textContent,err]
+file sel('details').open=true;sel('[data-package]').click()
+wait 2600
+saved [sel('details p').innerText,err]
+demo el('close').click();el('demo').click()
+wait 1500
+movie go('cinema');el('filmTrack').value='sample';el('filmTrack').onchange();el('nextScene').click();[el('elapsed').textContent,el('filmInfo').textContent,err]
+arm el('arm').click();el('clockToggle').click()
+wait 1600
+playing [el('cueStatus').innerText,err]
+bb el('stop').click();go('drive');sel('[data-target=BB]').click();el('library').click();[document.querySelectorAll('[data-oval]').length,err]
+oval sel('[data-oval="0"]').click();err
+patrol el('close').click();go('patrol');el('pattern').value='roam';el('pattern').onchange();el('runPatrol').click()
+wait 1000
+running [el('eta').innerText,err]
+resize 585x1245
+smallFw el('stop').click();el('fwOpen').click();[innerWidth,document.body.scrollWidth,el('modal').clientWidth,el('modal').scrollWidth,err]

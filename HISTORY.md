@@ -14,3 +14,4 @@ These tags are public reconstructions of the saved Windows releases. The origina
 - **v1.6.1** Use shared reaction icons in Sphero All
 - **v1.6.2** Use a full-body R2-D2 photo in Sphero views
 - **v1.6.3** Monitor voltage warning state and document motor and animation behavior
+- **v1.6.4** Use the photo dome icon and capture the complete available source

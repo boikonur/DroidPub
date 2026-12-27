@@ -1,0 +1,18 @@
+remote window.el=id=>document.getElementById(id);window.sel=q=>document.querySelector(q);window.go=page=>sel('[data-page='+page+']').click();window.err=[];window.addEventListener('error',e=>err.push(e.message));window.addEventListener('unhandledrejection',e=>err.push(String(e.reason)));[el('status').textContent,innerWidth,innerHeight,document.body.scrollHeight,...Array.from(document.images,i=>i.naturalWidth)]
+simulate el('demo').click()
+wait 1400
+q5Sounds sel('[data-target=Q5]').click();sel('[data-tab=Sounds]').click();sel('[data-sound=Hey]').click()
+wait 1800
+one [sel('[data-audio-status]').innerText,err]
+two el('library').click();sel('[data-file="3896"]').click();sel('[data-file="3896"]').click()
+wait 1200
+q5Played [el('bank').value,sel('#content [data-audio-status]').innerText,err]
+closeBank el('close').click()
+pcAudio el('q5Output').value='pc';el('q5Output').dispatchEvent(new Event('change'));el('library').click();[document.querySelectorAll('[data-voice]').length,err]
+restore el('close').click();el('q5Output').value='droid';el('q5Output').dispatchEvent(new Event('change'));[sel('[data-audio-status]').innerText,err]
+
+mode el('q5Playback').value='2';el('q5Playback').dispatchEvent(new Event('change'));sel('[data-sound=Chatty]').click()
+trace [sel('[data-audio-status]').innerText,err]
+offline window.Offline=OfflineAudioContext;window.AudioContext=class extends Offline{constructor(){super(1,48000,48000)}resume(){return Promise.resolve()};createOscillator(){window.ctx=this;return super.createOscillator()}};el('q5Output').value='pc';el('q5Output').dispatchEvent(new Event('change'));el('pcTest').click();ctx.startRendering().then(b=>window.peak=Math.max(...b.getChannelData(0)));el('vol').innerText
+verify [window.peak,err]; 
+resetOutput el('q5Output').value='droid';el('q5Output').dispatchEvent(new Event('change'));err

@@ -1,0 +1,316 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Security.Cryptography;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+
+sealed class Request
+{
+    public int n {get;set;}
+    public string op {get;set;}
+    public string id {get;set;}
+    public byte[] packet {get;set;}
+    public byte[][] fallback {get;set;}
+    public bool clear {get;set;}
+    public int duration {get;set;}
+}
+
+sealed class Release
+{
+    public string Original {get;set;}
+    public string File {get;set;}
+    public string SHA256 {get;set;}
+    public int Bytes {get;set;}
+}
+sealed class Desktop : Form
+{
+    const string home = "https://droiddeck.local/index.html";
+    readonly WebView2 web = new WebView2 { Dock=DockStyle.Fill };
+    readonly JavaScriptSerializer json = new JavaScriptSerializer();
+    readonly Dictionary<string,Link> links = new Dictionary<string,Link>();
+    readonly Dictionary<string,string> discovered = new Dictionary<string,string>();
+    readonly Timer watchdog = new Timer { Interval=125 };
+    Discovery scanner;
+    bool exiting, closed;
+    CoreWebView2 core;
+    readonly string folder = AppDomain.CurrentDomain.BaseDirectory;
+
+    [STAThread] static void Main()
+    {
+        Application.EnableVisualStyles();
+        Application.SetCompatibleTextRenderingDefault(false);
+        Application.Run(new Desktop());
+    }
+    Desktop()
+    {
+        Text = "DroidDeck 1.6.4  -  Sphero and Droid Depot";
+        Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        BackColor = Color.FromArgb(242,245,251);
+        StartPosition = FormStartPosition.CenterScreen;
+        AutoScaleMode = AutoScaleMode.Dpi;
+        AutoScaleDimensions = new SizeF(96,96);
+        MinimumSize = new Size(420,520);
+        ClientSize = new Size(1250,805);
+        Controls.Add(web);
+        Shown += LoadView;
+        Deactivate += (s,e) => Pause();
+        FormClosing += Shutdown;
+        watchdog.Tick += (s,e) => {
+            foreach(var pair in links.ToArray()) if (pair.Value.Expired) {
+                Post(new { kind="timeout",id=pair.Key });
+                Backup(pair.Value);
+            }
+        };
+        watchdog.Start();
+    }
+    async void LoadView(object sender, EventArgs args)
+    {
+        try {
+            var area = Screen.FromControl(this).WorkingArea;
+            float scale;
+            using (var graphics = CreateGraphics()) scale=graphics.DpiX/96f;
+            ClientSize=new Size((int)(1250*scale),(int)(805*scale));
+            if (Width>area.Width || Height>area.Height) WindowState=FormWindowState.Maximized;
+            else CenterToScreen();
+            var profile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"DroidDeck","WebView");
+#if UITEST
+            profile = Path.Combine(folder,"test-profile");
+#endif
+            var env = await CoreWebView2Environment.CreateAsync(null,profile);
+            await web.EnsureCoreWebView2Async(env);
+            core = web.CoreWebView2;
+            core.Settings.AreDevToolsEnabled = false;
+            core.Settings.AreDefaultContextMenusEnabled = false;
+            core.Settings.AreBrowserAcceleratorKeysEnabled = false;
+            core.Settings.IsStatusBarEnabled = false;
+            core.Settings.IsZoomControlEnabled = false;
+            core.SetVirtualHostNameToFolderMapping("droiddeck.local", Path.Combine(folder,"app"),CoreWebView2HostResourceAccessKind.Deny);
+            core.NavigationStarting += (s,e) => { if (e.Uri != home) e.Cancel=true; };
+            core.NewWindowRequested += (s,e) => e.Handled=true;
+            core.WebMessageReceived += Message;
+            core.ProcessFailed += (s,e) => { Pause(); if(e.ProcessFailedKind==CoreWebView2ProcessFailedKind.RenderProcessExited) Reset(); };
+#if UITEST
+            var mock=Path.Combine(folder,"mock.js");
+            if(File.Exists(mock)) await core.AddScriptToExecuteOnDocumentCreatedAsync(File.ReadAllText(mock));
+            core.NavigationCompleted += TestView;
+#endif
+            core.Navigate(home);
+        } catch(Exception e) {
+#if UITEST
+            File.WriteAllText(Path.Combine(folder,"error.txt"),e.ToString());
+#else
+            MessageBox.Show("DroidDeck needs the Microsoft Edge WebView2 Runtime. Keep all app files together.\n\n"+e.Message,Text);
+#endif
+            Close();
+        }
+    }
+
+    void Post(object message)
+    {
+        if (closed || core==null || web.IsDisposed) return;
+        try { core.PostWebMessageAsJson(json.Serialize(message)); }
+        catch (InvalidOperationException) {}
+        catch (System.Runtime.InteropServices.COMException) {}
+    }
+    void UI(Action action)
+    {
+        if (closed || !IsHandleCreated) return;
+        try { BeginInvoke(new Action(()=>{ if(!closed) action(); })); }
+        catch(InvalidOperationException) {}
+    }
+    async Task Scan()
+    {
+        StopScan();
+        discovered.Clear();
+        var current = scanner = new Discovery();
+        current.Found = (id,name,rssi) => UI(()=>{
+            if (scanner != current) return;
+            discovered[id]=name;
+            Post(new {kind="found",id,name,rssi});
+        });
+        current.Ended = reason=>UI(()=>{
+            if (scanner!=current) return;
+            StopScan();
+            Post(new {kind="scanEnd",reason});
+        });
+        try {
+            var start=current.Start();
+            if(await Task.WhenAny(start,Task.Delay(4000))!=start)
+                throw new Exception("Bluetooth scan timed out. Check Windows Bluetooth and try again.");
+            await start;
+        }
+        catch { if(scanner==current) StopScan(); throw; }
+        ExpireScan(current);
+    }
+    async void ExpireScan(Discovery current)
+    {
+        await Task.Delay(12000);
+        if(scanner==current) {
+            StopScan();
+            Post(new {kind="scanEnd"});
+        }
+    }
+    void StopScan()
+    {
+        var old=scanner;
+        scanner=null;
+        if(old!=null) old.Dispose();
+    }
+    bool Active(string id,Link link)
+    {
+        Link test;
+        return links.TryGetValue(id,out test) && test==link;
+    }
+    async Task Connect(string id)
+    {
+        if(!discovered.ContainsKey(id)) throw new Exception("Scan for the droid first.");
+        if(links.ContainsKey(id)) throw new Exception("Already connected or connecting.");
+        var link = links[id] = new Link();
+        link.Incoming = data=>UI(()=>{
+            if(Active(id,link)) Post(new {kind="rx",id,data});
+        });
+        link.Lost = reason=>UI(()=>{
+            if(!Active(id,link)) return;
+            links.Remove(id);
+            link.Dispose();
+            Post(new {kind="lost",id,reason});
+        });
+        try {
+            var op=link.Open(id,discovered[id].StartsWith("BB-",StringComparison.OrdinalIgnoreCase),discovered[id].StartsWith("DD-"));
+            if(await Task.WhenAny(op,Task.Delay(20000))!=op)
+                throw new Exception("Connection timed out. Move closer and scan again.");
+            await op;
+            if(!Active(id,link)) throw new Exception("Connection closed.");
+        } catch {
+            if(Active(id,link)) links.Remove(id);
+            link.Dispose();
+            throw;
+        }
+    }
+    async Task Disconnect(string id)
+    {
+        Link link;
+        if(!links.TryGetValue(id,out link)) return;
+        links.Remove(id);
+        try { await Task.WhenAny(link.Brake(),Task.Delay(550)); }
+        finally { link.Dispose(); }
+    }
+
+    // The WebView can select a file name only. The URL and digest are compiled in.
+    static async Task SaveFirmware(string name)
+    {
+        Release item;
+        using(var reader=new StreamReader(typeof(Desktop).Assembly.GetManifestResourceStream("Releases"))) {
+            string js=reader.ReadToEnd();
+            item=new JavaScriptSerializer().Deserialize<Release[]>(js.Substring(js.IndexOf('['))).Single(r=>r.File==name);
+        }
+        string dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"DroidDeck","Firmware");
+        Directory.CreateDirectory(dir);
+        var path=Path.Combine(dir,item.File);
+        using(var sha=SHA256.Create()) {
+            Func<byte[],bool> valid=b=>b.Length==item.Bytes && BitConverter.ToString(sha.ComputeHash(b)).Replace("-","")==item.SHA256;
+            if(File.Exists(path)) {
+                if(valid(File.ReadAllBytes(path))) return;
+                throw new IOException("Cached file differs from the archive. Move it out of the Firmware folder first.");
+            }
+            using(var client=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false})) {
+                client.Timeout=TimeSpan.FromSeconds(22);
+                client.MaxResponseContentBufferSize=item.Bytes;
+                var bytes=await client.GetByteArrayAsync(item.Original);
+                if(!valid(bytes)) throw new IOException("Firmware checksum mismatch. Nothing saved.");
+                var temp=path+"."+Guid.NewGuid()+".tmp";
+                try { File.WriteAllBytes(temp,bytes); File.Move(temp,path); }
+                finally { if(File.Exists(temp))File.Delete(temp); }
+            }
+        }
+    }
+    async void Message(object sender, CoreWebView2WebMessageReceivedEventArgs evt)
+    {
+        if(evt.Source!=home || exiting) return;
+        Request req=null;
+        try {
+            req=json.Deserialize<Request>(evt.WebMessageAsJson);
+            switch(req.op) {
+                case "firmwareFile": await Task.Run(()=>SaveFirmware(req.id)); break;
+                case "scan": await Scan(); break;
+                case "endScan": StopScan(); break;
+                case "connect": await Connect(req.id); break;
+                case "close": await Disconnect(req.id); break;
+                case "write":
+                    Link link;
+                    if (!links.TryGetValue(req.id,out link)) throw new Exception("Connection closed.");
+                    if (req.packet==null || req.packet.Length>64 || (link.Depot
+                        ? (req.packet.Length<3 || req.packet[0]!=31+req.packet.Length)
+                        : (req.packet.Length<7 || (req.packet[0]!=141 && req.packet[0]!=255))))
+                        throw new Exception("Invalid command.");
+                    if (req.fallback!=null && !ContainsFocus && Form.ActiveForm!=this) throw new Exception("Focus the remote before moving.");
+                    await link.Send(req.packet,req.fallback,req.clear,req.duration);
+                    break;
+                default: throw new Exception("Unknown operation."); 
+            }
+            Post(new {n=req.n});
+        } catch(Exception ex) {
+            if(req!=null) Post(new {n=req.n,error=ex.Message});
+        }
+    }
+    async void Backup(Link link) { await link.Brake(); }
+    void Pause()
+    {
+        Post(new {kind="blur"});
+        foreach(var link in links.Values.ToArray()) Backup(link);
+    }
+    void Reset()
+    {
+        StopScan();
+        foreach(var link in links.Values) link.Dispose();
+        links.Clear();
+    }
+    async void Shutdown(object sender,FormClosingEventArgs e)
+    {
+        if(closed) return;
+        e.Cancel=true;
+        if(exiting) return;
+        exiting=true;
+        watchdog.Stop();
+        await Task.Yield();
+        await Task.WhenAny(Task.WhenAll(links.Values.Select(l=>l.Brake())),Task.Delay(700));
+        Reset();
+        closed=true;
+        Close();
+    }
+#if UITEST
+    async void TestView(object sender, CoreWebView2NavigationCompletedEventArgs args)
+    {
+        try {
+            await Task.Delay(500);
+            foreach(string line in File.ReadAllLines(Path.Combine(folder,"steps.txt"))) {
+                int space=line.IndexOf(' ');
+                if(space<1) continue;
+                string name=line.Substring(0,space);
+                var script=line.Substring(space+1);
+                if (name=="resize") {
+                    WindowState=FormWindowState.Normal;
+                    var size=script.Split('x');
+                    ClientSize=new Size(Int32.Parse(size[0]),Int32.Parse(size[1]));
+                } else if(name=="wait") {
+                    await Task.Delay(Int32.Parse(script));
+                } else {
+                    string value=await core.ExecuteScriptAsync(script);
+                    File.AppendAllText(Path.Combine(folder,"results.txt"),name+" "+value+"\n");
+                    await Task.Delay(380);
+                    using(var file=File.Create(Path.Combine(folder,name+".png")))
+                        await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,file);
+                }
+            }
+        } catch(Exception e) { File.WriteAllText(Path.Combine(folder,"error.txt"),e.ToString()); }
+        Close();
+    }
+#endif
+}

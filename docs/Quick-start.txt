@@ -1,4 +1,4 @@
-DroidDeck 1.6.3   /   Windows x64
+DroidDeck 1.6.4   /   Windows x64
 Independent Bluetooth remote for Sphero and Galaxy's Edge Droid Depot
 
 GALAXY'S EDGE
@@ -97,5 +97,5 @@ Only when idle is the default. After current sound requests queued playback
 and Interrupt current sound requests immediate playback. Mode resets on
 reconnection. An acknowledgment does not confirm the clip finished.
 
-R2 battery checks in 1.6.3
+R2 battery checks in 1.6.4
 Hover over the connection status to compare the last voltage sample, power state and voltage warning. During sustained driving the app requests the voltage warning when the queue is free, at most once per three seconds. Voltage in volts refreshes after braking and during idle polling. This cannot capture every short dip.
