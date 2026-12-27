@@ -4,6 +4,8 @@ import {sprites} from './emote-icons.js'
 const family={D2:'R2D2',Q5:'R2Q5',BB:'BB8',GB:'BB9E'}
 const modes={drive:'Drive',routes:'DrawAndDrive',patrol:'Patrol',interact:'Autonomous',cinema:'Watch',explore:'AR'}
 export function modeIcon(model,mode,fallback){
+  // The R2-D2 and BB-8 Interact sprites are identical.
+  if(mode==='duet')return modeIcon('D2','interact',fallback)
   if(!family[model])return fallback(mode)
   const type=model==='Q5'&&mode!=='interact'?'R2D2':family[model]
   let name='UI_Icon_'+modes[mode]

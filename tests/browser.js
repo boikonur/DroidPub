@@ -162,9 +162,12 @@ try {
       }
       await icons.evaluateAll(images=>Promise.all(images.map(i=>i.decode())))
     }
+    await page.click('[data-target="D2"]')
+    const interactIcon=await page.locator('[data-page="interact"] img').getAttribute('src')
     for(const [id,rolling] of [['wheels',false],['ball',true]]){
       await page.click('[data-target="DD:'+id+'"]')
       assert.deepEqual(await modeIds(),['drive','location','tour','duet'])
+      assert.equal(await page.locator('[data-page="duet"] img').getAttribute('src'),interactIcon)
       assert.equal(await page.locator('#chassis').count(),0)
       for(const selector of ['#depotDome','#lightsDD'])
         assert.equal(await page.locator(selector).isVisible(),!rolling)
