@@ -38,7 +38,7 @@ const charged=r=>['Charged','Charging','Critical'].includes(r.battery)
 const dialog=$('modal')
 const choice=(obj,chosen)=>Object.entries(obj).map(([v,s])=>`<option value="${v}" ${String(chosen)===v?'selected':''}>${s}</option>`).join('')
 const modes=installModes({$,icon,selected,primary,need,stop,toast,choice,send,readSpeed:()=>Number($('speed').value),isDemo:()=>virtual})
-const panel=depotPanel({$,icon,choice,need,toast,release,current:activeDepot,refresh,profile})
+const panel=depotPanel({$,icon,choice,need,toast,release,current:activeDepot,profile})
 const refreshFirmware=firmwarePanel({$,modal,live,detach,native,target:()=>target,virtual:()=>virtual,connections})
 
 function toast(text,ms=2600) {
@@ -68,7 +68,7 @@ function need(move=false) {
   const group=selected()
   if(depot()){
     if(!group.length){if(!dialog.open)connections();return false}
-    if(move&&!group[0].profile){toast('Choose the Droid Depot chassis before moving.');return false}
+    if(move&&!group[0].profile){toast('Reconnect using Depot R / C or BB.');return false}
     return true
   }
   if(group.length<(target==='both'?2:1)) {
@@ -290,8 +290,13 @@ function showDevices() {
       '<br><small>'+[r.firmware?'Firmware '+r.firmware:'Firmware unavailable',r.boot && 'Boot '+r.boot,r.board!=null && (r.legacy?'HW ':'Board ')+r.board].filter(Boolean).join(' · ')+'</small>':''
     const busy=!!r||(!dd&&[...robots.values()].some(v=>v.model===name.slice(0,2)))
     const key=encodeURIComponent(id)
+    const preset=dd&&!activeDepot()?profile():''
+    const link=(type,label)=>'<button class="primary" data-link="'+key+'" data-profile="'+type+'" '+(busy?'disabled':'')+'>'+label+'</button>'
+    const connectButton=dd&&!busy&&!preset
+      ? '<div class="inline" role="group" aria-label="Connect as">'+link('wheels','R / C')+link('ball','BB')+'</div>'
+      : link(preset,preset?'Connect '+(preset==='ball'?'BB':'R / C'):'Connect')
     return `<div class="device">${dd?icon('depot',32):photo(name.slice(0,2))}<div><b>${dd?'Droid Depot · ':''}${name}</b><br><small>${info}</small>${versions}</div>
-      ${r?.active?(dd?'':'<button title="Sleep and disconnect" aria-label="Sleep and disconnect" data-sleep="'+key+'" class="bare">'+icon('sleep')+'</button>')+'<button data-unlink="'+key+'">Disconnect</button>':'<button class="primary" data-link="'+key+'" '+(busy?'disabled':'')+'>Connect</button>'}</div>`
+      ${r?.active?(dd?'':'<button title="Sleep and disconnect" aria-label="Sleep and disconnect" data-sleep="'+key+'" class="bare">'+icon('sleep')+'</button>')+'<button data-unlink="'+key+'">Disconnect</button>':connectButton}</div>`
   }).join('')
 }
 function connections() {
@@ -300,7 +305,7 @@ function connections() {
     $('leaveDemo').onclick=async()=>{await toggleDemo();connections()}
     return
   }
-  modal('Bluetooth devices',`<p>Wake the droid and close any connected apps. Sphero models start with <b>D2-, Q5-, BB-</b> or <b>GB-</b>. For Galaxy’s Edge, turn off the handheld remote and look for <b>Droid Depot · DD-</b>. Connecting can wake a droid.</p>
+  modal('Bluetooth devices',`<p>Wake the droid and close any connected apps. Sphero models start with <b>D2-, Q5-, BB-</b> or <b>GB-</b>. For Galaxy’s Edge, turn off the handheld remote and choose R / C or BB for your <b>DD-</b> droid. Connecting can wake a droid.</p>
     ${native.browser&&!native.unavailable?'<p>Keep this tab visible while driving. Stop before switching apps or locking the screen. A suspended page cannot guarantee a stop.</p>':''}
     <div class="row"><small id="scanStatus"></small><button id="scan" class="link">${icon('refresh')} Scan again</button></div>
     <div id="devices" class="stack"></div><button id="useDemo">Try demo mode</button>`,true)
@@ -310,7 +315,14 @@ function connections() {
     const data=e.target.closest('button')?.dataset
     if(!data) return
     const id=decodeURIComponent(data.link||data.unlink||data.sleep)
-    if(data.link) attach(native,devices.get(id))
+    if(data.link) {
+      const device=devices.get(id)
+      if(!device)return
+      if(device.name.startsWith('DD-')){
+        if(!['wheels','ball'].includes(data.profile))return
+        attach(native,{...device,profile:data.profile})
+      } else attach(native,device)
+    }
     else if(robots.has(id)) detach(robots.get(id),!!data.sleep)
   }
   if(native.browser){
@@ -334,7 +346,7 @@ function help() {
     <h3>Keyboard controls</h3><div class="stack small">${[['W A S D / arrows','Drive'],['Q / E','Turn the dome'],['C','Center dome'],['1 – 6','Quick reactions'],['Space / Esc','Stop all']].map(([a,b])=>'<div class="row"><b>'+a+'</b>'+b+'</div>').join('')}</div>
     <p>Some reactions travel. Supervise automatic modes. Bluetooth stops are best effort and cannot reach a disconnected robot. Routes are timed and may drift.</p>
     <p>Demo mode tests controls without connecting. R2 units play onboard audio. BB-8 uses custom light and turn reactions. BB-9E uses its own animation bank. Dance and Panic are custom routines. Cinema uses your local movie and cues. Explore uses an original virtual ship.</p>
-    <h3>Galaxy’s Edge</h3><p>Connect a Depot droid, then set its chassis. Choose its tile above the drive pad. Down backs up. The Sphero group and automatic modes use only Sphero droids.</p>
+    <h3>Galaxy’s Edge</h3><p>Select Depot R / C or BB above the drive pad before connecting. Otherwise choose the type when connecting. To change it, disconnect and reconnect. Down backs up. The Sphero group and automatic modes use only Sphero droids.</p>
     <small>Independent remote for Sphero and Droid Depot · v1.7.0</small>`)
 }
 $('help').onclick=$('shortcuts').onclick=help

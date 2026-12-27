@@ -122,12 +122,11 @@ export class DepotUnit {
   }
 }
 
-export function depotPanel({$,icon,choice,need,toast,release,current,refresh,profile:readProfile}) {
+export function depotPanel({$,icon,choice,need,toast,release,current,profile:readProfile}) {
   const d=depotPacket
   $('depotControls').innerHTML=`<article class="card controls">
     <div class="row"><h2 id="depotHeading">Droid controls</h2><span class="tag">Droid Depot</span></div>
     <p id="depotGuide"></p>
-    <label class="stack">Chassis<select id="chassis"><option value="">Select type</option><option value="wheels">R-series / C-series · wheels</option><option value="ball">BB-series · rolling</option></select></label>
     <div class="stances" id="depotDome">
       <button id="depotLeft">${icon('left')}Dome</button><button id="depotZero">Center</button><button id="depotRight">Dome${icon('right')}</button>
     </div>
@@ -151,12 +150,6 @@ export function depotPanel({$,icon,choice,need,toast,release,current,refresh,pro
   $('depotLeft').onclick=()=>head(1)
   $('depotRight').onclick=()=>head(-1)
   $('depotZero').onclick=()=>head(0)
-  $('chassis').onchange=e=>{
-    if(!need()){e.target.value='';return}
-    release()
-    current().profile=e.target.value
-    refresh()
-  }
   $('playDD').onclick=()=>action('Play sound',[d.bank(+$('bankDD').value),d.play(+$('clipDD').value)])
   $('depotNext').onclick=()=>action('Next sound',[d.next])
   $('onDD').onclick=()=>action('Lights on',[d.lights(true)])
@@ -171,8 +164,6 @@ export function depotPanel({$,icon,choice,need,toast,release,current,refresh,pro
     $('depotHeading').textContent=profile==='wheels'?'Dome & steering':profile==='ball'?'Ball steering':'Choose chassis'
     $('depotSoundTitle').textContent=profile==='wheels'?'Sounds & lights':'Sounds'
     $('depotGuide').textContent=current()?current().name+' · Galaxy’s Edge':'Turn off the handheld remote, restart your droid and choose Connect.'
-    $('chassis').disabled=!current()
-    $('chassis').value=profile
     $('lightsDD').hidden=$('depotDome').hidden=profile!=='wheels'
     $('depotTip').textContent=profile==='wheels'?'Q / E nudges the dome. C requests center. C-series support may vary.':
       profile==='ball'?'Up and down roll the ball. Left and right rotate it.':'Choose wheels or ball to enable drive commands.'

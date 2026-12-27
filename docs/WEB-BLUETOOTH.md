@@ -5,7 +5,7 @@
 1. Place the droid on clear, level flooring and unplug the charging cable. Wake the droid and close any other connected app, including Droid Pub for Windows. Turn off the handheld remote for Droid Depot.
 2. Open **Connect**, then **Choose droid**. Select one droid in the browser picker and allow the connection. Canceling the picker sends no commands.
 3. Check the name in Droid Pub and press **Connect**. Connecting can trigger startup behavior. Check the battery reading and use low speed first.
-4. For Depot, select the correct wheel or ball chassis after connecting. For Sphero, set forward before driving. Repeat the picker for each additional droid. Sphero All affects connected Sphero models only.
+4. Select Depot R / C or BB before connecting, or choose the type beside the DD device when connecting. Disconnect and reconnect to change it. For Sphero, set forward before driving. Repeat the picker for each additional droid. Sphero All affects connected Sphero models only.
 5. Release the controls to brake. Stop before changing tabs, switching apps or locking the screen. Use **Devices → Disconnect** when finished.
 
 A supported browser still needs OS Bluetooth permissions and an available BLE adapter. If selection fails, check site permissions and close other apps using the droid. An unnamed device can be hard to identify. Grant access only to devices you recognize.

@@ -61,6 +61,12 @@ try {
       }
       await icons.evaluateAll(images=>Promise.all(images.map(i=>i.decode())))
     }
+    for(const [id,rolling] of [['DD-R',false],['DD-BB',true]]){
+      await page.click('[data-target="DD:'+id+'"]')
+      assert.equal(await page.locator('#chassis').count(),0)
+      for(const selector of ['#depotDome','#lightsDD'])
+        assert.equal(await page.locator(selector).isVisible(),!rolling)
+    }
     await page.click('#stop')
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Horizontal overflow at '+viewport.width)
     assert.deepEqual(errors,[])
