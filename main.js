@@ -6,6 +6,9 @@ import { DepotUnit,depotPanel } from './depot.js'
 import { icon, padFace } from './graphics.js'
 import { emotes, movie, other, sounds } from './catalog.js'
 import { installModes } from './modes.js'
+import {firmwarePanel} from './firmware.js'
+import {names,soundNames} from './tracks.js'
+import {voices,level,chirp,setChirpLevel,silence} from './chirps.js'
 
 const $=id=>document.getElementById(id)
 const all=(selector,root=document)=>[...root.querySelectorAll(selector)]
@@ -31,6 +34,7 @@ const dialog=$('modal')
 const choice=(obj,chosen)=>Object.entries(obj).map(([v,s])=>`<option value="${v}" ${String(chosen)===v?'selected':''}>${s}</option>`).join('')
 const modes=installModes({$,icon,selected,primary,need,stop,toast,choice,send,readSpeed:()=>Number($('speed').value),isDemo:()=>virtual})
 const panel=depotPanel({$,icon,choice,need,toast,release,current:activeDepot,refresh,profile})
+const refreshFirmware=firmwarePanel({$,modal,live,detach,native,target:()=>target,virtual:()=>virtual,connections})
 
 function toast(text,ms=2600) {
   clearTimeout(toastTimer)
@@ -111,6 +115,7 @@ function renderFleet(){
   }
 }
 function refresh() {
+  refreshFirmware()
   if(depot()&&!activeDepot()){
     const slot=profile()||lastChassis
     const match=depotUnits().find(r=>r.profile===slot)
@@ -144,7 +149,7 @@ function refresh() {
     el.classList.toggle('active',active)
     el.setAttribute('aria-pressed',active)
   }
-  if($('volume') && document.activeElement!==$('volume')) setVolumeUI(first?.volume??128)
+  if($('volume') && document.activeElement!==$('volume')) setVolumeUI(round()?level:first?.volume??128)
   showDevices()
 }
 function choose(model) {
@@ -303,7 +308,7 @@ function help() {
     <p>Some reactions travel. Supervise automatic modes. Bluetooth stops are best effort and cannot reach a disconnected robot. Routes are timed and may drift.</p>
     <p>Demo mode tests controls without connecting. R2 units play onboard audio. BB-8 uses custom light and turn reactions. BB-9E uses its own animation bank. Dance and Panic are custom routines. Cinema uses your local movie and cues. Explore uses an original virtual ship.</p>
     <h3>Galaxy’s Edge</h3><p>Connect a Depot droid, then set its chassis. Choose its tile above the drive pad. Down backs up. The Sphero group and automatic modes use only Sphero droids.</p>
-    <small>Independent remote for Sphero and Droid Depot · v1.4</small>`)
+    <small>Independent remote for Sphero and Droid Depot · v1.5</small>`)
 }
 $('help').onclick=$('shortcuts').onclick=help
 $('modes').innerHTML=['Drive','Routes','Patrol','Interact','Cinema','Explore'].map(s=>`<button data-page="${s.toLowerCase()}">${icon(s.toLowerCase())}${s}</button>`).join('')
@@ -367,6 +372,7 @@ function release() {
   updatePad(0,0)
 }
 function stop(full=true) {
+  silence()
   release()
   live().forEach(r=>r.stop(full))
   modes.cancel()
@@ -464,6 +470,10 @@ function fire(id,raw=false) {
   toast((virtual?'Demo · ':'')+(raw?bb9[id]:labels[id]||movie[id]||other[id]||'Motor'))
 }
 function quickSound(category) {
+  if(round()){
+    chirp(target,category,Math.floor(Math.random()*voices[target][category]))
+    return toast(category+' · PC audio')
+  }
   if(!need())return
   if(!forR2().length)return toast('Sounds require an R2 model.')
   for(const r of forR2()) {
@@ -488,13 +498,19 @@ function lighting() {
     <div class="row"><button id="defaultLights" class="link">Restore defaults</button><button class="primary" id="apply">Apply lights</button></div>`
 }
 function effects() {
-  if(round()&&tab==='Sounds')tab='Reactions'
-  $('effectTabs').innerHTML=(round()?['Reactions','Lights']:['Reactions','Sounds','Lights']).map(s=>'<button data-tab="'+s+'">'+s+'</button>').join('')
+  $('effectTabs').innerHTML=['Reactions','Sounds','Lights'].map(s=>'<button data-tab="'+s+'">'+s+'</button>').join('')
   activate('effectTabs',tab,'tab')
   $('library').hidden=tab==='Lights'
   $('quick').innerHTML=tab==='Reactions'?'<div class="tiles">'+quick().map(id=>effectButton(id,labels[id])).join('')+'</div>':
     tab==='Sounds'?'<div class="tiles sounds">'+soundList.map(name=>effectButton(name,name,'sound')).join('')+'</div>'+volumeControls():lighting()
   if(tab==='Sounds') {
+    if(round()){
+      setVolumeUI(level)
+      $('silence').onclick=silence
+      $('volume').oninput=e=>{setChirpLevel(+e.target.value*2.55);setVolumeUI(level)}
+      $('quick').insertAdjacentHTML('beforeend','<small>Synthesized sounds play on the PC.</small>')
+      return
+    }
     setVolumeUI(primary()?.volume??128)
     $('volume').oninput=e=>setVolumeUI(e.target.value*2.55)
     $('volume').onchange=e=>{
@@ -523,28 +539,46 @@ function effects() {
 }
 $('effectTabs').onclick=e=>{if(e.target.dataset.tab){tab=e.target.dataset.tab;effects()}}
 document.addEventListener('click',e=>{
-  const button=e.target.closest('[data-reaction],[data-sound],[data-file],[data-gb]')
+  const button=e.target.closest('[data-reaction],[data-sound],[data-file],[data-gb],[data-oval]')
   if(!button)return
   const {reaction,sound,file}=button.dataset
+  if(button.dataset.oval!=null && need(true)){
+    const n=+button.dataset.oval
+    release()
+    selected().filter(r=>r.legacy).forEach(r=>r.pattern('oval',n))
+    toast(names[n]+' · Light & turn adaptation')
+  }
   if(button.dataset.gb)fire(+button.dataset.gb,true)
   if(reaction)fire(isNaN(+reaction)?reaction:+reaction)
   if(sound)quickSound(sound)
-  if(file&&need()){forR2().forEach(r=>r.send(cmd.sound(+file)));toast((virtual?'Demo · ':'')+button.textContent)}
+  if(file&&need()){
+    const bank=$('bank')?.value
+    const units=forR2().filter(r=>r.model===bank)
+    units.forEach(r=>r.send(cmd.sound(+file)))
+    toast(units.length?(virtual?'Demo · ':'')+button.textContent:'Select a connected '+models[bank]+' first.')
+  }
   button.classList.add('fired')
   setTimeout(()=>button.classList.remove('fired'),430)
 })
 $('library').onclick=()=>{
   if(tab==='Reactions') {
     if(target==='GB')return modal('BB-9E reactions','<p>Onboard movements and lights. Keep the floor clear.</p><div class="tiles">'+Object.entries(bb9).map(([id,name])=>effectButton(id,name,'gb')).join('')+'</div>',true)
-    const groups=target==='BB'?{'Light & turn routines':{7:'Alarm',12:'Excited',15:'Laugh',16:'No',21:'Yes',22:'Scan',dance:'Dance',panic:'Panic'}}:
+    if(target==='BB')return modal('BB-8 reactions','<p>Adapted from the original action list using lights and stationary turns. No forward travel. Leave space around the droid.</p><div class="tiles">'+effectButton('dance','Dance')+effectButton('panic','Panic')+names.map((name,i)=>effectButton(i,name,'oval')).join('')+'</div>',true)
+    const groups=
       {'Custom routines':{dance:'Dance',panic:'Panic'},'Expressions':target==='D2'?{...emotes,9:'Annoyed',10:'Chatty',13:'Happy',14:'Fall · Ion Blast',17:'Sad',18:'Sassy',19:'Scared',20:'Spin',23:'Sleep pose',28:'Patrol alarm',29:'Patrol hit',30:'Patrolling'}:{...emotes,14:'Fall · Short circuit'},'Cinema reactions':movie,'Idle & charging':target==='D2'?{...other,55:'Motor'}:other}
     modal('All reactions','<p>Reactions can include motion, lights and sound. Leave room around each droid. Press Space to stop.</p>'+
       Object.entries(groups).map(([title,items])=>'<h3>'+title+'</h3><div class="tiles">'+Object.entries(items).map(([id,name])=>effectButton(id,name)).join('')+'</div>').join(''),true)
   } else {
+    if(round()){
+      modal(models[target]+' · PC audio','<p>Original synthesized effects using the archived sound categories.</p><button id="quiet">Stop sound</button><div class="tiles" id="chirps">'+Object.entries(voices[target]).map(([name,n])=>Array.from({length:n},(_,i)=>'<button data-voice="'+name+'" data-index="'+i+'">'+name+(n>1?' '+(i+1):'')+'</button>').join('')).join('')+'</div>',true)
+      $('quiet').onclick=silence
+      $('chirps').onclick=e=>{const v=e.target.dataset;if(v.voice)chirp(target,v.voice,+v.index)}
+      return
+    }
     modal('Onboard sounds','<div class="row"><select id="bank" aria-label="Sound bank">'+choice({D2:'R2-D2 sounds',Q5:'R2-Q5 sounds'},target)+'</select><button id="quiet">Stop sound</button></div><div class="stack" id="files"></div>',true)
     $('quiet').onclick=()=>forR2().forEach(r=>r.send(cmd.stopAudio))
     $('bank').onchange=()=>{
-      $('files').innerHTML=Object.entries(sounds[$('bank').value]).map(([category,ids])=>'<h3>'+category+'</h3><div class="tiles">'+ids.map((n,i)=>effectButton(n,category+' '+(i+1),'file')).join('')+'</div>').join('')
+      $('files').innerHTML=Object.entries(sounds[$('bank').value]).map(([category,ids])=>'<h3>'+category+'</h3><div class="tiles">'+ids.map((n,i)=>effectButton(n,soundNames[n]||category+' '+(i+1),'file')).join('')+'</div>').join('')
     }
     $('bank').onchange()
   }

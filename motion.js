@@ -33,12 +33,14 @@ export function installMotion({$,selected,need,stop,toast,choice,send,readSpeed,
     <div id="metrics">Position and speed will appear during patrol.</div>
     </article><article class="card controls"><h2>Patrol settings</h2>
       <p>Follow a timed pattern alone or with all connected droids. Live trails use the robots’ own position estimates.</p>
-      <label class="stack">Pattern<select id="pattern">${choice({square:'Square',triangle:'Triangle',sweep:'Area sweep'})}</select></label>
+      <label class="stack">Pattern<select id="pattern">${choice({square:'Square',triangle:'Triangle',sweep:'Area sweep',roam:'Roam · 5–9 second legs, gradual turns'})}</select></label>
+      <small id="roamHint" hidden>Use a large open space. Roam accelerates and slows over one second. Speed stays within your setting. No automatic return.</small>
       <label class="stack">Driving time<select id="duration">${choice({8:'8 seconds',16:'16 seconds',30:'30 seconds',60:'1 minute'})}</select></label>
       <div class="block">${icon('patrol',25)}<p>Stops the group on a reported impact. No edge or obstacle detection.</p></div>
       ${hint}<button id="runPatrol" class="primary"></button>
     </article>`
   let points=[],history=[],drawing=null,job=null,trails={}
+  $('pattern').onchange=()=>$('roamHint').hidden=$('pattern').value!=='roam'
   const map=$('map')
   const steps=()=>trajectory(points,+$('scale').value)
   const speed=()=>Math.min(readSpeed(),40)
@@ -142,7 +144,8 @@ export function installMotion({$,selected,need,stop,toast,choice,send,readSpeed,
       while(current()) {
         const elapsed=performance.now()-start
         if(elapsed>=step.ms)break
-        group.forEach(r=>r.drive(velocity,step.heading))
+        const v=step.ramp?Math.round(Math.min(velocity,step.limit*2.55)*Math.min(1,(elapsed+100)/1000,(step.ms-elapsed)/1000)):velocity
+        group.forEach(r=>r.drive(v,step.heading))
         status(Math.ceil((remaining-elapsed)/1000)+' s left · '+step.heading+'°')
         if(!patrol) {
           const {from,to}=step, t=elapsed/step.ms
