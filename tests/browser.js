@@ -68,6 +68,12 @@ try {
       assert.ok(targets.y+targets.height<=modes.y,'Droid selector must appear above modes')
     }
     await checkMenuOrder()
+    const stanceIcons=await page.locator('#stances img').evaluateAll(async images=>{
+      await Promise.all(images.map(image=>image.decode()))
+      return images.map(image=>image.getAttribute('src'))
+    })
+    assert.deepEqual(stanceIcons,['emotes/UI_DrawDrive_R2.png','emotes/UI_Icon_AimToDrive_R2D2.png'])
+    assert.equal(await page.locator('[data-stance="3"] svg').count(),1)
     const photos=page.locator('#targets img.photo')
     const paths=await photos.evaluateAll(async images=>{
       await Promise.all(images.map(i=>i.decode()))

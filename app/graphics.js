@@ -13,9 +13,7 @@ const icons={
   speed:'M3 18A10 10 0 1 1 21 18H3zM12 14l5-6M6 12h.2M9 8h.2M12 7h.2M18 13h.2',
   left:'M15 5l-7 7 7 7', right:'M9 5l7 7-7 7', up:'M5 15l7-7 7 7',
   reset:'M4 10a8 8 0 1 1 0 5M4 4v6h6',
-  // Stance silhouettes share the reaction tiles' solid white treatment.
-  stand:'M5 8a7 7 0 0 1 14 0ZM10 5a1.6 1.6 0 1 0 3.2 0A1.6 1.6 0 1 0 10 5M5 9h14v9l-2 2H7l-2-2ZM1 20l1-2V11a2 2 0 0 1 2-2v10l2 2v2H0v-2ZM23 20l-1-2V11a2 2 0 0 0-2-2v10l-2 2v2h6v-2Z',
-  tripod:'M3 10A6.7 6.7 0 0 1 15 4ZM10 4.5a1.4 1.4 0 1 0 2.8 0 1.4 1.4 0 1 0-2.8 0M4 10.7 15.5 5l4.6 9.2-1 2.4-7.5 3.7-2.8-1.1L11 12a3.1 3.1 0 0 0-5.8-2ZM6 11a2 2 0 0 1 4 1l-2.7 7.5L9 22v1H0v-1l3-3ZM11 21.3l3-1.5.7 1.2-1.4 1.6H10ZM17 19l3-1.5 1 2 3 2V23h-9v-1Z',
+  waddleBody:'M5 8a7 7 0 0 1 14 0ZM10 5a1.6 1.6 0 1 0 3.2 0A1.6 1.6 0 1 0 10 5M5 9h14v9l-2 2H7l-2-2ZM1 20l1-2V11a2 2 0 0 1 2-2v10l2 2v2H0v-2ZM23 20l-1-2V11a2 2 0 0 0-2-2v10l-2 2v2h6v-2Z',
   dance:'M5 18V8l14-4v10M5 12l14-4M5 18q-5-3-4 2t4-2m14-4q-5-3-4 2t4-2',
   fall:'M4 20h16M6 4l12 12M6 16h12V4',
   scan:'M3 9V5q0-2 2-2h4m6 0h4q2 0 2 2v4m0 6v4q0 2-2 2h-4m-6 0H5q-2 0-2-2v-4M2 12h20M8 9l1-1m6 8 1-1',
@@ -39,10 +37,9 @@ const icons={
 }
 export function icon(name,size=20) {
   if(name==='waddle')return `<svg aria-hidden="true" width="26" height="26" viewBox="0 0 32 32" fill="currentColor">
-    <path transform="rotate(-13 16 16) translate(4 4)" fill-rule="evenodd" d="${icons.stand}"/>
+    <path transform="rotate(-13 16 16) translate(4 4)" fill-rule="evenodd" d="${icons.waddleBody}"/>
     <path d="M4 5Q0 10 2 15M28 27Q32 22 30 17" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>
   </svg>`
-  if(name==='stand'||name==='tripod')return `<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="${icons[name]}"/></svg>`
   // Monochrome Droid Depot mark traced from the supplied reference.
   if(name==='depot')return `<svg class="depot-logo" aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 450 450" fill="#fff">
     <rect width="450" height="450" rx="90" fill="#000"/>
