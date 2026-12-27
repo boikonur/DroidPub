@@ -36,7 +36,7 @@ export class WindowsTransport {
       const timer=setTimeout(()=>{
         this.pending.delete(n)
         reject(Error('Bluetooth operation timed out. Reconnect the droid.'))
-      },op==='connect'?23000:5000)
+      },op==='connect'?23000:op==='firmwareFile'?30000:5000)
       this.pending.set(n,{resolve,reject,timer,id:params.id,op})
       try { this.bridge.postMessage({n,op,...params}) }
       catch(e){clearTimeout(timer);this.pending.delete(n);reject(e)}
@@ -92,6 +92,7 @@ export class DemoTransport {
       case 1700: out=[0,1,0,2,1,3]; break
       case 1701: out=[0,2,0,0,0,5]; break
       case 1703: out=[0]; break
+      case 1723: setTimeout(()=>reply(frame([17,24,0,7,0,1,0,86],255,8)),32); break
       case 1904: out=[3]; break
       case 1903: out=[1,147]; break
       case 2609: out=[r.volume]; break

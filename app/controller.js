@@ -1,6 +1,7 @@
 import {cmd, frame, Decoder, errors, number16, floats, degrees, batteryLabels} from './protocol.js'
 import {v1frame, V1Decoder} from './legacy.js'
 import {isR2,toGB} from './models.js'
+import {names} from './tracks.js'
 
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 const packetKey=(d,c,s)=>[d,c,s].join('/')
@@ -42,7 +43,10 @@ export class Robot {
     this.active=true
     this.poll()
     if(this.r2)for(const c of [cmd.volume,cmd.queryLegs,cmd.queryHead]) this.send(c,{silent:true})
-    for(const c of this.legacy?[cmd.firmware]:[cmd.firmware,cmd.boot,cmd.board]) this.send(c,{silent:true})
+    this.readVersions()
+  }
+  readVersions(){
+    for(const c of this.legacy?[cmd.firmware]:[cmd.firmware,cmd.boot,cmd.board,cmd.secondary]) this.send(c,{silent:true})
   }
   poll(){
     this.send(cmd.battery,{silent:true})
@@ -143,6 +147,10 @@ export class Robot {
       }
       if(error) continue
       switch(did*100+cid) {
+        case 1724:
+          if(!this.legacy && !response && seq===255 && data.length===6)
+            this.secondary=[0,2,4].map(i=>number16(data.slice(i))).join('.')
+          break
         case 1700: case 1701:
           if(!response) break
           if(this.legacy && data.length===8) {
@@ -262,9 +270,13 @@ export class Robot {
   // Original, bounded routines. Do not use the fall command in any sequence.
   pattern(name,id=0) {
     this.stop(false)
-    const dance=name==='dance', panic=name==='panic'||name==='alarm'
+    const oval=this.legacy && name==='oval' && names[id]
+    const dance=name==='dance', panic=name==='panic'||name==='alarm'||/angry|shock|scared|alarm|fiery|buzz|frustrated/i.test(oval)
+    const slow=/slow|sad|tired|bow|relieved|ominous/i.test(oval)
+    const warm=/happy|yes|joy|giddy|laugh|thumbs|excited/i.test(oval)
+    const left=/left/i.test(oval),right=/right/i.test(oval)
     this.patternActive=this.performing=true
-    const count=dance?10:panic?7:4, interval=dance?405:355
+    const count=dance?10:oval?3+id%5:panic?7:4, interval=dance?405:slow?640:oval?260+id%4*55:355
     if(this.r2) {
       if(dance)this.setLegs(3)
       const track=this.model==='D2'?(panic?3797:2600):(panic?3864:3914)
@@ -274,9 +286,9 @@ export class Robot {
     const tick=()=>{
       if(!this.patternActive||this.closed)return
       if(i===count) {this.cancelReaction();this.report('state',this);return}
-      const rgb=panic?(i%2?[255,135,0]:[255,0,15]):(i%2?[32,104,255]:[0,255,170])
-      const sign=i%2?1:-1
-      const motion=this.r2?cmd.head(sign*(panic?78:45)):cmd.roll(0,this.heading+sign*(dance?65:20+id%4*10))
+      const rgb=panic?(i%2?[255,135,0]:[255,0,15]):warm?(i%2?[255,195,30]:[80,255,75]):slow?(i%2?[15,25,90]:[90,140,225]):(i%2?[32,104,255]:[0,255,170])
+      const sign=left&&!right?-1:right&&!left?1:i%2?1:-1
+      const motion=this.r2?cmd.head(sign*(panic?78:45)):cmd.roll(0,this.heading+sign*(dance?65:left||right?45:slow?15:20+id%4*10))
       if(this.legacy)motion.push(2) // v1 heading calibration with zero forward speed
       const fallback=this.r2?[cmd.legs(0),cmd.head(0)]:[cmd.roll(0,this.heading)]
       this.send(motion,{key:'pattern',fallback,duration:1450})

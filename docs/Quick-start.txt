@@ -1,4 +1,4 @@
-DroidDeck 1.4   /   Windows x64
+DroidDeck 1.5   /   Windows x64
 Independent Bluetooth remote for Sphero and Galaxy's Edge Droid Depot
 
 GALAXY'S EDGE
@@ -61,14 +61,19 @@ Patrol     Watch an estimated sensor trail. Routes and patrols limit speed to
            a stop when supported. These droids cannot detect edges.
 Interact   Prompt a droid, use a tap to get a response, or let a group take
            turns. Tap responses depend on the robot reporting an impact.
-Cinema     Use the timer with a TV or open a local video. Add cues, enable
-           reactions and start playback. Cue lists are local to the timer
-           or video name and size. Loud-moment detection is optional.
+Cinema     Add your own cues or try the short example alongside a local video.
 Explore    Rotate a virtual ship and select decks to trigger reactions.
            The optional camera overlay is local. Stop all closes the feed.
 
-The discontinued app's film recognition, licensed timing tracks and AR scenes
-are not included. Firmware updates and Force Band pairing are not supported.
+Firmware   Compare installed versions with the Star Wars Droids archive.
+           Save & verify checks a download against its recorded SHA-256.
+           Disconnect for update releases Bluetooth for Sphero Edu on your
+           phone. Install only through the official app if offered. The PC
+           does not flash the archived packages. Reconnect to check results.
+
+BB sounds are synthesized on the PC. BB-8 actions are light and turn
+adaptations. Film recognition, original AR scenes and Force Band pairing
+are not included. Roam uses longer legs and needs a large clear floor.
 DroidDeck uses the device's existing firmware. This unofficial project is not
 affiliated with Sphero, Disney or Lucasfilm.
 

@@ -35,3 +35,4 @@ The public index listed 28 BB-8 entries, up through Ray_Mix-4.69.bin
 No named R2-D2, R2-Q5 or BB-9E releases appeared in that catalog.
 The legacy URL list does not establish a current release, authenticity
 or hardware compatibility. No binary is included. Do not cross-flash.
+The later Star Wars Droids app archive contains all four models. See docs/Droid-firmware-sources.md and docs/Droid-firmware-sources.csv in the project for the verified original CDN links and archive mirrors.

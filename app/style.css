@@ -262,3 +262,20 @@ nav{gap:clamp(10px,1.4vw,25px)}
  #targets .photo{width:23px;height:23px}
  #targets .linked:after{width:5px;height:5px;right:2px;top:3px}
 }
+#fwOpen{padding:1px 0}
+#fwPhoto img{height:56px;width:56px;object-fit:contain}
+.fwRow{background:#f3f6fc;border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+.fwRow .split{margin:9px 0;font-size:14px}
+.fwRow summary{cursor:pointer;color:var(--blue);font-size:14px}
+.fwRow small{display:block;overflow-wrap:anywhere;margin:10px 0}
+.fwRow p:empty{display:none}
+.fwGuide,.fwCodes{display:flex;align-items:center;gap:12px}
+.fwCodes{text-align:center;font-size:13px;font-weight:600}
+.fwCodes img{display:block;width:135px;max-width:38vw;image-rendering:pixelated}
+@media(max-width:720px){.fwGuide{flex-direction:column}.connection{flex-wrap:wrap}#fwPhoto{display:none}}
+#fwPhoto{flex:none}
+#fwModel{width:auto;flex:1}
+#fwOpen,#demo{font-size:13px}
+#fwRead,#fwConnect{flex:none}
+#files button,.tiles button{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:480px){#fwModel{padding:7px}#fwRead,#fwConnect{padding:7px;font-size:12px}}

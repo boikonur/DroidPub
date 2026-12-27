@@ -29,6 +29,17 @@ export function trajectory(points,scale) {
   return steps
 }
 export function patrolPlan(pattern,seconds) {
+  if(pattern==='roam'){
+    const steps=[]
+    let remaining=seconds*1000,heading=0
+    while(remaining>0){
+      const ms=Math.min(remaining,5000+Math.floor(Math.random()*4001))
+      steps.push({heading,ms,ramp:true,limit:30+Math.floor(Math.random()*21)})
+      remaining-=ms
+      heading=degrees(heading+Math.round(Math.random()*70-35))
+    }
+    return steps
+  }
   const plans={square:[0,90,180,270],triangle:[0,120,240],sweep:[0,90,180,90,0,270,180,270]}
   const turns=plans[pattern]
   const n=turns.length*Math.ceil(seconds/(turns.length*1.6))
