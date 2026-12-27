@@ -8,6 +8,8 @@ The MIT license covers the original Droid Pub code. It does not grant rights to 
 | 72 reaction icons in [app/emotes](app/emotes) | Star Wars Droids by Sphero for Android 1.7.2, CMS drive/emotes atlas, exported as PNG. [Archived app collection](https://archive.org/download/sphero-android-apks/Sphero%20Android%20Apks.zip/) |
 | [Windows and header icon](app/droiddeck.ico) and [1024 px icon](windows/DroidDeck-1024.png) | Dome detail from a user-supplied R2-D2 product photograph. The photograph credits Lucasfilm Ltd. |
 
+The monochrome Droid Depot logo in the Bluetooth picker is based on a user-supplied reference. The logo remains the property of its rights holders.
+
 The [Dance and Panic icons](app/routines) are original Droid Pub interface graphics, covered by the MIT license.
 
 Droid Pub is an independent project with no affiliation with Sphero, Disney or Lucasfilm.

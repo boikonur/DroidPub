@@ -295,7 +295,7 @@ function showDevices() {
     const connectButton=dd&&!busy&&!preset
       ? '<div class="inline" role="group" aria-label="Connect as">'+link('wheels','R / C')+link('ball','BB')+'</div>'
       : link(preset,preset?'Connect '+(preset==='ball'?'BB':'R / C'):'Connect')
-    return `<div class="device">${dd?icon('depot',32):photo(name.slice(0,2))}<div><b>${dd?'Droid Depot · ':''}${name}</b><br><small>${info}</small>${versions}</div>
+    return `<div class="device${r?.active&&!r.closing&&!virtual?' linked':''}">${dd?icon('depot',52):photo(name.slice(0,2))}<div><b>${dd?'Droid Depot · ':''}${name}</b><br><small>${info}</small>${versions}</div>
       ${r?.active?(dd?'':'<button title="Sleep and disconnect" aria-label="Sleep and disconnect" data-sleep="'+key+'" class="bare">'+icon('sleep')+'</button>')+'<button data-unlink="'+key+'">Disconnect</button>':connectButton}</div>`
   }).join('')
 }

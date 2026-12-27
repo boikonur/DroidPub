@@ -33,6 +33,17 @@ try {
       async requestDevice(options){
         if(!options.filters.some(f=>f.namePrefix==='Q5-')||options.optionalServices.length!==5)
           throw Error('Unexpected Bluetooth configuration')
+        if(this.tried){
+          const characteristic=Object.assign(new EventTarget(),{
+            properties:{notify:true,write:true},async startNotifications(){},async writeValue(){}
+          })
+          const gatt={
+            async connect(){return this},disconnect(){},
+            async getPrimaryService(){return {async getCharacteristic(){return characteristic}}}
+          }
+          return Object.assign(new EventTarget(),{name:'DD-TEST',id:'mock-depot',gatt})
+        }
+        this.tried=true
         throw new DOMException('Canceled','NotFoundError')
       }
     }}))
@@ -45,9 +56,20 @@ try {
       return images.map(i=>i.getAttribute('src'))
     })
     assert.deepEqual(paths,['D2-full','Q5','BB','GB','D2','BB'].map(file=>'photos/'+file+'.png'))
+    const filters=()=>photos.evaluateAll(images=>images.map(i=>getComputedStyle(i).filter))
+    assert.deepEqual(await filters(),Array(6).fill('grayscale(1)'))
     await page.click('#connect')
     await page.click('#scan')
     await page.getByText(/No droid selected/).waitFor()
+    await page.click('#scan')
+    await page.locator('#devices .depot-logo').waitFor()
+    assert.equal(await page.locator('#devices .depot-logo rect').getAttribute('fill'),'#000')
+    await page.click('#devices [data-profile="ball"]')
+    await page.locator('#devices [data-unlink]').waitFor()
+    assert.deepEqual(await filters(),[...Array(5).fill('grayscale(1)'),'none'])
+    await page.click('#devices [data-unlink]')
+    await page.locator('#useDemo').waitFor()
+    assert.deepEqual(await filters(),Array(6).fill('grayscale(1)'))
     await page.click('#useDemo')
     await page.getByText('Exit demo',{exact:true}).waitFor()
     for(const model of ['D2','Q5','BB','GB','both']){

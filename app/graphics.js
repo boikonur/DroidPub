@@ -1,5 +1,4 @@
 const icons={
-  depot:'M3 9h18L18 3H6zM4 9v11h16V9M9 20v-6h6v6M9 9l1-6m5 6-1-6',
   drive:'M7 6h10q3 0 4 5l1 6q0 4-3 3l-4-4H9l-4 4q-3 1-3-3l1-6q1-5 4-5z M6 11h4m-2-2v4m7-1h.1m2.8-2.2h.1',
   routes:'M8 6a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M21 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M8 6h9a3 3 0 1 1 0 6H7a3 3 0 1 0 0 6h9',
   patrol:'M21 10a9 9 0 1 1-7-7m3 8a5 5 0 1 1-5-4m0 5 8-8m-7 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0',
@@ -36,6 +35,13 @@ const icons={
   tag:'M4 3v18m0-16q4-4 8-1t8-1v10q-4 4-8 1t-8 1'
 }
 export function icon(name,size=20) {
+  // Monochrome Droid Depot mark traced from the supplied reference.
+  if(name==='depot')return `<svg class="depot-logo" aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 450 450" fill="#fff">
+    <rect width="450" height="450" rx="90" fill="#000"/>
+    <path fill-rule="evenodd" d="M127 214Q107 214 111 195A116 116 0 0 1 256 102A40 40 0 0 1 320 148Q335 171 340 195Q343 214 323 214ZM260 129a25 25 0 1 0 50 0a25 25 0 1 0-50 0"/>
+    <path d="M118 231H333A13.5 13.5 0 0 1 344 252L273 355A13.5 13.5 0 0 1 251 340L289 285Q300 259 274 258H235Q224 258 216 268L155 355A13.5 13.5 0 0 1 133 340L172 284Q182 259 156 258H118A13.5 13.5 0 0 1 118 231Z"/>
+    <path stroke="#fff" stroke-width="27" stroke-linecap="round" d="M118 287h21M236 287h21"/>
+  </svg>`
   return '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="'+(['stop','play'].includes(name)?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="'+(icons[name]||icons.excited)+'"/></svg>'
 }
 
