@@ -14,19 +14,19 @@
 <header><div class="wrap bar">
   <div class="brand"><img src="droiddeck.ico" alt="" width="37" height="37">Droid Pub</div>
   <div id="targets" class="switch" role="group" aria-label="Choose a droid"></div>
-  <div class="tools"><button id="help" class="bare" aria-label="Help and shortcuts" title="Help and shortcuts" data-icon="help"></button><button id="connect" class="primary" data-icon="bluetooth">Connect</button></div>
+  <div class="tools"><button id="help" class="bare" aria-label="Help and keyboard shortcuts" title="Help and keyboard shortcuts" data-icon="help"></button><div class="deviceLink"><button id="connect" class="primary" data-icon="bluetooth">Connect</button><span id="status" role="status"></span></div></div>
 </div></header>
 <main class="wrap">
   <div class="fleet">
     <nav id="modes" aria-label="Modes"></nav>
-    <div class="connection"><span id="status"></span><button class="link" id="fwOpen">Firmware</button></div>
+    <div class="connection"><button class="link" id="fwOpen">Firmware</button></div>
     <button id="stop" data-icon="stop">Stop all <kbd>Space</kbd></button>
   </div>
   <section id="drive" class="page">
     <article class="card padcard">
-      <div class="row"><div class="padTitle"><h2>Drive pad</h2><span id="driveHint">Drag to drive or use WASD and arrow keys</span></div><button class="ghost" id="aim" data-icon="aim" title="Set the current facing direction as forward">Set forward</button></div>
+      <div class="row"><div class="padTitle"><h2>Drive pad</h2></div><button class="ghost" id="aim" data-icon="aim" title="Set the current facing direction as forward">Set forward</button></div>
       <div class="padspace">
-        <div id="pad" aria-label="Directional joystick" aria-describedby="driveHint" tabindex="0"></div>
+        <div id="pad" aria-label="Directional joystick" tabindex="0"></div>
         <div class="padkeys" aria-label="Keyboard controls"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div>
         <output id="heading">000°</output>
       </div>
@@ -71,7 +71,6 @@
   <section id="interact" class="page" hidden></section>
   <section id="cinema" class="page" hidden></section>
   <section id="explore" class="page" hidden></section>
-  <div class="foot"><span id="activity"></span><button id="shortcuts" class="bare">Keyboard shortcuts</button></div>
 </main>
 <dialog id="depotType" aria-labelledby="typeTitle" aria-describedby="depotName">
   <div class="row"><h2 id="typeTitle">Which Droid Depot type?</h2></div>

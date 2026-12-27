@@ -39,7 +39,7 @@ export function installMotion({$,selected,need,stop,toast,choice,send,readSpeed,
       <div class="block">${icon('patrol',25)}<p>Stops the group on a reported impact. No edge or obstacle detection.</p></div>
       ${hint}<button id="runPatrol" class="primary"></button>
     </article>`
-  let points=[],history=[],drawing=null,job=null,trails={}
+  let points=[],history=[],drawing=null,job=null,trails=new Map()
   $('pattern').onchange=()=>$('roamHint').hidden=$('pattern').value!=='roam'
   const map=$('map')
   const steps=()=>trajectory(points,+$('scale').value)
@@ -119,7 +119,7 @@ export function installMotion({$,selected,need,stop,toast,choice,send,readSpeed,
     const current=()=>run===job
     const status=msg=>$(patrol?'eta':'routeInfo').textContent=msg
     const velocity=Math.round(speed()*2.55)
-    trails={}
+    trails=new Map()
     draw()
     status('Preparing droids…')
     if(patrol) {
@@ -170,17 +170,20 @@ export function installMotion({$,selected,need,stop,toast,choice,send,readSpeed,
   $('runPatrol').onclick=()=>run(patrolPlan($('pattern').value,+$('duration').value),true)
   function position(r) {
     if(!job?.patrol || !job.group.includes(r))return
-    const track=trails[r.model]??=[]
+    if(!trails.has(r))trails.set(r,[])
+    const track=trails.get(r)
     track.push(r.odometry)
-    const size=Math.max(1,...Object.values(trails).flat().map(p=>Math.max(Math.abs(p.x),Math.abs(p.y))))
+    const size=Math.max(1,...[...trails.values()].flat().map(p=>Math.max(Math.abs(p.x),Math.abs(p.y))))
     const xy=p=>[250+156*p.x/size,178-156*p.y/size]
-    $('tracks').innerHTML=Object.entries(trails).map(([m,path])=>{
+    $('tracks').innerHTML=[...trails].map(([unit,path])=>{
+      const m=unit.model
       const [x,y]=xy(path.at(-1))
       return `<polyline points="${path.map(p=>xy(p).join(',')).join(' ')}" fill="none" stroke="${palette[m]}" stroke-width="3"/><circle cx="${x}" cy="${y}" r="6" fill="${palette[m]}"/>`
     }).join('')
-    $('metrics').innerHTML=Object.entries(trails).map(([model,path])=>{
+    $('metrics').innerHTML=[...trails].map(([unit,path])=>{
+      const model=unit.model
       const {x,y,v}=path.at(-1)
-      return '<span style="color:'+palette[model]+'">'+model+' ('+x.toFixed(2)+', '+y.toFixed(2)+') m · '+v.toFixed(2)+' m/s</span>'
+      return '<span style="color:'+palette[model]+'">'+unit.name+' ('+x.toFixed(2)+', '+y.toFixed(2)+') m · '+v.toFixed(2)+' m/s</span>'
     }).join(' / ')
   }
   draw()

@@ -3,7 +3,7 @@ simulate void connectTestFleet()
 wait 2400
 both sel('[data-target=both]').click();el('status').innerText
 wait 500
-drive window.dispatchEvent(new KeyboardEvent('keydown',{key:'w'}));el('activity').innerText
+drive window.dispatchEvent(new KeyboardEvent('keydown',{key:'w'}));el('status').innerText
 wait 2300
 driving [el('heading').textContent,el('stick').style.transform,el('toast').textContent,err]
 brake window.dispatchEvent(new KeyboardEvent('keyup',{key:'w'}));el('stick').style.transform

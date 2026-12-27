@@ -27,12 +27,15 @@ const localSounds=()=>round()||(target==='Q5'&&q5Output==='pc')
 const forR2=()=>selected().filter(r=>r.r2)
 const quick=()=>round()? [22,'dance','panic',21,16,12]:[22,'dance','panic',15,21,14]
 const live=()=>[...robots.values()].filter(r=>r.active&&!r.closing)
+let d2Id=null
+const d2Units=()=>live().filter(r=>r.model==='D2')
+const available=(id,model)=>!robots.has(id)&&(['D2','DD'].includes(model)||![...robots.values()].some(r=>r.model===model))
 const depot=()=>target.startsWith('DD:')
 const depotUnits=()=>live().filter(r=>r.model==='DD')
 const depotKey=r=>'DD:'+r.id
 const activeDepot=()=>depotUnits().find(r=>depotKey(r)===target)
 const profile=()=>activeDepot()?.profile??({'DD:wheels':'wheels','DD:ball':'ball'}[target]||'')
-const selected=()=>depot()?[activeDepot()].filter(Boolean):live().filter(r=>r.model!=='DD'&&(target==='both'||target===r.model))
+const selected=()=>target==='D2'?d2Units().filter(r=>r.id===d2Id):depot()?[activeDepot()].filter(Boolean):live().filter(r=>r.model!=='DD'&&(target==='both'||target===r.model))
 const primary=()=>selected()[0]
 const charged=r=>['Charged','Charging','Critical'].includes(r.battery)
 const dialog=$('modal')
@@ -40,7 +43,7 @@ const choice=(obj,chosen)=>Object.entries(obj).map(([v,s])=>`<option value="${v}
 const modes=installModes({$,icon,selected,primary,need,stop,toast,choice,send,readSpeed:()=>Number($('speed').value)})
 const panel=depotPanel({$,icon,choice,need,toast,release,current:activeDepot,profile})
 const park=galaxyPanel({$,native,modal,current:activeDepot,units:depotUnits,choice,sound:(r,bank,track)=>r.playTrack(bank,track)})
-const refreshFirmware=firmwarePanel({$,modal,live,detach,native,target:()=>target,connections})
+const refreshFirmware=firmwarePanel({$,modal,live:()=>live().filter(r=>r.model!=='D2'||r.id===d2Id),detach,native,target:()=>target,connections})
 
 function toast(text,ms=2600) {
   clearTimeout(toastTimer)
@@ -94,7 +97,11 @@ function activate(id,value,attr) {
 }
 function renderFleet(){
   const units=depotUnits()
-  const tiles=Object.entries(models).map(([key,title])=>[key,title,'Sphero',key,live().some(r=>r.model===key)])
+  const d2=d2Units()
+  const tiles=Object.entries(models).flatMap(([key,title])=>{
+    if(key==='D2'&&d2.length>1)return d2.map((r,i)=>['D2:'+r.id,r.name,'R2-D2 · '+(i+1),key,true])
+    return [[key,title,'Sphero',key,live().some(r=>r.model===key)]]
+  })
   for(const [type,label,image] of [['wheels','R / C','Depot-RC'],['ball','BB','Depot-BB']]){
     const matches=units.filter(r=>r.profile===type)
     if(!matches.length)tiles.push(['DD:'+type,label,'Droid Depot',image,false])
@@ -109,11 +116,11 @@ function renderFleet(){
       el.dataset.target=key
       el.classList.toggle('linked',online)
       el.innerHTML=(image?photo(image):icon(key==='both'?'both':'depot'))+'<span><small>'+family+'</small>'+title+'</span>'
-      el.onclick=()=>choose(key)
+      el.onclick=()=>key.startsWith('D2:')?choose('D2',key.slice(3)):choose(key)
       return el
     }))
   }
-  activate('targets',target,'target')
+  activate('targets',target==='D2'&&d2.length>1?'D2:'+d2Id:target,'target')
   renderModes()
   $('fwOpen').hidden=depot()
 }
@@ -145,6 +152,8 @@ for(const button of all('[data-profile]',typeDialog)){
 }
 $('cancelDepot').onclick=()=>typeDialog.close()
 function refresh() {
+  const d2=d2Units()
+  if(!d2.some(r=>r.id===d2Id))d2Id=d2[0]?.id??null
   refreshFirmware()
   updateAudio()
   if(depot()&&!activeDepot()){
@@ -166,7 +175,7 @@ function refresh() {
   $('status').title=group.filter(r=>r.r2).map(r=>r.name+' · Power: '+(r.powerState||'pending')+' · Voltage state: '+(r.voltageState||'unavailable')+' · Last sample: '+(r.voltage||'pending')).join('\n')
   if(depot())$('status').textContent=first?(first.confirmed?'Connected':'GATT connected'):'Offline'
   $('connect').innerHTML=icon('bluetooth')+(live().length?'Devices · '+live().length:'Connect')
-  $('activity').innerHTML=first?icon('bluetooth',16)+group.map(r=>r.name).join(' + ')+' · Connected':''
+  if(first&&target!=='both')$('status').title||=first.name+' · Connected'
   if(depot()){showDevices();return}
   const groupArt=target==='both'?(group.length?group.map(r=>r.model):['D2','Q5']):[target]
   if($('headArt').dataset.model!==groupArt.join()) {
@@ -186,8 +195,9 @@ function refresh() {
   if($('volume') && document.activeElement!==$('volume')) setVolumeUI(localSounds()?level:first?.volume??128)
   showDevices()
 }
-function choose(model) {
-  if(target!==model) stop(false)
+function choose(model,id=d2Id) {
+  if(target!==model||model==='D2'&&id!==d2Id) stop(false)
+  if(model==='D2')d2Id=id
   target=model
   if(depot())switchPage('drive')
   refresh()
@@ -245,14 +255,19 @@ native.event=receive
 
 async function attach(transport,d) {
   const r=d.name.startsWith('DD-')?new DepotUnit(transport,d,report):new Robot(transport,d,report)
-  if(robots.has(r.id)||r.model!=='DD'&&[...robots.values()].some(other=>other.model===r.model)) return
+  if(!available(r.id,r.model)) return
   robots.set(d.id,r)
   refresh()
   try {
     await r.open()
     if(robots.get(d.id)!==r || r.closing || r.closed)return
     if(r.model==='DD') promptDepotType()
-    else {target=r.model;effects()}
+    else {
+      pauseMotion()
+      target=r.model
+      if(r.model==='D2')d2Id=r.id
+      effects()
+    }
     refresh()
   } catch(e) {
     if(robots.get(d.id)===r && !r.closing) {
@@ -301,7 +316,7 @@ function showDevices() {
     const personality=(r||devices.get(id)).personality
     const versions=dd&&personality?'<br><small>'+personality.label+'</small>':!dd && r?.active ?
       '<br><small>'+[r.firmware?'Firmware '+r.firmware:'Firmware unavailable',r.boot && 'Boot '+r.boot,r.board!=null && (r.legacy?'HW ':'Board ')+r.board].filter(Boolean).join(' · ')+'</small>':''
-    const busy=!!r||(!dd&&[...robots.values()].some(v=>v.model===name.slice(0,2)))
+    const busy=!available(id,name.slice(0,2))
     const key=encodeURIComponent(id)
     return `<div class="device${r?.active&&!r.closing?' linked':''}">${dd?icon('depot',52):photo(name.slice(0,2))}<div><b>${dd?'Droid Depot · ':''}${name}</b><br><small>${info}</small>${versions}</div>
       ${r?.active?(dd?'':'<button title="Sleep and disconnect" aria-label="Sleep and disconnect" data-sleep="'+key+'" class="bare">'+icon('sleep')+'</button>')+'<button data-unlink="'+key+'">Disconnect</button>':'<button class="primary" data-link="'+key+'" '+(busy?'disabled':'')+'>Connect</button>'}</div>`
@@ -340,21 +355,21 @@ setInterval(()=>{for(const r of live()) if(!r.moving&&!r.performing) {
 
 function help() {
   if(depot())return modal('Droid Depot controls',`
-    <h3>Drive</h3><p>Choose R / C for wheels or BB for a rolling body. Drive with the pad, WASD or arrow keys. Down reverses. Release to brake. Space stops all droids.</p>
+    <h3>Drive</h3><p>Choose R / C for wheels or BB for a rolling body. Drag the pad to drive. Down reverses. Release to brake.</p><h3>Keyboard shortcuts</h3><p>WASD or arrow keys drive. Space or Esc stops all droids.</p>
     ${profile()==='wheels'?'<p>Q and E turn the dome. C requests center. C-series support varies.</p>':''}
     <h3>Galaxy’s Edge</h3><p>Locations plays a single reaction. Sound tour cycles through six locations. Conversation plays a call and reply between two connected Depot droids. Clips can move your droid, so keep the area clear.</p>
     ${native.bridge?'<p>Droid beacon broadcasts a visiting personality to nearby droids. Leave them awake and disconnected.</p>':''}
     <p>Routes, Patrol, Interact, Cinema, Explore and firmware checks are available when you select a Sphero droid.</p>`)
   modal('Using Droid Pub',`<h3>Connect and aim</h3>
-    <p>Enable Bluetooth. ${native.browser?'Use Choose droid to grant access, then press Connect. Keep this tab visible.':''} Place each unplugged droid on clear, level flooring away from stairs. Choose Connect, then select the advertised name. All controls the connected Sphero models together. Aim each separately and leave space between them.</p>
+    <p>Enable Bluetooth. ${native.browser?'Use Choose droid to grant access, then press Connect. Keep this tab visible.':''} Place each unplugged droid on clear, level flooring away from stairs. Choose Connect, then select the advertised name. For multiple R2-D2s, connect each separately and select its named tile. Sphero All controls them together with every other connected Sphero. Aim each separately and leave space between them.</p>
     <p>Face the droid away from you and press Set forward. Drag the pad or hold a direction. The third leg deploys before driving. Release to brake. Point down to turn around, or hold Shift while driving to back up.</p>
-    <h3>Keyboard controls</h3><div class="stack small">${[['W A S D / arrows','Drive'],['Q / E','Turn the dome'],['C','Center dome'],['1 – 6','Quick reactions'],['Space / Esc','Stop all']].map(([a,b])=>'<div class="row"><b>'+a+'</b>'+b+'</div>').join('')}</div>
+    <h3>Keyboard shortcuts</h3><div class="stack small">${[['W A S D / arrows','Drive'],['Q / E','Turn the dome'],['C','Center dome'],['1 – 6','Quick reactions'],['Space / Esc','Stop all']].map(([a,b])=>'<div class="row"><b>'+a+'</b>'+b+'</div>').join('')}</div>
     <p>Some reactions travel. Supervise automatic modes. Bluetooth stops are best effort and cannot reach a disconnected robot. Routes are timed and may drift.</p>
     <p>R2 units play onboard audio. BB-8 uses custom light and turn reactions. BB-9E uses its own animation bank. Dance and Panic are custom routines. Cinema uses your local movie and cues. Explore uses an original virtual ship.</p>
     <p>Select a Droid Depot tile for Galaxy’s Edge locations, sound tours and conversations.</p>
     <small>Independent remote for Sphero and Droid Depot · v1.8.1 · Galaxy’s Edge features inspired by Ruthsarian’s Droid Toolbox</small>`)
 }
-$('help').onclick=$('shortcuts').onclick=help
+$('help').onclick=help
 function renderModes(){
   const nav=$('modes'),family=depot()?'Droid Depot':'Sphero'
   if(nav.dataset.family===family)return

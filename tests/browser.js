@@ -55,8 +55,12 @@ try {
     await page.goto('http://127.0.0.1:'+server.address().port+'/DroidPub/')
     assert.equal(await page.title(),'Droid Pub')
     assert.equal((await page.locator('.brand').textContent()).trim(),'Droid Pub')
-    assert.equal(await page.locator('.padcard #driveHint').count(),1)
-    assert.equal(await page.locator('.foot #driveHint').count(),0)
+    assert.equal(await page.locator('#driveHint,#shortcuts,.foot').count(),0)
+    assert.equal(await page.locator('#connect + #status').innerText(),'Offline')
+    assert.equal(await page.locator('.padkeys').isVisible(),viewport.width>960)
+    await page.click('#help')
+    assert.match(await page.locator('#content').innerText(),/Keyboard shortcuts/i)
+    await page.click('#close')
     assert.equal(await page.locator('html').evaluate(el=>getComputedStyle(el).colorScheme),'dark')
     const checkMenuOrder=async()=>{
       const targets=await page.locator('#targets').boundingBox()
@@ -162,8 +166,44 @@ try {
 
     // Exercise Windows-only navigation with an inert bridge, without a radio.
     const desktop=await browser.newPage({viewport})
-    await desktop.addInitScript(()=>window.droidTransport={bridge:{},async call(){}})
+    desktop.setDefaultTimeout(6000)
+    await desktop.addInitScript(()=>{
+      window.reactions=[]
+      window.droidTransport={bridge:{},async call(action,{id,packet}={}){
+        if(action==='scan'){
+          for(const tag of ['ONE','TWO'])this.event({kind:'found',id:tag,name:'D2-'+tag})
+          this.event({kind:'scanEnd'})
+        }
+        if(action!=='write')return
+        const [,,did,cid,seq]=packet
+        if(did===19&&cid===13){
+          const {frame}=await import('./protocol.js')
+          this.event({kind:'rx',id,data:frame([did,cid,0],seq,1)})
+        }
+        if(did===23&&cid===5)window.reactions.push(id)
+      }}
+    })
     await desktop.goto('http://127.0.0.1:'+server.address().port+'/DroidPub/')
+    await desktop.click('#connect')
+    for(const id of ['ONE','TWO']){
+      await desktop.click('[data-link="'+id+'"]')
+      await desktop.locator('[data-unlink="'+id+'"]').waitFor()
+    }
+    await desktop.click('#close')
+    assert.equal(await desktop.locator('#targets .linked').count(),2)
+    assert.match(await desktop.locator('#targets .active').innerText(),/D2-TWO/)
+    for(const [key,expected] of [['D2:ONE',['ONE']],['D2:TWO',['TWO']],['both',['ONE','TWO']]]){
+      await desktop.click('[data-target="'+key+'"]')
+      await desktop.evaluate(()=>window.reactions=[])
+      await desktop.click('#quick [data-reaction="22"]')
+      await desktop.waitForFunction(n=>window.reactions.length>=n,expected.length)
+      assert.deepEqual(await desktop.evaluate(()=>window.reactions.sort()),expected)
+    }
+    await desktop.click('[data-target="D2:TWO"]')
+    await desktop.evaluate(()=>window.droidTransport.event({kind:'lost',id:'TWO',reason:'Test'}))
+    await desktop.locator('[data-target="D2"].active.linked').waitFor()
+    assert.match(await desktop.locator('#status').getAttribute('title'),/D2-ONE/)
+    console.log('PASS',viewport.width,'px: two R2-D2 connections, individual and group commands, disconnect')
     await desktop.click('[data-page="patrol"]')
     await desktop.click('[data-target="DD:wheels"]')
     assert.ok(await desktop.locator('#drive').isVisible())

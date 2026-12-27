@@ -51,7 +51,7 @@ SPHERO
    for the R2 to lower its third leg before driving. Release to brake.
    Hold Shift to reverse. Use Q and E for the dome, C to center it, and
    keys 1 through 6 for the six quick reactions. Press Space to stop all.
-6. To drive in a group, connect one of each model and aim each separately.
+6. To drive in a group, connect and aim each droid separately.
    Select All. Keep them separated. All targets every connected Sphero.
 7. Devices opens the connection list. Use the moon to sleep and disconnect
    or Disconnect to release a device.
@@ -96,7 +96,7 @@ affiliated with Sphero, Disney or Lucasfilm.
 
 TROUBLESHOOTING
 If the droid sleeps or goes out of range, move closer, wake it, then scan
-again. Only one active connection per model is supported. A charging or
+again. Multiple R2-D2s get separate named tiles. A charging or
 critical battery state blocks driving. If you have just unplugged the cable,
 wait for the next battery reading or retry. A low battery may cut a session
 short. Close any other app controlling the droid before reconnecting.
