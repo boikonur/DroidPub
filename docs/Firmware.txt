@@ -3,7 +3,7 @@ Droid Pub 1.3 | Firmware reporting
 Connect a Sphero droid and open the device list. The app reads versions
 once per connection. Missing values are unknown. No cloud requests,
 firmware download, bootloader entry or installation are involved.
-Demo values are hidden. Droid Depot uses a separate protocol.
+Droid Depot uses a separate protocol.
 
 The Windows Bluetooth test on one R2-D2 returned app 7.0.101,
 bootloader 4.1.18 and board revision 3. This is an observed version,

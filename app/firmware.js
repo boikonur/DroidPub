@@ -25,20 +25,20 @@ export function preflight(unit,model){
   return [state,info,'No PC flashing. Use Sphero Edu for available updates.'].filter(Boolean).join('\n')
 }
 
-export function firmwarePanel({$,modal,live,detach,native,target,virtual,connections}){
+export function firmwarePanel({$,modal,live,detach,native,target,connections}){
   let model
   const get=()=>live().find(r=>r.model===model)
   const chips=()=>releases.filter(p=>p.Model===models[model])
   function refresh(){
     if(!$('fwInfo'))return
     const unit=get()
-    $('fwCheck').textContent=virtual()?'Demo · No hardware checks':preflight(unit,model)
-    $('fwInfo').textContent=virtual()?'Demo · No hardware readings':unit?[unit.name,unit.battery,unit.voltage,unit.board!=null?'Board '+unit.board:'',unit.boot?'Boot '+unit.boot:''].filter(Boolean).join(' · '):'Offline · Connect to read installed versions'
-    $('fwRead').disabled=!unit||virtual()
-    $('fwRelease').disabled=!unit||virtual()
-    $('fwConnect').hidden=!!unit||virtual()
+    $('fwCheck').textContent=preflight(unit,model)
+    $('fwInfo').textContent=unit?[unit.name,unit.battery,unit.voltage,unit.board!=null?'Board '+unit.board:'',unit.boot?'Boot '+unit.boot:''].filter(Boolean).join(' · '):'Offline · Connect to read installed versions'
+    $('fwRead').disabled=!unit
+    $('fwRelease').disabled=!unit
+    $('fwConnect').hidden=!!unit
     for(const p of chips()){
-      const value=!virtual()&&unit?.[p.Chip==='Nordic'||model==='BB'?'firmware':'secondary']
+      const value=unit?.[p.Chip==='Nordic'||model==='BB'?'firmware':'secondary']
       $('fw'+p.Chip).textContent=value||'—'
       $('match'+p.Chip).textContent=compareVersion(value,p.Version)
     }

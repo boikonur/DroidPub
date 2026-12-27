@@ -41,7 +41,11 @@ $references += '/r:System.Net.Http.dll'
 $references += "/resource:$PSScriptRoot\app\releases.js,Releases"
 $references += '/r:System.Windows.Forms.dll','/r:System.Drawing.dll','/r:System.Web.Extensions.dll'
 $options = @('/nologo','/target:winexe','/platform:x64','/optimize+',"/out:$dir\DroidPub.exe",'/win32manifest:windows\app.manifest')
-if ($TestUI) { $options += '/define:UITEST' }
+if ($TestUI) {
+    $options += '/define:UITEST'
+    Copy-Item tests\loss.js "$dir\mock.js" -Force
+    (Get-Content tests\simulator.js -Raw).Replace('../app/', './') | Set-Content "$dir\app\simulator.js" -Encoding UTF8
+}
 Copy-Item "$PSScriptRoot\app\droiddeck.ico" "$build\app.ico" -Force
 Copy-Item "$build\app.ico" "$dir\app\droiddeck.ico" -Force
 $options += "/win32icon:$build\app.ico"

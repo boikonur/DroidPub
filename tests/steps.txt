@@ -1,5 +1,6 @@
 remote window.el=id=>document.getElementById(id);window.sel=q=>document.querySelector(q);window.go=page=>sel('[data-page='+page+']').click();window.err=[];window.addEventListener('error',e=>err.push(e.message));window.addEventListener('unhandledrejection',e=>err.push(String(e.reason)));[el('status').textContent,innerWidth,innerHeight,document.body.scrollHeight,...Array.from(document.images,i=>i.naturalWidth)]
-simulate el('demo').click()
+simulate void connectTestFleet()
+wait 2400
 both sel('[data-target=both]').click();el('status').innerText
 wait 500
 drive window.dispatchEvent(new KeyboardEvent('keydown',{key:'w'}));el('activity').innerText

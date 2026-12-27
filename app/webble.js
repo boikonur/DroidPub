@@ -24,7 +24,7 @@ export class WebBluetoothTransport extends MobileTransport {
     super()
     this.api=api
     this.unavailable=!secure?'Bluetooth requires HTTPS or localhost.':
-      !api?.requestDevice?'Web Bluetooth is unavailable. Use Chrome or Edge on Windows, or Chrome on Android. iPhone Safari can run the demo.':''
+      !api?.requestDevice?'Web Bluetooth is unavailable. Use Chrome or Edge on Windows, or Chrome on Android.':''
   }
   async scan(){
     if(this.unavailable)throw Error(this.unavailable)

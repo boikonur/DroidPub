@@ -1,6 +1,6 @@
 # Web Bluetooth
 
-[Launch Droid Pub](https://boikonur.github.io/DroidPub/) in a regular Chrome or Edge tab on Windows or Chrome on Android. iPhone Safari can use demo mode. Direct Bluetooth requires a browser that exposes the Web Bluetooth API. No installation, BLE relay or GitHub login is needed.
+[Launch Droid Pub](https://boikonur.github.io/DroidPub/) in a regular Chrome or Edge tab on Windows or Chrome on Android. iPhone Safari does not support Web Bluetooth. Direct Bluetooth requires a browser that exposes the Web Bluetooth API. No installation, BLE relay or GitHub login is needed.
 
 1. Place the droid on clear, level flooring and unplug the charging cable. Wake the droid and close any other connected app, including Droid Pub for Windows. Turn off the handheld remote for Droid Depot.
 2. Open **Connect**, then **Choose droid**. Select one droid in the browser picker and allow the connection. Canceling the picker sends no commands.

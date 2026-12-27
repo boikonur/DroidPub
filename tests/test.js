@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import {cmd,frame,Decoder,floatBytes,floats} from '../app/protocol.js'
 import {v1frame,legacyReply,V1Decoder} from '../app/legacy.js'
 import {Robot} from '../app/controller.js'
-import {DemoTransport,WindowsTransport} from '../app/transport.js'
+import {SimulatedTransport} from './simulator.js'
+import {WindowsTransport} from '../app/transport.js'
 import {MobileTransport} from '../app/mobile.js'
 import {trajectory,patrolPlan,seconds,clock} from '../app/programs.js'
 import {models} from '../app/models.js'
@@ -132,7 +133,7 @@ assert.equal(clock(7265),'02:01:05')
 assert.ok(isNaN(seconds('2:68:05')))
 console.log('PASS  Waypoints, headings, patrol timing and movie cues')
 
-const sim=new DemoTransport()
+const sim=new SimulatedTransport()
 const reports=[],writes=[]
 const call=sim.call.bind(sim)
 sim.call=(op,p)=>{

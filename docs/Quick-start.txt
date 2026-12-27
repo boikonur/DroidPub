@@ -38,7 +38,7 @@ SPHERO
 6. To drive in a group, connect one of each model and aim each separately.
    Select All. Keep them separated. All targets every connected Sphero.
 7. Devices opens the connection list. Use the moon to sleep and disconnect
-   or Disconnect to release a device. Try demo tests all models offline.
+   or Disconnect to release a device.
 
 SUPERVISION
 Some built-in reactions also drive the robot. Keep droids away from stairs,

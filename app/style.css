@@ -36,8 +36,6 @@ nav button.active,nav button:hover{color:var(--blue);border-color:var(--blue);ba
 #status{display:inline-flex;gap:8px;align-items:center}
 #status:before{content:'';width:8px;height:8px;background:#94a1b4;border-radius:50%}
 #status.live:before{background:#12b282}
-#status.sim:before{background:#f4a311}
-#demo:before{content:'';height:15px;border-left:1px solid #cbd4df;margin-right:8px}
 #stop{background:#fff2f3;color:#ca293c;border-color:#ffc9ce;margin-left:auto;padding:11px 16px;border-radius:12px;gap:9px}
 #stop:hover{background:#ffdade}
 #stop svg{width:17px}
@@ -141,7 +139,7 @@ label.stack{gap:7px;font-size:14px;font-weight:600}
   nav button{flex-direction:column;gap:3px;font-size:12px}.bar{height:68px}.tabs{gap:12px}.tabs button{font-size:14px}
   .wrap{width:96%}.fleet{gap:12px}.tiles button{flex-direction:column;gap:5px;padding:7px 3px}.column{grid-template-rows:1.25fr 1fr}
   .connection{gap:2px}#stop kbd{display:none}.stances button{gap:4px}.connection{flex-wrap:wrap}
-  #demo:before{display:none}.switch .dome{width:29px}#stop{padding:10px}.padkeys{display:none}
+  .switch .dome{width:29px}#stop{padding:10px}.padkeys{display:none}
 }
 @media(max-width:800px){
   .wrap{width:94%}.bar{height:auto;flex-wrap:wrap;padding-top:11px;gap:4px}.brand{font-size:20px}.brand img{width:32px;height:32px}
@@ -157,7 +155,7 @@ label.stack{gap:7px;font-size:14px;font-weight:600}
   :root{--in:15px}.row{gap:5px}.tabs{gap:10px}.tabs button,.link{font-size:13px}.tiles{gap:7px}.tiles button{font-size:12px;gap:5px}
   .tiles button svg{width:18px}.card{border-radius:18px}.switch button{font-size:13px}.switch .dome{width:27px}
   .switch button{gap:5px}.stances button{font-size:12px}.stances{gap:6px}.domecard{padding-block:16px}h2{font-size:19px}
-  #content{padding:15px}.connection{gap:3px}#demo{font-size:12px}#status{font-size:12px}.round{width:36px;height:36px}
+  #content{padding:15px}.connection{gap:3px}#status{font-size:12px}.round{width:36px;height:36px}
 }
 .notice{background:#e8f1ff;padding:11px 15px;border-radius:12px;color:#174ec1;position:sticky;bottom:0}
 .duo{display:flex;align-items:end;justify-content:center;height:100%;padding-top:12%}
@@ -242,8 +240,6 @@ nav{gap:clamp(10px,1.4vw,25px)}
 #targets .photo{width:33px;height:33px}
 .fleet{gap:14px;margin:17px 0}
 .connection{flex-direction:column;align-items:flex-start;gap:1px}
-#demo{padding:1px 0}
-#demo:before{display:none}
 @media(max-width:1110px){
  #targets{grid-template-columns:repeat(auto-fit,minmax(77px,1fr))}
  #targets button{flex-direction:column;gap:1px;font-size:13px}
@@ -276,7 +272,7 @@ nav{gap:clamp(10px,1.4vw,25px)}
 @media(max-width:720px){.fwGuide{flex-direction:column}.connection{flex-wrap:wrap}#fwPhoto{display:none}}
 #fwPhoto{flex:none}
 #fwModel{width:auto;flex:1}
-#fwOpen,#demo{font-size:13px}
+#fwOpen{font-size:13px}
 #fwRead,#fwConnect{flex:none}
 #files button,.tiles button{white-space:normal;overflow-wrap:anywhere}
 @media(max-width:480px){#fwModel{padding:7px}#fwRead,#fwConnect{padding:7px;font-size:12px}}

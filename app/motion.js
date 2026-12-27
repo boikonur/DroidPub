@@ -4,7 +4,7 @@ import {emotes} from './catalog.js'
 
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 const palette={D2:'#78cbff',Q5:'#ffb86e',BB:'#ff775f',GB:'#8be2bd'}
-export function installMotion({$,selected,need,stop,toast,choice,send,readSpeed,icon,isDemo}) {
+export function installMotion({$,selected,need,stop,toast,choice,send,readSpeed,icon}) {
   const hint='<p>Use a clear floor away from drops. Set forward on the Drive screen first. Keep watch and press Space to stop. Collision reports can arrive late.</p>'
   const actions={12:'Excited',15:'Laugh',16:'No',21:'Yes',22:'Scan',24:'Surprised'}
   $('routes').innerHTML=`<article class="card night controls">
@@ -178,7 +178,7 @@ export function installMotion({$,selected,need,stop,toast,choice,send,readSpeed,
       const [x,y]=xy(path.at(-1))
       return `<polyline points="${path.map(p=>xy(p).join(',')).join(' ')}" fill="none" stroke="${palette[m]}" stroke-width="3"/><circle cx="${x}" cy="${y}" r="6" fill="${palette[m]}"/>`
     }).join('')
-    $('metrics').innerHTML=(isDemo()?'Simulated · ':'')+Object.entries(trails).map(([model,path])=>{
+    $('metrics').innerHTML=Object.entries(trails).map(([model,path])=>{
       const {x,y,v}=path.at(-1)
       return '<span style="color:'+palette[model]+'">'+model+' ('+x.toFixed(2)+', '+y.toFixed(2)+') m · '+v.toFixed(2)+' m/s</span>'
     }).join(' / ')

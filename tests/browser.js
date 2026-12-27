@@ -72,17 +72,17 @@ try {
     await picker.waitFor()
     assert.equal(await picker.locator('#depotName').innerText(),'DD-TEST connected')
     await page.keyboard.press('Escape')
-    await page.locator('#useDemo').waitFor()
+    await page.locator('#devices [data-link]:enabled').waitFor()
     await connectDepot.click()
     await picker.locator('[data-profile="ball"]').click()
     await picker.waitFor({state:'hidden'})
     await page.locator('#targets .linked[data-target="DD:mock-depot"]').waitFor()
     assert.deepEqual(await filters(),[...Array(5).fill('grayscale(1)'),'none'])
     await page.click('#devices [data-unlink]')
-    await page.locator('#useDemo').waitFor()
+    await page.locator('#devices [data-link]:enabled').waitFor()
     assert.deepEqual(await filters(),Array(6).fill('grayscale(1)'))
-    await page.click('#useDemo')
-    await page.getByText('Exit demo',{exact:true}).waitFor()
+    assert.equal(await page.locator('#useDemo,#demo').count(),0)
+    await page.click('#close')
     for(const model of ['D2','Q5','BB','GB','both']){
       await page.click('[data-target="'+model+'"]')
       const icons=page.locator('#quick .emote img')
@@ -94,7 +94,7 @@ try {
       }
       await icons.evaluateAll(images=>Promise.all(images.map(i=>i.decode())))
     }
-    for(const [id,rolling] of [['DD-R',false],['DD-BB',true]]){
+    for(const [id,rolling] of [['wheels',false],['ball',true]]){
       await page.click('[data-target="DD:'+id+'"]')
       assert.equal(await page.locator('#chassis').count(),0)
       for(const selector of ['#depotDome','#lightsDD'])
@@ -103,7 +103,7 @@ try {
     await page.click('#stop')
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Horizontal overflow at '+viewport.width)
     assert.deepEqual(errors,[])
-    console.log('PASS',viewport.width,'px: app, chooser cancellation, demo, droid photos, reaction icons and stop')
+    console.log('PASS',viewport.width,'px: app, chooser cancellation, Depot type selection, droid photos, reaction icons and stop')
     await page.close()
   }
 } finally {
