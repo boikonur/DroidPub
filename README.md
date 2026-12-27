@@ -1,6 +1,6 @@
-# DroidDeck
+# Droid Pub
 
-**[Launch DroidDeck](https://boikonur.github.io/DroidDeck/)** · [Bluetooth setup](docs/WEB-BLUETOOTH.md)
+**[Launch Droid Pub](https://boikonur.github.io/DroidDeck/)** · [Bluetooth setup](docs/WEB-BLUETOOTH.md)
 
 [![Validate and deploy](https://github.com/boikonur/DroidDeck/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/boikonur/DroidDeck/actions/workflows/pages.yml)
 
@@ -14,7 +14,7 @@ A Windows Bluetooth LE remote for Sphero R2-D2, R2-Q5, BB-8 and BB-9E and Galaxy
 
 ## Run and build
 
-Open `dist/DroidDeck-1.6.4/DroidDeck.exe` with its neighboring files or extract the whole Windows ZIP. Use Windows 10 version 1903 or later on x64, .NET Framework 4.8, a Bluetooth Low Energy central adapter and Microsoft Edge WebView2 Runtime. Windows 11 is the tested platform. No Node installation is needed for normal use.
+Open `dist/DroidPub-1.7.0/DroidPub.exe` with its neighboring files or extract the whole Windows ZIP. Use Windows 10 version 1903 or later on x64, .NET Framework 4.8, a Bluetooth Low Energy central adapter and Microsoft Edge WebView2 Runtime. Windows 11 is the tested platform. No Node installation is needed for normal use.
 
 Build from the project directory with 64-bit PowerShell. The script uses the .NET Framework compiler and Windows WinMetadata. The first build downloads the pinned Microsoft WebView2 NuGet package, checks SHA-256, then creates the folder and ZIP in `dist`.
 
@@ -28,7 +28,7 @@ Tests use Node 16.20 or newer. The controller tests exercise captured status byt
 ```powershell
 .\build.ps1 -TestUI
 Copy-Item tests\steps.txt .build\preview\steps.txt -Force
-Start-Process -FilePath .build\preview\DroidDeck.exe -Wait
+Start-Process -FilePath .build\preview\DroidPub.exe -Wait
 Get-Content .build\preview\results.txt -Tail 30
 ```
 
@@ -58,7 +58,7 @@ The app implements original routines and alternatives for the discontinued film 
 - [R2 animation table](https://gist.github.com/ivesdebruycker/a31fcfd24d0cb554bf715a9d82c8be95) and [BB-8 protocol](https://github.com/Alexei-Simons/bb8-app/blob/main/docs/PROTOCOL.md) document model differences. Dance and Panic are original timed sequences.
 - Depot command references include [Droid Toolbox](https://github.com/ruthsarian/Droid-Toolbox/blob/main/Droid-Toolbox.ino), [Droid Depot motor and sound commands](https://github.com/russdill/droid_depot/blob/d4c8c5123d965551c5170611ad83e5a4d26a2016/droid_cmd.py), [drive packets](https://github.com/rileytb/droid-depot-bt/blob/901f17025593ab8d8e9a085d82113aede515fa23/droid-instructions.js) and [pyDroidDepot](https://github.com/thetestgame/pyDroidDepot). The transport verifies the service and characteristic UUIDs before sending initialization bytes.
 - [Windows GATT client](https://learn.microsoft.com/en-us/windows/apps/develop/devices-sensors/gatt-client) and [WebView2 content hosting](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/working-with-local-content) describe the host APIs. Microsoft notices are included in each Windows build.
-- Original DroidDeck code is MIT licensed. Third-party notices and trademarks remain with their respective owners. The project is unaffiliated with Sphero, Disney and Lucasfilm.
+- Original Droid Pub code is MIT licensed. Third-party notices and trademarks remain with their respective owners. The project is unaffiliated with Sphero, Disney and Lucasfilm.
 
 ## Version 1.5
 

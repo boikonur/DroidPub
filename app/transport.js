@@ -30,7 +30,7 @@ export class WindowsTransport {
     })
   }
   call(op, params={}) {
-    if (!this.bridge) return Promise.reject(Error('Open DroidDeck.exe to use Windows Bluetooth, or try demo mode.'))
+    if (!this.bridge) return Promise.reject(Error('Open DroidPub.exe to use Windows Bluetooth, or try demo mode.'))
     return new Promise((resolve,reject)=>{
       const n=++this.serial
       const timer=setTimeout(()=>{

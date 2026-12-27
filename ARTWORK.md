@@ -1,6 +1,6 @@
 # Artwork credits
 
-The MIT license covers the original DroidDeck code. It does not grant rights to the third-party artwork listed here. Rights remain with the respective owners. Redistribution permission has not been independently verified.
+The MIT license covers the original Droid Pub code. It does not grant rights to the third-party artwork listed here. Rights remain with the respective owners. Redistribution permission has not been independently verified.
 
 | Asset | Source |
 |---|---|
@@ -8,4 +8,4 @@ The MIT license covers the original DroidDeck code. It does not grant rights to 
 | 72 reaction icons in [app/emotes](app/emotes) | Star Wars Droids by Sphero for Android 1.7.2, CMS drive/emotes atlas, exported as PNG. [Archived app collection](https://archive.org/download/sphero-android-apks/Sphero%20Android%20Apks.zip/) |
 | [Windows and header icon](app/droiddeck.ico) and [1024 px icon](windows/DroidDeck-1024.png) | Dome detail from a user-supplied R2-D2 product photograph. The photograph credits Lucasfilm Ltd. |
 
-DroidDeck is an independent project with no affiliation with Sphero, Disney or Lucasfilm.
+Droid Pub is an independent project with no affiliation with Sphero, Disney or Lucasfilm.

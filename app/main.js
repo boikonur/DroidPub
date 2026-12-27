@@ -328,14 +328,14 @@ setInterval(()=>{for(const r of live()) if(!r.moving&&!r.performing) {
 }},30000)
 
 function help() {
-  modal('Using DroidDeck',`<h3>Connect and aim</h3>
+  modal('Using Droid Pub',`<h3>Connect and aim</h3>
     <p>Enable Bluetooth. ${native.browser?'Use Choose droid to grant access, then press Connect. Keep this tab visible.':''} Place each unplugged droid on clear, level flooring away from stairs. Choose Connect, then select the advertised name. All controls the connected Sphero models together. Aim each separately and leave space between them.</p>
     <p>Face the droid away from you and press Set forward. Drag the pad or hold a direction. The third leg deploys before driving. Release to brake. Point down to turn around, or hold Shift while driving to back up.</p>
     <h3>Keyboard controls</h3><div class="stack small">${[['W A S D / arrows','Drive'],['Q / E','Turn the dome'],['C','Center dome'],['1 – 6','Quick reactions'],['Space / Esc','Stop all']].map(([a,b])=>'<div class="row"><b>'+a+'</b>'+b+'</div>').join('')}</div>
     <p>Some reactions travel. Supervise automatic modes. Bluetooth stops are best effort and cannot reach a disconnected robot. Routes are timed and may drift.</p>
     <p>Demo mode tests controls without connecting. R2 units play onboard audio. BB-8 uses custom light and turn reactions. BB-9E uses its own animation bank. Dance and Panic are custom routines. Cinema uses your local movie and cues. Explore uses an original virtual ship.</p>
     <h3>Galaxy’s Edge</h3><p>Connect a Depot droid, then set its chassis. Choose its tile above the drive pad. Down backs up. The Sphero group and automatic modes use only Sphero droids.</p>
-    <small>Independent remote for Sphero and Droid Depot · v1.6.4</small>`)
+    <small>Independent remote for Sphero and Droid Depot · v1.7.0</small>`)
 }
 $('help').onclick=$('shortcuts').onclick=help
 $('modes').innerHTML=['Drive','Routes','Patrol','Interact','Cinema','Explore'].map(s=>`<button data-page="${s.toLowerCase()}">${icon(s.toLowerCase())}${s}</button>`).join('')

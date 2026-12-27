@@ -1,10 +1,10 @@
 # Web Bluetooth
 
-[Launch DroidDeck](https://boikonur.github.io/DroidDeck/) in a regular Chrome or Edge tab on Windows or Chrome on Android. iPhone Safari can use demo mode. Direct Bluetooth requires a browser that exposes the Web Bluetooth API. No installation, BLE relay or GitHub login is needed.
+[Launch Droid Pub](https://boikonur.github.io/DroidDeck/) in a regular Chrome or Edge tab on Windows or Chrome on Android. iPhone Safari can use demo mode. Direct Bluetooth requires a browser that exposes the Web Bluetooth API. No installation, BLE relay or GitHub login is needed.
 
-1. Place the droid on clear, level flooring and unplug the charging cable. Wake the droid and close any other connected app, including DroidDeck for Windows. Turn off the handheld remote for Droid Depot.
+1. Place the droid on clear, level flooring and unplug the charging cable. Wake the droid and close any other connected app, including Droid Pub for Windows. Turn off the handheld remote for Droid Depot.
 2. Open **Connect**, then **Choose droid**. Select one droid in the browser picker and allow the connection. Canceling the picker sends no commands.
-3. Check the name in DroidDeck and press **Connect**. Connecting can trigger startup behavior. Check the battery reading and use low speed first.
+3. Check the name in Droid Pub and press **Connect**. Connecting can trigger startup behavior. Check the battery reading and use low speed first.
 4. For Depot, select the correct wheel or ball chassis after connecting. For Sphero, set forward before driving. Repeat the picker for each additional droid. Sphero All affects connected Sphero models only.
 5. Release the controls to brake. Stop before changing tabs, switching apps or locking the screen. Use **Devices → Disconnect** when finished.
 

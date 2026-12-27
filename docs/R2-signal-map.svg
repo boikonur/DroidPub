@@ -9,7 +9,7 @@ text{font-family:Segoe UI,Arial,sans-serif;fill:#162841;font-size:17px}
 .line{stroke:#2967c0;stroke-width:3;fill:none}.guess{stroke:#95600e;stroke-width:2.5;stroke-dasharray:6 6;fill:none}
 </style>
 <rect width="1120" height="916" fill="#f3f6fb"/>
-<text x="44" y="42" class="tag">DROIDDECK   /   HARDWARE NOTES    ·    04B</text>
+<text x="44" y="42" class="tag">DROID PUB   /   HARDWARE NOTES    ·    04B</text>
 <text x="44" y="85" class="head">STM32F373   /   Signal map</text>
 <text x="44" y="118" class="sub">R2-D2 7.1.86 and R2-Q5 7.1.87   ·   Matching peripheral tables   ·   Physical pin numbers assume LQFP48</text>
 <rect x="44" y="148" width="1032" height="346" rx="12" fill="white"/>

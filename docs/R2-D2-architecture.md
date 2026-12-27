@@ -35,7 +35,7 @@ The D2 and Q5 images agree on four timer pairs and two analog inputs. The 115200
 
 The archived Q5 ST 7.1.87 image references OneOrTwoCells/Slave/battery.c at file offset 0x1DACC. At 0x14C7A it requests device 19 command 23. The reply handler at 0x14C44 sets a flag on 3, leaves it unchanged on 2 and clears it on other values. Code at 0x14D08 labels 1, 2 and 3 as OK, LOW and CRITICAL. A separate query at 0x14CD2 uses command 4. These are firmware file offsets, not flash addresses.
 
-DroidDeck reads command 3 in hundredths of a volt, command 4 for power state and command 23 for the separate warning. The 3.65 float at 0x2B17C is loaded at 0x2B048 into a configuration field. Its purpose remains unconfirmed. Neither a voltage cutoff nor a white LED pattern was established. The archived Nordic app was not readable as plain code.
+Droid Pub reads command 3 in hundredths of a volt, command 4 for power state and command 23 for the separate warning. The 3.65 float at 0x2B17C is loaded at 0x2B048 into a configuration field. Its purpose remains unconfirmed. Neither a voltage cutoff nor a white LED pattern was established. The archived Nordic app was not readable as plain code.
 
 ## Revision 4 findings
 

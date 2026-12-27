@@ -1,4 +1,4 @@
-name: Validate and deploy DroidDeck
+name: Validate and deploy Droid Pub
 on:
   push:
     branches: [main]

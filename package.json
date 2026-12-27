@@ -1,6 +1,6 @@
 {
-  "name": "droid-deck",
-  "version": "1.6.4",
+  "name": "droid-pub",
+  "version": "1.7.0",
   "private": true,
   "license": "MIT",
   "type": "module",

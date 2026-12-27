@@ -1,4 +1,4 @@
-DroidDeck 1.6.4   /   Windows x64
+Droid Pub 1.7.0   /   Windows x64
 Independent Bluetooth remote for Sphero and Galaxy's Edge Droid Depot
 
 GALAXY'S EDGE
@@ -20,7 +20,7 @@ GALAXY'S EDGE
    Sphero models. Depot devices have a separate manual remote.
 
 SPHERO
-1. Keep this folder together and open DroidDeck.exe. The app uses Windows
+1. Keep this folder together and open DroidPub.exe. The app uses Windows
    Bluetooth LE and Microsoft Edge WebView2. It needs no server or account.
 2. Place the charged, unplugged robot on a level floor with plenty of space.
    Close phone apps that might already be connected. Enable Windows Bluetooth.
@@ -74,7 +74,7 @@ Firmware   Compare installed versions with the Star Wars Droids archive.
 BB sounds are synthesized on the PC. BB-8 actions are light and turn
 adaptations. Film recognition, original AR scenes and Force Band pairing
 are not included. Roam uses longer legs and needs a large clear floor.
-DroidDeck uses the device's existing firmware. This unofficial project is not
+Droid Pub uses the device's existing firmware. This unofficial project is not
 affiliated with Sphero, Disney or Lucasfilm.
 
 TROUBLESHOOTING

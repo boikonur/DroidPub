@@ -6,7 +6,7 @@
 
 The ST application has a motor restriction that can persist when the voltage warning improves from Critical to Low. That is a plausible explanation for the stop. The displayed 3.66 V cannot tell us whether the flag was set. We have no simultaneous warning capture or verified mapping from white projector flashes to battery state.
 
-The Q5 animation bank also contains likely sound parameters absent from DroidDeck's short Q5 list. This makes clip selection worth checking before attributing truncated audio to a swapped board. No evidence here justifies a reflash.
+The Q5 animation bank also contains likely sound parameters absent from Droid Pub's short Q5 list. This makes clip selection worth checking before attributing truncated audio to a swapped board. No evidence here justifies a reflash.
 
 ## What was obtained
 
@@ -60,7 +60,7 @@ At Q5 0x14D08, diagnostic labels identify 1 as OK, 2 as Low and 3 as Critical. T
 
 The first flag forces requested magnitude to zero on logical channels 0, 1 and 2. Channel 3 is exempt from this particular check. A separate flag, set by power states 0, 1 or 255, suppresses 0 and 1. Those are likely the two tracks. The code does not establish left versus right. The numeric constant 3.65 at Q5 0x2B17C is loaded at 0x2B048 into a configuration field. It has not been tied to the warning calculation.
 
-**DroidDeck 1.6.3.** Hover over status to compare the latest voltage, power state and warning. Driving requests a warning when the queue is free, at most once per three seconds. Release schedules a refresh after 300 ms if the robot remains idle. A Critical reply while driving requests a stop. A brief dip may still be missed. If the symptom recurs, record all three fields before disconnecting. A later OK reading cannot exclude an earlier transient.
+**Droid Pub 1.6.3.** Hover over status to compare the latest voltage, power state and warning. Driving requests a warning when the queue is free, at most once per three seconds. Release schedules a refresh after 300 ms if the robot remains idle. A Critical reply while driving requests a stop. A brief dip may still be missed. If the symptom recurs, record all three fields before disconnecting. A later OK reading cannot exclude an earlier transient.
 
 ## Animation directory and possible audio cues
 

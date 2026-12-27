@@ -37,7 +37,8 @@ try {
       }
     }}))
     await page.goto('http://127.0.0.1:'+server.address().port+'/DroidDeck/')
-    assert.equal(await page.title(),'DroidDeck')
+    assert.equal(await page.title(),'Droid Pub')
+    assert.equal((await page.locator('.brand').innerText()).trim(),'Droid Pub')
     const photos=page.locator('#targets img.photo')
     const paths=await photos.evaluateAll(async images=>{
       await Promise.all(images.map(i=>i.decode()))

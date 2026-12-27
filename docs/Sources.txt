@@ -1,4 +1,4 @@
-DroidDeck public edition
+Droid Pub public edition
 
 Model names, command IDs and feature references
 See the README and SpheroV2-license.txt. Android CMS reference data supplied model-specific IDs, labels and firmware metadata. BB sounds are synthesized. The two-event sample timeline is original to this edition. See ARTWORK.md for the five droid photographs, original reaction sprites and photo-based application icon. Archived timelines, recorded audio, movies and firmware binaries are excluded.

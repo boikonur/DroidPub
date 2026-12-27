@@ -9,13 +9,13 @@ text{font-family:Segoe UI,Arial,sans-serif;fill:#162841;font-size:17px}
 .line{stroke:#2967c0;stroke-width:3;fill:none}.guess{stroke:#95600e;stroke-width:2.5;stroke-dasharray:6 6;fill:none}
 </style>
 <rect width="1120" height="916" fill="#f3f6fb"/>
-<text x="44" y="43" class="tag">DROIDDECK   /   HARDWARE NOTES    ·    04</text>
+<text x="44" y="43" class="tag">DROID PUB   /   HARDWARE NOTES    ·    04</text>
 <text x="44" y="88" class="head">R2-D2 and R2-Q5   /   Control architecture</text>
 <text x="44" y="120" class="sub">Board revision 3 reported by both units   ·   Firmware and teardown evidence   ·   Connector routing remains provisional</text>
 <path class="line" d="M46 158h42"/><text x="100" y="164">Observed or documented function</text>
 <path class="guess" d="M496 158h42"/><text x="550" y="164">Inferred connection or unresolved routing</text>
 <rect x="44" y="195" width="400" height="62" rx="14" fill="#183a6b"/>
-<text x="244" y="233" text-anchor="middle" class="bold" style="fill:white">DroidDeck  ↔  Bluetooth LE</text>
+<text x="244" y="233" text-anchor="middle" class="bold" style="fill:white">Droid Pub  ↔  Bluetooth LE</text>
 <path class="line" d="M244 257v34"/>
 <rect class="card" x="44" y="291" width="400" height="240" rx="15"/>
 <text x="68" y="325" class="tag">RADIO, AUDIO AND POWER</text>

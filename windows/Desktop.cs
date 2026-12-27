@@ -50,7 +50,7 @@ sealed class Desktop : Form
     }
     Desktop()
     {
-        Text = "DroidDeck 1.6.4  -  Sphero and Droid Depot";
+        Text = "Droid Pub 1.7.0  -  Sphero and Droid Depot";
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         BackColor = Color.FromArgb(242,245,251);
         StartPosition = FormStartPosition.CenterScreen;
@@ -106,7 +106,7 @@ sealed class Desktop : Form
 #if UITEST
             File.WriteAllText(Path.Combine(folder,"error.txt"),e.ToString());
 #else
-            MessageBox.Show("DroidDeck needs the Microsoft Edge WebView2 Runtime. Keep all app files together.\n\n"+e.Message,Text);
+            MessageBox.Show("Droid Pub needs the Microsoft Edge WebView2 Runtime. Keep all app files together.\n\n"+e.Message,Text);
 #endif
             Close();
         }

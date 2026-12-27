@@ -9,11 +9,11 @@ text{font-family:Segoe UI,Arial,sans-serif;fill:#162841;font-size:17px}
 .line{stroke:#2967c0;stroke-width:3;fill:none}.guess{stroke:#95600e;stroke-width:2.5;stroke-dasharray:6 6;fill:none}
 </style>
 <rect width="1120" height="916" fill="#f3f6fb"/>
-<text x="44" y="42" class="tag">DROIDDECK   /   FIRMWARE NOTES    ·    04D</text>
+<text x="44" y="42" class="tag">DROID PUB   /   FIRMWARE NOTES    ·    04D</text>
 <text x="44" y="85" class="head">Onboard animations and audio cues</text>
 <text x="44" y="118" class="sub">Both ST files register 56 slots. The animation commands and the actual audio samples are different kinds of data.</text>
 <rect x="44" y="146" width="1032" height="118" rx="14" fill="#dfeaff"/>
-<text x="66" y="181" class="bold">DroidDeck  →  Bluetooth  →  droid</text>
+<text x="66" y="181" class="bold">Droid Pub  →  Bluetooth  →  droid</text>
 <text x="66" y="218" class="">Animation request    17 / 05 hex    ·    Selects an animation ID. The ST image contains the slot directory.</text>
 <text x="66" y="247" class="">Sound request          1A / 07 hex    ·    Selects a clip directly. Its internal playback route is unconfirmed.</text>
 <path d="M290 264v32m-7 -8l7 8 7 -8" class="line"/><path d="M820 264v32m-7 -8l7 8 7 -8" class="line"/><rect x="44" y="305" width="505" height="194" rx="14" fill="#fff"/>
