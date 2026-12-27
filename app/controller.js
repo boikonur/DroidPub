@@ -6,6 +6,8 @@ import {names} from './tracks.js'
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 const packetKey=(d,c,s)=>[d,c,s].join('/')
 const motionKey='move'
+// Only remember unfinished leg actions within this process, never in logs or storage.
+const interruptedWaddles=new Set()
 
 // Per-robot pacing, independent of the UI frame rate. Supersede stale inputs,
 // including unsent drive packets, so releasing a key cannot leave a backlog.
@@ -17,6 +19,9 @@ export class Robot {
   heading=0
   angle=0
   stance=0
+  // A delayed stance report must never disarm the Waddle stop.
+  waddling=false
+  waddleStop=null
   volume=128
   audioCount=0
   audioState=''
@@ -53,8 +58,12 @@ export class Robot {
     await this.send(cmd.wake,{ack:true})
     if(this.closed) throw Error('Connection lost')
     this.active=true
+    if(this.r2){
+      if(interruptedWaddles.has(this.id))this.endWaddle()
+      else this.send(cmd.queryLegs,{recovery:true,silent:true,cleanup:true})
+    }
     this.poll(false)
-    if(this.r2)for(const c of [cmd.volume,cmd.queryLegs,cmd.queryHead]) this.send(c,{silent:true})
+    if(this.r2)for(const c of [cmd.volume,cmd.queryHead]) this.send(c,{silent:true})
     this.readVersions()
     if(this.r2)this.checkVoltageState()
   }
@@ -111,7 +120,7 @@ export class Robot {
     return new Promise((resolve,reject)=>{
       const job={command,opts,resolve,reject}
       if(opts.key) this.drop(j=>j.opts.key===opts.key)
-      if(opts.now) this.queue.unshift(job)
+      if(opts.now){this.queue.unshift(job);this.resume?.()}
       else this.queue.push(job)
       this.run()
     })
@@ -127,6 +136,8 @@ export class Robot {
     if (this.running) return
     this.running=true
     while(this.queue.length && !this.closed) {
+      // Keep later commands behind the stop and its matching leg-state read.
+      if(this.waddleStop&&!this.queue[0].opts.waddleCleanup)break
       const remaining=this.nextWrite-performance.now()
       if (remaining>0 && !this.queue[0].opts.now) {
         await new Promise(resolve=>{this.resume=resolve;setTimeout(resolve,remaining)})
@@ -168,7 +179,7 @@ export class Robot {
         if (opts.ack) finishError('No reply from '+this.name+'. Reconnect and try again.')
         if (opts.key===motionKey && this.moving && performance.now()-(this.lastDriveReply||0)>1350)
           this.report('halt',this,'No drive acknowledgment. Stopping.')
-      },opts.ack?3500:1500)
+      },opts.timeout??(opts.ack?3500:1500))
       this.pending.set(key,{resolve,finishError,opts,timer,audioStatus})
       this.nextWrite=performance.now()+120
       try {
@@ -198,7 +209,7 @@ export class Robot {
         }
         if(job.opts.key===motionKey) this.lastDriveReply=performance.now()
         job.audioStatus('Acknowledged')
-        if(job.opts.ack) job.resolve(true)
+        if(job.opts.ack) job.resolve(job.opts.legState?data[0]:true)
       }
       if(error) continue
       switch(did*100+cid) {
@@ -246,7 +257,11 @@ export class Robot {
           break
         case 2609: this.volume=data[0]??128; break
         case 2320: if(data.length===4) this.angle=Math.round(floats(data)[0]); break
-        case 2337: if(data.length && !this.performing && this.readyAt!==Infinity) this.stance=data[0]; break
+        case 2337:
+          if(!job||!data.length||this.waddling||this.waddleStop||this.performing||this.readyAt===Infinity)continue
+          this.stance=data[0]
+          if(this.stance===3&&job.opts.recovery)this.endWaddle()
+          break
         case 2402: {
           if(data.length!==20) continue
           const [yaw,x,y,vx,vy]=floats(data)
@@ -264,10 +279,15 @@ export class Robot {
   }
   setLegs(value) {
     if(!this.r2)return
-    if(this.stance===3 && value!==3) this.endWaddle()
+    if(value===3&&(this.waddling||this.waddleStop))return
+    if(this.waddling||this.stance===3)this.endWaddle()
     this.stance=value
     this.readyAt=performance.now()+1550
-    if(value===3) this.send(cmd.legs(value),{key:'legs',fallback:[cmd.legs(0)],duration:5000})
+    if(value===3){
+      this.waddling=true
+      interruptedWaddles.add(this.id)
+      this.send(cmd.legs(3),{key:'waddle',fallback:[cmd.legs(0)],duration:4000})
+    }
     else {
       this.readyAt=Infinity
       this.send(cmd.legs(value),{key:'legs',ack:true}).then(ok=>{
@@ -281,10 +301,47 @@ export class Robot {
     this.report('state',this)
   }
   endWaddle() {
+    if(!this.r2||this.closed)return
+    if(this.waddleStop)return this.waddleStop
     clearTimeout(this.waddleTimer)
-    this.stance=0
-    this.send(cmd.legs(0),{now:true,clear:true})
-    this.report('state',this)
+    this.drop(j=>j.opts.key==='waddle')
+    this.waddling=true
+    interruptedWaddles.add(this.id)
+    this.waddleStop=Promise.resolve().then(()=>this.verifyWaddleStop()).finally(()=>{
+      this.waddleStop=null
+      this.run()
+      if(!this.closed)this.report('state',this)
+    })
+    return this.waddleStop
+  }
+  async verifyWaddleStop(){
+    const priority={now:true,cleanup:true,waddleCleanup:true,silent:true}
+    for(let attempt=0;attempt<2&&this.active&&!this.closed;attempt++){
+      // Keep the transport watchdog armed until the droid reports a stable state.
+      const acknowledged=await this.send(cmd.legs(0),{...priority,ack:true,timeout:250}).catch(()=>false)
+      if(!this.active||this.closed)break
+      await delay(110)
+      if(!this.active||this.closed)break
+      const state=await this.send(cmd.queryLegs,{...priority,ack:true,legState:true,timeout:350}).catch(()=>null)
+      // Zero is UNKNOWN, not a sensor confirmation. Retry once even if STOP was accepted.
+      const unknown=state===0&&acknowledged&&attempt===1
+      if(state===1||state===2||unknown){
+        if(unknown)this.report('error',this,'Stop acknowledged but leg state unknown. Check that the droid stopped.')
+        interruptedWaddles.delete(this.id)
+        this.waddling=false
+        if(this.stance===3)this.stance=state
+        // Disarm via a read, without issuing another motion command.
+        await this.send(cmd.queryHead,{...priority,clear:true})
+        return true
+      }
+    }
+    if(!this.closed&&this.active){
+      this.drop(j=>!j.opts.cleanup&&(j.opts.fallback||j.opts.key==='legs'))
+      if(this.patternActive)this.cancelReaction()
+      this.stance=3
+      this.report('error',this,'Waddle stop unconfirmed. Press Stop all or reconnect to check the legs.')
+    }
+    return false
   }
   prepare() {
     if(this.performing) this.cancelReaction()
@@ -323,7 +380,7 @@ export class Robot {
     if(!this.r2 && !raw)id=toGB[id]??2
     if(this.performing)this.cancelReaction()
     this.brake()
-    if(this.stance===3) this.endWaddle()
+    if(this.waddling||this.stance===3) this.endWaddle()
     this.stance=0
     this.performing=true
     clearTimeout(this.actionTimer)
@@ -340,7 +397,7 @@ export class Robot {
     this.drop(j=>['reaction','pattern'].includes(j.opts.key))
     if(this.patternActive) {
       this.patternActive=false
-      if(this.stance===3)this.endWaddle()
+      if(this.waddling||this.stance===3)this.endWaddle()
       if(this.r2) this.send(cmd.head(0),{clear:true})
       else this.send(cmd.roll(0,this.heading),{now:true,clear:true})
       this.send(cmd.defaultLights,{silent:true})
@@ -382,7 +439,7 @@ export class Robot {
   stop(all=false) {
     this.drop(j=>!j.opts.clear && !j.opts.cleanup && (!j.opts.ack || j.opts.key==='legs' || j.opts.key==='sound'))
     if(this.readyAt===Infinity) {this.stance=0;this.readyAt=0}
-    if(this.stance===3) this.endWaddle()
+    if(this.waddling||this.stance===3) this.endWaddle()
     if(this.performing) this.cancelReaction()
     this.brake()
     if(all && this.r2) this.send(cmd.stopAudio,{silent:true})
@@ -394,6 +451,10 @@ export class Robot {
     clearTimeout(this.afterBrake)
     if(this.active) {
       this.stop(true)
+      if(this.waddleStop){
+        const result=await Promise.race([this.waddleStop,delay(1900)])
+        if(result===undefined)this.report('error',this,'Disconnecting without Waddle confirmation. Reconnect if still moving.')
+      }
       this.active=false
       await Promise.race([this.send(sleep?cmd.sleep:cmd.stream(false),{silent:true}),delay(850)])
     }

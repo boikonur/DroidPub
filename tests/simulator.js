@@ -57,7 +57,7 @@ export class SimulatedTransport {
       case 2608: r.volume=data[0]; break
       case 2320: out=floatBytes(r.head); break
       case 2337: out=[r.stance]; break
-      case 2313: r.stance=data[0]; break
+      case 2313: r.stance=data[0]||2; break // Simulate a return to two legs after STOP.
       case 2315: r.head=new DataView(Uint8Array.from(data).buffer).getFloat32(0); break
       case 2206: r.yaw=0; break
       case 2207: r.speed=data[0]/380*(data[3]?-1:1); r.yaw=data[1]*256+data[2]; break

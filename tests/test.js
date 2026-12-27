@@ -201,6 +201,70 @@ await Promise.all(bots.map(b=>b.close()))
 assert.equal(sim.robots.size,0)
 console.log('PASS  Four simultaneous models, tripod interlock, odometry, release, brake frames and routine cancellation')
 
+// Exercise disconnected and delayed R2 leg actions with a simulated motor state.
+async function checkWaddle(){
+  const link=new SimulatedTransport(),events=[],errors=[]
+  const transmit=link.call.bind(link)
+  const id='waddle-test'
+  let robot,ignore=0,initial=2
+  link.event=event=>robot.receive(event.data)
+  link.call=async(op,p)=>{
+    if(op==='write'){
+      const [{did,cid,data}]=new Decoder().push(p.packet)
+      if(did===23&&cid===13){
+        events.push('legs'+data[0])
+        if(data[0]===0&&ignore>0){ignore--;return}
+      }
+      if(did===23&&cid===37)events.push('query')
+    }
+    if(op==='close')events.push('close')
+    await transmit(op,p)
+    if(op==='connect')link.robots.get(id).stance=initial
+  }
+  async function connect(){
+    robot=new Robot(link,{id,name:'Q5-UNIT'},(t,r,m)=>{if(t==='error')errors.push(m)})
+    await robot.open()
+  }
+  async function until(fn){
+    for(let i=0;i<240&&!fn();i++)await wait(20)
+    assert.ok(fn(),events.join(','))
+  }
+  await connect()
+  robot.setLegs(3)
+  robot.endWaddle()
+  await until(()=>!robot.waddling)
+  assert.ok(!events.includes('legs3'),'A queued Waddle started after its stop')
+  robot.stop()
+  robot.setLegs(3)
+  await until(()=>link.robots.get(id).stance===3)
+  ignore=1
+  events.length=0
+  await robot.close()
+  assert.deepEqual(events,['legs0','query','legs0','query','close'])
+  initial=3
+  await connect()
+  await until(()=>events.includes('legs0')&&link.robots.get(id).stance===2&&!robot.waddling)
+  robot.stop()
+  robot.setLegs(3)
+  await until(()=>link.robots.get(id).stance===3)
+  robot.active=false
+  await robot.close()
+  events.length=0
+  await connect()
+  await until(()=>events.includes('legs0')&&link.robots.get(id).stance===2&&!robot.waddling)
+  assert.equal(events[0],'legs0')
+  robot.stop()
+  robot.setLegs(3)
+  await until(()=>link.robots.get(id).stance===3)
+  await until(()=>!robot.waddling)
+  assert.equal(link.robots.get(id).stance,2)
+  assert.deepEqual(errors,[])
+  await robot.close()
+}
+await checkWaddle()
+console.log('PASS  Queued Waddle cancellation, disconnect retry, recovery and timed stop')
+
+
 const log=[]
 const adapter=new MobileTransport({
   initialize:async()=>{},requestLEScan:async(_,found)=>found({device:{name:'BB-TEST',deviceId:'one'}}),
