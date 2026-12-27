@@ -144,7 +144,7 @@ label.stack{gap:7px;font-size:14px;font-weight:600}
   #demo:before{display:none}.switch .dome{width:29px}#stop{padding:10px}.padkeys{display:none}
 }
 @media(max-width:800px){
-  .wrap{width:94%}.bar{height:auto;flex-wrap:wrap;padding-top:11px;gap:4px}.brand{font-size:20px}.brand svg{width:32px}
+  .wrap{width:94%}.bar{height:auto;flex-wrap:wrap;padding-top:11px;gap:4px}.brand{font-size:20px}.brand img{width:32px;height:32px}
   nav{order:3;justify-content:space-between;width:100%;height:61px;gap:3px}nav button{font-size:12px;min-width:40px}
   #connect{font-size:14px;min-height:37px;padding:7px 10px}.fleet{display:grid;grid-template-columns:1fr auto;margin:12px 0;gap:6px}
   .switch{grid-column:span 2}.switch button{flex:1;font-size:14px;padding:7px;min-height:39px}.connection{gap:7px}
