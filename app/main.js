@@ -1,4 +1,4 @@
-import {grids,sprites} from './emote-icons.js'
+import {grids,sprites,groupGrid} from './emote-icons.js'
 import { cmd, degrees, clamp } from './protocol.js'
 import { Robot } from './controller.js'
 import { WindowsTransport, DemoTransport } from './transport.js'
@@ -320,7 +320,7 @@ function help() {
     <p>Some reactions travel. Supervise automatic modes. Bluetooth stops are best effort and cannot reach a disconnected robot. Routes are timed and may drift.</p>
     <p>Demo mode tests controls without connecting. R2 units play onboard audio. BB-8 uses custom light and turn reactions. BB-9E uses its own animation bank. Dance and Panic are custom routines. Cinema uses your local movie and cues. Explore uses an original virtual ship.</p>
     <h3>Galaxy’s Edge</h3><p>Connect a Depot droid, then set its chassis. Choose its tile above the drive pad. Down backs up. The Sphero group and automatic modes use only Sphero droids.</p>
-    <small>Independent remote for Sphero and Droid Depot · v1.6</small>`)
+    <small>Independent remote for Sphero and Droid Depot · v1.6.1</small>`)
 }
 $('help').onclick=$('shortcuts').onclick=help
 $('modes').innerHTML=['Drive','Routes','Patrol','Interact','Cinema','Explore'].map(s=>`<button data-page="${s.toLowerCase()}">${icon(s.toLowerCase())}${s}</button>`).join('')
@@ -456,7 +456,7 @@ const labels={...emotes,14:'Fall',dance:'Dance',panic:'Panic',20:'Spin',23:'Slee
 const badges={dance:['dance','#8d45d5'],panic:['alarm','#e75a22'],14:['fall','#de3945'],22:['scan','#2263e9'],12:['excited','#9653e3'],15:['laugh','#df8b08'],21:['yes','#049c77'],16:['no','#51688b'],7:['alarm','#e34951']}
 const soundList=['Hey','Chatty','Positive','Negative','Sad','Alarm']
 function reactionGrid(){
-  const ids=grids[target]
+  const ids=target==='both'?groupGrid:grids[target]
   if(!ids)return '<div class="tiles">'+quick().map(id=>effectButton(id,labels[id])).join('')+'</div>'
   const kind=target==='BB'?'oval':target==='GB'?'gb':'reaction'
   const titles=target==='BB'?names:target==='GB'?bb9:target==='D2'?{...labels,17:'Sad',19:'Scared'}:labels
@@ -464,7 +464,7 @@ function reactionGrid(){
     '</div><div class="tiles routines">'+['dance','panic'].map(id=>effectButton(id,labels[id])).join('')+'</div>'
 }
 function effectButton(id,name,kind='reaction') {
-  const sprite=['reaction','gb','oval'].includes(kind)&&sprites[target]?.[id]
+  const sprite=['reaction','gb','oval'].includes(kind)&&sprites[target==='both'?'D2':target]?.[id]
   if(sprite)return '<button class="emote" data-'+kind+'="'+id+'">'+icon(({Fall:'fall',Laugh:'laugh',No:'no',Yes:'yes',Sad:'sad',Alarm:'alarm',Scan:'scan',Drive:'drive',Spin:'reset',Search:'scan',Scared:'alarm',Retreat:'left',Angry:'alarm',Understood:'yes',Attention:'aim'})[name]||'excited',24)+'<span>'+name+'</span></button>'
   const [symbol,color]=kind==='sound'?['wave','#2263e9']:badges[id]||['excited','#3563cc']
   return `<button data-${kind}="${id}" style="--color:${color}">${icon(symbol,22)}${name}</button>`
@@ -604,8 +604,8 @@ $('library').onclick=()=>{
     if(target==='GB')return modal('BB-9E reactions','<p>Onboard movements and lights. Keep the floor clear.</p><div class="tiles">'+effectButton('dance','Dance')+effectButton('panic','Panic')+Object.entries(bb9).map(([id,name])=>effectButton(id,name,'gb')).join('')+'</div>',true)
     if(target==='BB')return modal('BB-8 reactions','<p>Adapted from the original action list using lights and stationary turns. No forward travel. Leave space around the droid.</p><div class="tiles">'+effectButton('dance','Dance')+effectButton('panic','Panic')+names.map((name,i)=>effectButton(i,name,'oval')).join('')+'</div>',true)
     const groups=
-      {'Custom routines':{dance:'Dance',panic:'Panic'},'Expressions':target==='D2'?{...emotes,9:'Annoyed',10:'Chatty',13:'Happy',14:'Fall · Ion Blast',17:'Sad',18:'Sassy',19:'Scared',20:'Spin',23:'Sleep pose',28:'Patrol alarm',29:'Patrol hit',30:'Patrolling'}:{...emotes,14:'Fall · Short circuit'},'Cinema reactions':movie,'Idle & charging':target==='D2'?{...other,55:'Motor'}:other}
-    modal('All reactions','<p>Reactions can include motion, lights and sound. Leave room around each droid. Press Space to stop.</p>'+
+      {'Custom routines':{dance:'Dance',panic:'Panic'},'Expressions':target==='D2'?{...emotes,9:'Annoyed',10:'Chatty',13:'Happy',14:'Fall · Ion Blast',17:'Sad',18:'Sassy',19:'Scared',20:'Spin',23:'Sleep pose',28:'Patrol alarm',29:'Patrol hit',30:'Patrolling'}:target==='both'?{...emotes,9:'Annoyed / Attention',10:'Chatty / Frustrated',13:'Happy / Search',14:'Fall',17:'Sad / Retreat',18:'Sassy / Fiery',19:'Scared / Understood'}:{...emotes,14:'Fall · Short circuit'},'Cinema reactions':movie,'Idle & charging':target==='D2'?{...other,55:'Motor'}:other}
+    modal('All reactions',(target==='both'?'<p>Paired labels show R2-D2 first and R2-Q5 second. BB models use adapted reactions. Fall only applies to R2 models.</p>':'')+'<p>Reactions can include motion, lights and sound. Leave room around each droid. Press Space to stop.</p>'+
       Object.entries(groups).map(([title,items])=>'<h3>'+title+'</h3><div class="tiles">'+Object.entries(items).map(([id,name])=>effectButton(id,name)).join('')+'</div>').join(''),true)
   } else {
     if(localSounds()){
