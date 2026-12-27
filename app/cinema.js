@@ -1,8 +1,7 @@
 import {movie} from './catalog.js'
 import {seconds,clock} from './programs.js'
-import {films,offsets,names} from './tracks.js'
+import {films,offsets,names,titles} from './tracks.js'
 import {bb9,models} from './models.js'
-const titles={sample:'Example · two reactions'}
 export function trackBetween(film,model,from,to){
   if(to<from || to-from>=2)return
   return films[film]?.[model]?.find(([at])=>at>from && at<=to)

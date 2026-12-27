@@ -21,7 +21,8 @@ assert.equal(compareVersion('7.0.101','7.0.99'),'Above archive')
 assert.equal(compareVersion('7.1.86','7.1.86'),'Matches archive')
 assert.equal(compareVersion(undefined,'7.1.86'),'Not read')
 assert.equal(names.length,51)
-assert.equal(Object.keys(films).length,1)
+const example=Object.hasOwn(films,'sample')
+assert.equal(Object.keys(films).length,example?1:9)
 let total=0
 for(const [film,tracks] of Object.entries(films)){
   assert.ok(Number.isFinite(+offsets[film].EN))
@@ -38,11 +39,11 @@ for(const [film,tracks] of Object.entries(films)){
     assert.equal(trackBetween(film,model,t-8,t),undefined)
   }
 }
-assert.equal(total,8)
+assert.equal(total,example?8:5676)
 const roam=patrolPlan('roam',60)
 assert.equal(roam.reduce((n,r)=>n+r.ms,0),60000)
 assert.ok(roam.every(s=>s.ms<=9000&&s.ramp&&s.limit<=50))
-console.log('PASS  Firmware comparisons, 4 example tracks, 8 cues, turn profiles and roam limits')
+console.log(`PASS  Firmware comparisons, ${total} cues, turn profiles and roam limits`)
 
 let deliver
 const bridge=new WindowsTransport({
@@ -64,9 +65,14 @@ await assert.rejects(bridge.call('fail'),/Bridge unavailable/)
 assert.equal(bridge.pending.size,0)
 console.log('PASS  Disconnect during write, duplicate loss, concurrent link, stale reply and bridge failure')
 
-// Captured Windows BLE replies. The Q5 delivered the notifications a byte at a time.
+// Synthetic responses exercise fragmented BLE delivery without storing device logs.
+const reply=(did,cid,seq,...data)=>frame([did,cid,0,...data],seq,9)
+const notice=(did,cid,...data)=>frame([did,cid,...data],255,8)
 assert.deepEqual(frame(cmd.wake,32),hex('8d 0a 13 0d 20 b5 d8'))
-const capture=hex('8d 09 13 0d 20 00 b6 d8 8d 08 13 11 ff d4 d8 8d 09 13 04 17 00 01 c7 d8 8d 09 13 03 16 00 01 6f 5a d8 8d 09 1a 09 23 00 80 30 d8 8d 09 17 25 3c 00 00 7e d8 8d 09 17 14 2b 00 40 30 c1 80 ef d8')
+const statusFrames=[
+  reply(19,13,1),notice(19,17),reply(19,4,2,1),reply(19,3,3,1,144),
+  reply(26,9,4,100),reply(23,37,5,0),reply(23,20,6,...floatBytes(12))
+].flat()
 const unit=new Robot(null,{name:'Q5-UNIT'},()=>{})
 const checks=[]
 unit.send=c=>checks.push(c)
@@ -74,19 +80,23 @@ unit.readVersions(true)
 assert.deepEqual(checks,[[17,0],[17,1],[17,3],[17,23],[17,36],[29,13],[17,40]])
 delete unit.send
 assert.match(preflight(unit,'Q5'),/Incomplete/)
-const firmwareCapture=[141,9,17,0,10,0,0,7,0,0,0,102,110,216,141,9,17,1,11,0,0,4,0,1,0,19,193,216,141,9,17,3,12,0,3,211,216,141,9,17,23,13,0,193,216,141,8,17,24,255,0,7,0,1,0,87,112,216,141,9,17,36,14,0,179,216,141,8,17,37,255,0,4,0,0,0,20,170,216,141,9,29,13,15,0,0,0,0,0,189,216,141,9,17,40,16,0,81,82,87,179,216]
-for(const byte of firmwareCapture)unit.receive([byte])
+const versionFrames=[
+  reply(17,0,1,0,7,0,0,0,102),reply(17,1,2,0,4,0,1,0,19),reply(17,3,3,3),
+  reply(17,23,4),notice(17,24,0,7,0,1,0,87),reply(17,36,5),
+  notice(17,37,0,4,0,0,0,20),reply(29,13,6,0,0,0,0),reply(17,40,7,81,82,87)
+].flat()
+for(const byte of versionFrames)unit.receive([byte])
 assert.deepEqual([unit.firmware,unit.boot,unit.secondary,unit.secondaryBoot,unit.board,unit.pendingUpdates,unit.sku],['7.0.102','4.1.19','7.1.87','4.0.20',3,0,'QRW'])
 assert.match(preflight(unit,'Q5'),/match this model/)
 assert.match(preflight(unit,'D2'),/Versions differ/)
 assert.match(preflight({...unit,pendingUpdates:8},'Q5'),/audio/)
-console.log('PASS  Read-only firmware command list and live Q5 dual-processor capture')
-for(const b of capture)unit.receive([b])
-assert.equal(unit.voltage,'3.67 V')
+console.log('PASS  Read-only firmware command list and simulated dual-processor replies')
+for(const b of statusFrames)unit.receive([b])
+assert.equal(unit.voltage,'4.00 V')
 assert.equal(unit.battery,'Charging')
-assert.equal(unit.angle,3)
-assert.equal(unit.volume,128)
-assert.equal(new Decoder().push(capture).length,7)
+assert.equal(unit.angle,12)
+assert.equal(unit.volume,100)
+assert.equal(new Decoder().push(statusFrames).length,7)
 for(let seq=0;seq<255;seq++) {
   const packet=frame([23,5,141,171,216,seq],seq)
   const dec=new Decoder()
@@ -109,7 +119,7 @@ const legacy=legacyReply(5,[1,2,1,147,0,0,0,0])
 assert.deepEqual(v1.push(legacy.slice(0,4)),[])
 assert.equal(v1.push(legacy.slice(4))[0].cid,4)
 assert.equal(v1.push([255,254,7,0,1,247])[0].cid,18)
-console.log('PASS  Sphero v1 / v2 framing, checksum, captured replies, fragmented data and ranges')
+console.log('PASS  Sphero v1 / v2 framing, checksum, synthetic replies, fragmented data and ranges')
 
 const route=trajectory([{x:0,y:50},{x:0,y:0,effect:22},{x:20,y:0},{x:50,y:0}],600)
 assert.deepEqual(route.map(s=>[s.heading,s.ms,s.effect]),[[0,600,22],[90,600,undefined]])
