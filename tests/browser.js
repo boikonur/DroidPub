@@ -258,6 +258,7 @@ try {
           const {frame}=await import('./protocol.js')
           this.event({kind:'rx',id,data:frame([did,cid,0],seq,1)})
         }
+        if(did===26&&cid===14&&window.lightWrites)window.lightWrites.push([id,...packet.slice(5,15)])
         if(did===23&&cid===5)window.reactions.push(id)
       }}
     })
@@ -296,6 +297,21 @@ try {
       assert.deepEqual(await desktop.evaluate(()=>window.reactions.sort()),expected)
     }
     assert.equal(await desktop.locator('#quick .emote img').count(),11)
+    await desktop.click('[data-tab="Lights"]')
+    assert.equal(await desktop.locator('#apply').count(),0)
+    for(const [id,value,index,expected] of [['front','#112233',3,17],['back','#123456',7,18],['logic','80',6,204],['holo','20',10,51]]){
+      await desktop.evaluate(([id,value])=>{
+        window.lightWrites=[]
+        const control=document.getElementById(id)
+        control.value=value
+        for(const name of ['input','change'])control.dispatchEvent(new Event(name))
+      },[id,value])
+      await desktop.waitForFunction(()=>window.lightWrites.length>=2)
+      const writes=await desktop.evaluate(()=>window.lightWrites)
+      assert.deepEqual(writes.map(row=>row[0]).sort(),['ONE','TWO'])
+      assert.ok(writes.every(row=>row[index]===expected))
+    }
+    await desktop.click('[data-tab="Reactions"]')
     await desktop.evaluate(()=>window.droidTransport.event({kind:'lost',id:'TWO',reason:'Test'}))
     await desktop.locator('[data-target="D2"].active.linked').waitFor()
     assert.match(await desktop.locator('#status').getAttribute('title'),/D2-ONE/)

@@ -646,7 +646,7 @@ function lighting() {
     <label class="row">Rear <input type="color" id="back" value="#f42928"></label>
     <label class="small">Logic display<input type="range" id="logic" value="60" max="100"></label>
     <label class="small">Holo projector<input type="range" id="holo" value="45" max="100"></label></div>
-    <div class="row"><button id="defaultLights" class="link">Restore defaults</button><button class="primary" id="apply">Apply lights</button></div>`
+    <div class="row"><button id="defaultLights" class="link">Restore defaults</button></div>`
 }
 function effects() {
   $('effectTabs').innerHTML=['Reactions','Sounds','Lights'].map(s=>'<button data-tab="'+s+'">'+s+'</button>').join('')
@@ -696,13 +696,26 @@ function effects() {
       $('holo').parentElement.hidden=target==='BB'
       $('holo').parentElement.firstChild.textContent='Head light'
     }
-    for(const id of ['logic','holo']) {range($(id));$(id).oninput=e=>range(e.target)}
-    $('defaultLights').onclick=()=>{if(need()){send(cmd.defaultLights);toast('Default lights requested')}}
-    $('apply').onclick=()=>{
-      if(!need())return
-      const color=id=>$(id).value.slice(1).match(/../g).map(s=>parseInt(s,16))
+    const controls=['front','back','logic','holo'].map(id=>$(id))
+    const color=id=>$(id).value.slice(1).match(/../g).map(s=>parseInt(s,16))
+    const values=()=>controls.map(input=>input.value).join(',')
+    let last=values()
+    function updateLights({target:input}){
+      if(input.type==='range')range(input)
+      const next=values()
+      if(next===last||!need())return
+      last=next
       selected().forEach(r=>r.setLight(color('front'),color('back'),$('logic').value*2.55,$('holo').value*2.55))
-      toast('Light settings sent')
+    }
+    for(const input of controls){
+      if(input.type==='range')range(input)
+      input.oninput=input.onchange=updateLights
+    }
+    $('defaultLights').onclick=()=>{
+      if(!need())return
+      send(cmd.defaultLights,{key:'lights'})
+      effects()
+      toast('Default lights requested')
     }
   }
 }
