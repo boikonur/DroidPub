@@ -168,7 +168,7 @@ function refresh() {
   $('status').title=group.filter(r=>r.r2).map(r=>r.name+' · Power: '+(r.powerState||'pending')+' · Voltage state: '+(r.voltageState||'unavailable')+' · Last sample: '+(r.voltage||'pending')).join('\n')
   if(depot())$('status').textContent=first?(first.confirmed?'Connected':'GATT connected'):'Offline'
   $('connect').innerHTML=icon('bluetooth')+(live().length?'Devices · '+live().length:'Connect')
-  $('activity').innerHTML=icon(first?'bluetooth':'drive',16)+(first?group.map(r=>r.name).join(' + ')+' · Connected':'Drag to drive or use WASD and arrow keys')
+  $('activity').innerHTML=first?icon('bluetooth',16)+group.map(r=>r.name).join(' + ')+' · Connected':''
   if(depot()){showDevices();return}
   const groupArt=target==='both'?(group.length?group.map(r=>r.model):['D2','Q5']):[target]
   if($('headArt').dataset.model!==groupArt.join()) {
@@ -348,7 +348,7 @@ function help() {
     <p>Some reactions travel. Supervise automatic modes. Bluetooth stops are best effort and cannot reach a disconnected robot. Routes are timed and may drift.</p>
     <p>R2 units play onboard audio. BB-8 uses custom light and turn reactions. BB-9E uses its own animation bank. Dance and Panic are custom routines. Cinema uses your local movie and cues. Explore uses an original virtual ship.</p>
     <h3>Galaxy’s Edge</h3><p>Connect a DD device, then choose R / C for wheels or BB for a rolling body. To change it, disconnect and reconnect. Down backs up. The Sphero group and automatic modes use only Sphero droids.</p>
-    <small>Independent remote for Sphero and Droid Depot · v1.8.0 · Galaxy’s Edge features inspired by Ruthsarian’s Droid Toolbox</small>`)
+    <small>Independent remote for Sphero and Droid Depot · v1.8.1 · Galaxy’s Edge features inspired by Ruthsarian’s Droid Toolbox</small>`)
 }
 $('help').onclick=$('shortcuts').onclick=help
 $('modes').innerHTML=['Drive','Routes','Patrol','Interact','Cinema','Explore'].map(s=>`<button data-page="${s.toLowerCase()}">${icon(s.toLowerCase())}${s}</button>`).join('')

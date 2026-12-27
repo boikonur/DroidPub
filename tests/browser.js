@@ -55,6 +55,8 @@ try {
     await page.goto('http://127.0.0.1:'+server.address().port+'/DroidPub/')
     assert.equal(await page.title(),'Droid Pub')
     assert.equal((await page.locator('.brand').innerText()).trim(),'Droid Pub')
+    assert.equal(await page.locator('.padcard #driveHint').count(),1)
+    assert.equal(await page.locator('.foot #driveHint').count(),0)
     const photos=page.locator('#targets img.photo')
     const paths=await photos.evaluateAll(async images=>{
       await Promise.all(images.map(i=>i.decode()))
@@ -88,7 +90,7 @@ try {
     assert.match(await page.locator('.parkIntro').innerText(),/Blue · Resistance/)
     assert.equal(await page.locator('#bankDD option').count(),12)
     assert.equal(await page.locator('#clipDD option').count(),99)
-    assert.ok(await page.locator('#parkOutput option[value=radio]').isDisabled())
+    assert.ok(await page.locator('#parkOutput option[value=radio]').evaluate(el=>el.disabled))
     await page.selectOption('#parkMode','tour')
     await page.click('#parkStart')
     assert.match(await page.locator('#parkStatus').innerText(),/Marketplace · 1 of 6/)

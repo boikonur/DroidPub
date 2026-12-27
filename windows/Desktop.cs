@@ -52,7 +52,7 @@ sealed class Desktop : Form
     }
     Desktop()
     {
-        Text = "Droid Pub 1.8.0  -  Sphero and Droid Depot";
+        Text = "Droid Pub 1.8.1";
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         BackColor = Color.FromArgb(242,245,251);
         StartPosition = FormStartPosition.CenterScreen;

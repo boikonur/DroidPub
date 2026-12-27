@@ -23,9 +23,9 @@
   </div>
   <section id="drive" class="page">
     <article class="card padcard">
-      <div class="row"><h2>Drive pad</h2><button class="ghost" id="aim" data-icon="aim" title="Set the current facing direction as forward">Set forward</button></div>
+      <div class="row"><div class="padTitle"><h2>Drive pad</h2><span id="driveHint">Drag to drive or use WASD and arrow keys</span></div><button class="ghost" id="aim" data-icon="aim" title="Set the current facing direction as forward">Set forward</button></div>
       <div class="padspace">
-        <div id="pad" aria-label="Directional joystick. Drag or use WASD." tabindex="0"></div>
+        <div id="pad" aria-label="Directional joystick" aria-describedby="driveHint" tabindex="0"></div>
         <div class="padkeys" aria-label="Keyboard controls"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div>
         <output id="heading">000°</output>
       </div>
