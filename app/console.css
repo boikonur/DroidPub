@@ -211,3 +211,12 @@ header #targets:has(button:nth-child(8)) button{flex-direction:column;gap:3px;pa
 header #targets:has(button:nth-child(8)) button span{text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 header #targets:has(button:nth-child(8)) button .photo{width:26px;height:26px}
 @media (hover:none),(pointer:coarse){.padkeys,#stop kbd{display:none}}
+
+/* Vesper hologram */
+#explore #sky{min-height:clamp(310px,42vh,490px)}
+#explore #ship{border:1px solid #78bcea45}
+#explore #ship:active{cursor:grabbing}
+#explore #decks button{flex-direction:row;justify-content:flex-start;padding:12px;gap:10px;text-align:left}
+#explore #decks b{color:#8ad6ff;font:600 13px Consolas,monospace}
+#explore #decks .fired b{color:var(--gold)}
+@media(max-width:480px){#explore #decks button{padding:9px 5px;gap:5px}#explore #cameraBtn{font-size:12px;padding:8px}}

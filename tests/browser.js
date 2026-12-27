@@ -158,6 +158,35 @@ try {
       await mode.click()
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),await mode.innerText())
     }
+    const ship=page.locator('#ship')
+    await page.click('[data-page="explore"]')
+    // Record the projected marker centers as the canvas draws them.
+    await page.evaluate(()=>{
+      const ctx=document.querySelector('#ship').getContext('2d')
+      const draw=ctx.fillText.bind(ctx)
+      window.labels={}
+      ctx.fillText=(label,x,y)=>{
+        if(/^0[1-5]$/.test(label))window.labels[label]={x,y:y-4}
+        draw(label,x,y)
+      }
+    })
+    await page.click('#resetView')
+    const labels=()=>page.evaluate(()=>Object.values(window.labels))
+    const initial=await labels()
+    assert.equal(initial.length,5)
+    for(const [index,point] of initial.entries()){
+      await ship.click({position:point})
+      assert.equal(await page.locator('#decks [aria-pressed=true]').getAttribute('data-deck'),String(index))
+    }
+    const box=await ship.boundingBox()
+    await page.mouse.move(box.x+80,box.y+150)
+    await page.mouse.down()
+    await page.mouse.move(box.x+240,box.y+120)
+    await page.mouse.up()
+    assert.notDeepEqual(await labels(),initial)
+    await page.click('#resetView')
+    assert.deepEqual(await labels(),initial)
+    console.log('PASS',viewport.width,'px: cruiser markers, rotation and reset')
     await page.click('#stop')
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Horizontal overflow at '+viewport.width)
     assert.deepEqual(errors,[])
