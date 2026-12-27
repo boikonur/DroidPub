@@ -10,3 +10,4 @@ These tags are public reconstructions of the saved Windows releases. The origina
 - **v1.5** Expand firmware, movie and sound controls
 - **v1.5.1** Offer synthesized PC audio for Q5
 - **v1.5.2** Refine Q5 playback feedback and volume handling
+- **v1.6** Show original model-specific reaction icons
