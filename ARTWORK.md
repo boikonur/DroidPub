@@ -4,7 +4,7 @@ The MIT license covers the original Droid Pub code. It does not grant rights to 
 
 | Asset | Source |
 |---|---|
-| [Droid photographs](app/photos) | Five user-supplied product photographs of R2-D2 (full and close-up), R2-Q5, BB-8 and BB-9E. The Depot selectors use the R2 close-up and BB-8 as chassis illustrations. |
+| [Droid photographs](app/photos) | Five user-supplied product photographs of R2-D2 (full and close-up), R2-Q5, BB-8 and BB-9E. The Droid Depot photos were supplied separately. The R/C photo uses its original white background. The BB photo was edited to replace its background and remove the display stand. |
 | 72 reaction icons in [app/emotes](app/emotes) | Star Wars Droids by Sphero for Android 1.7.2, CMS drive/emotes atlas, exported as PNG. [Archived app collection](https://archive.org/download/sphero-android-apks/Sphero%20Android%20Apks.zip/) |
 | [Windows and header icon](app/droiddeck.ico) and [1024 px icon](windows/DroidDeck-1024.png) | Dome detail from a user-supplied R2-D2 product photograph. The photograph credits Lucasfilm Ltd. |
 

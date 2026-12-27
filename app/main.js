@@ -95,10 +95,10 @@ function activate(id,value,attr) {
 function renderFleet(){
   const units=depotUnits()
   const tiles=Object.entries(models).map(([key,title])=>[key,title,'Sphero',key,live().some(r=>r.model===key)])
-  for(const [type,label,image] of [['wheels','R / C','D2'],['ball','BB','BB']]){
+  for(const [type,label,image] of [['wheels','R / C','Depot-RC'],['ball','BB','Depot-BB']]){
     const matches=units.filter(r=>r.profile===type)
-    if(!matches.length)tiles.push(['DD:'+type,label,'Depot',image,false])
-    for(const unit of matches)tiles.push([depotKey(unit),label,'Depot · '+unit.name.slice(3),image,true])
+    if(!matches.length)tiles.push(['DD:'+type,label,'Droid Depot',image,false])
+    for(const unit of matches)tiles.push([depotKey(unit),label+' · '+unit.name.slice(-4),'Droid Depot',image,true])
   }
   tiles.push(['both','All','Sphero',null,false])
   const signature=JSON.stringify(tiles)
@@ -108,7 +108,7 @@ function renderFleet(){
       const el=document.createElement('button')
       el.dataset.target=key
       el.classList.toggle('linked',online)
-      el.innerHTML=(image?photo(image,{depot:key.startsWith('DD:')}):icon(key==='both'?'both':'depot'))+'<span><small>'+family+'</small>'+title+'</span>'
+      el.innerHTML=(image?photo(image):icon(key==='both'?'both':'depot'))+'<span><small>'+family+'</small>'+title+'</span>'
       el.onclick=()=>choose(key)
       return el
     }))

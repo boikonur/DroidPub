@@ -1,4 +1,4 @@
-/* Droid Pub console Â· dark glass, orbital markings and illuminated controls */
+/* Droid Pub console · dark glass, orbital markings and illuminated controls */
 :root{
   color-scheme:dark;
   --bg:#0b1523;--ink:#f2f8ff;--muted:#b7c9df;--line:#aecff13d;
@@ -143,3 +143,19 @@ footer,.foot{color:#b6cadd}
   .card{border-radius:9px}
 }
 @media(max-width:450px){nav button svg{display:none}#targets button{font-size:11px}.tabs{gap:8px}.tabs button{font-size:11px}}
+
+/* Custom Droid Depot builds */
+#targets [data-target^="DD:"] .photo,.typeBody [data-profile] img{
+  object-fit:contain;background:white;border-radius:50%
+}
+#targets .picDepot-BB{padding:1px}
+#targets .picDepot-RC{padding:3px}
+#targets [data-target^="DD:"] small{letter-spacing:.025em}
+.typeBody [data-profile] img{width:88px;height:88px;box-shadow:0 0 0 3px #16283d,0 0 0 4px #94daff80;margin:2px 0 9px}
+.typeBody [data-profile] .picDepot-RC{padding:9px}
+.typeBody [data-profile] .picDepot-BB{padding:4px}
+@media(max-width:625px){
+  #targets button[data-target^="DD:"] small{font-size:9px;white-space:normal;line-height:1.08}
+  #targets .picDepot-RC{padding:2px}
+  #targets .linked[data-target^="DD:"] span{white-space:normal}
+}

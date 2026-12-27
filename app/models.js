@@ -1,8 +1,9 @@
 export const models={D2:'R2-D2',Q5:'R2-Q5',BB:'BB-8',GB:'BB-9E'}
 export const isR2=model=>model==='D2'||model==='Q5'
-export function photo(model,{depot=false}={}) {
-  const file=model==='D2'&&!depot?'D2-full':model
-  return '<img class="photo pic'+model+'" src="photos/'+file+'.png" alt="'+models[model]+'" draggable="false">'
+const depotPhotos={'Depot-RC':'Droid Depot R / C','Depot-BB':'Droid Depot BB'}
+export function photo(model) {
+  const file=model==='D2'?'D2-full':model
+  return '<img class="photo pic'+model+'" src="photos/'+file+'.png" alt="'+(models[model]||depotPhotos[model])+'" draggable="false">'
 }
 export const bb9={
   0:'Alarm',1:'No',2:'Scan sweep',3:'Scared',4:'Yes',5:'Affirmative',6:'Agitated',7:'Angry',
