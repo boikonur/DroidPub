@@ -141,13 +141,14 @@ sealed class StartupChart : Control
             Chart(g,halo,t);
             Chart(g,glow,t);
             Chart(g,light,t);
-            g.DrawImage(logo,-25,-25,50,50);
         }
         using(var center=new StringFormat { Alignment=StringAlignment.Center })
         using(var title=new Font("Segoe UI",22,FontStyle.Bold,GraphicsUnit.Pixel))
         using(var blue=new SolidBrush(Color.FromArgb(130,204,255))){
-            g.DrawString("D R O I D   P U B",title,Brushes.White,0,233,center);
-            g.DrawString("DROID PUB",script,blue,0,272,center);
+            g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+            g.DrawImage(logo,-129,225,68,68);
+            g.DrawString("D R O I D   P U B",title,Brushes.White,30,233,center);
+            g.DrawString("DROID PUB",script,blue,30,269,center);
         }
     }
 }
