@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="916" viewBox="0 0 1120 916" role="img" aria-labelledby="title desc">
+<title>STM32F373 signal map</title>
+<desc>Controller signal groups identified in both ST firmware packages.</desc>
+<style>
+text{font-family:Segoe UI,Arial,sans-serif;fill:#162841;font-size:17px}
+.head{font-weight:700;font-size:34px}.sub{fill:#4a617c;font-size:16px}.bold{font-weight:650;font-size:21px}
+.tag{font-size:14px;letter-spacing:1.5px;font-weight:700;fill:#145ab3}
+.card{fill:white;stroke:#d4dfeb;stroke-width:1.5}
+.line{stroke:#2967c0;stroke-width:3;fill:none}.guess{stroke:#95600e;stroke-width:2.5;stroke-dasharray:6 6;fill:none}
+</style>
+<rect width="1120" height="916" fill="#f3f6fb"/>
+<text x="44" y="42" class="tag">DROIDDECK   /   HARDWARE NOTES    ·    04B</text>
+<text x="44" y="85" class="head">STM32F373   /   Signal map</text>
+<text x="44" y="118" class="sub">R2-D2 7.1.86 and R2-Q5 7.1.87   ·   Matching peripheral tables   ·   Physical pin numbers assume LQFP48</text>
+<rect x="44" y="148" width="1032" height="346" rx="12" fill="white"/>
+<text x="68" y="184" class="bold">Four candidate motor channel pairs</text>
+<text x="68" y="213" class="sub">Each timer pair can control one bidirectional driver channel. The motor attached to each pair is unknown.</text>
+<text x="68" y="257" class="tag">Timer</text>
+<text x="203" y="257" class="tag">GPIO / AF</text>
+<text x="410" y="257" class="tag">Pins</text>
+<text x="580" y="257" class="tag">Channels</text>
+<text x="772" y="257" class="tag">D2 offset</text>
+<text x="910" y="257" class="tag">Q5 offset</text>
+<rect x="58" y="272" width="1004" height="43" rx="12" fill="#edf4ff"/>
+<text x="68" y="299" class="">TIM19</text>
+<text x="203" y="299" class="">PA2 / PA3  ·  AF11</text>
+<text x="410" y="299" class="">12 / 13</text>
+<text x="580" y="299" class="">CH3 / CH4</text>
+<text x="772" y="299" class="">0x32124</text>
+<text x="910" y="299" class="">0x32128</text>
+<text x="68" y="345" class="">TIM15</text>
+<text x="203" y="345" class="">PB14 / PB15 · AF1</text>
+<text x="410" y="345" class="">26 / 27</text>
+<text x="580" y="345" class="">CH1 / CH2</text>
+<text x="772" y="345" class="">0x32164</text>
+<text x="910" y="345" class="">0x32168</text>
+<rect x="58" y="364" width="1004" height="43" rx="12" fill="#edf4ff"/>
+<text x="68" y="391" class="">TIM12</text>
+<text x="203" y="391" class="">PA5 / PA4 · AF10</text>
+<text x="410" y="391" class="">15 / 14</text>
+<text x="580" y="391" class="">CH2 / CH1</text>
+<text x="772" y="391" class="">0x321F4</text>
+<text x="910" y="391" class="">0x321F8</text>
+<text x="68" y="437" class="">TIM3</text>
+<text x="203" y="437" class="">PB4 / PB5 · AF2</text>
+<text x="410" y="437" class="">40 / 41</text>
+<text x="580" y="437" class="">CH1 / CH2</text>
+<text x="772" y="437" class="">0x32264</text>
+<text x="910" y="437" class="">0x32268</text>
+<text x="68" y="475" class="sub">AF = alternate function. Offsets refer to records in the archived ST files, not physical flash addresses.</text>
+<rect x="44" y="516" width="503" height="230" rx="12" fill="#d9f3eb"/>
+<text x="67" y="554" class="bold">Position feedback</text>
+<text x="67" y="594" class="">PB1   ·   pin 19   →   ADC input 9</text>
+<text x="67" y="626" class="">PB0   ·   pin 18   →   ADC input 8</text>
+<text x="67" y="662" class="sub">Table offsets   D2 0x320C4   /   Q5 0x320C8</text>
+<text x="67" y="696" class="sub">Likely dome and shoulder potentiometers.</text>
+<text x="67" y="719" class="sub">The axis order needs a physical trace.</text>
+<rect x="567" y="516" width="509" height="230" rx="12" fill="#fff2dc"/>
+<text x="590" y="554" class="bold">USART1   ·   115200 baud</text>
+<text x="590" y="594" class="">PA9 / PA10   ·   pins 30 / 31   ·   TX / RX</text>
+<text x="590" y="626" class="">GPIOA   ·   AF7 on both pins</text>
+<text x="590" y="662" class="sub">Setup offsets   D2 0x26332   /   Q5 0x2633E</text>
+<text x="590" y="696" class="sub">Both builds select PA9 and PA10. J2 routing</text>
+<text x="590" y="719" class="sub">and the receiving board remain unverified.</text>
+<text x="44" y="796" class="tag">HOW TO READ THE EVIDENCE</text>
+<text x="44" y="831" class="">The ST files contain matching GPIO masks, alternate functions and timer register addresses.</text>
+<text x="44" y="863" class="sub">The two analog channels also match. These mappings identify MCU resources, not the cable pinout.</text>
+<text x="44" y="890" class="sub">Reference: STMicroelectronics STM32F373xx datasheet, pin definitions, alternate functions and memory map.</text>
+</svg>

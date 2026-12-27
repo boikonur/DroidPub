@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="916" viewBox="0 0 1120 916" role="img" aria-labelledby="title desc">
+<title id="title">Battery status and motor control</title>
+<desc id="desc">R2-Q5 7.1.87  /  R2-D2 7.1.86     ·     Command numbers are decimal. Offsets refer to the Q5 ST file.</desc>
+<style>
+text{font-family:Segoe UI,Arial,sans-serif;fill:#162841;font-size:17px}
+.head{font-weight:700;font-size:34px}.sub{fill:#4a617c;font-size:16px}.bold{font-weight:650;font-size:21px}
+.tag{font-size:14px;letter-spacing:1.5px;font-weight:700;fill:#145ab3}
+.card{fill:white;stroke:#d4dfeb;stroke-width:1.5}
+.line{stroke:#2967c0;stroke-width:3;fill:none}.guess{stroke:#95600e;stroke-width:2.5;stroke-dasharray:6 6;fill:none}
+</style>
+<rect width="1120" height="916" fill="#f3f6fb"/>
+<text x="44" y="42" class="tag">DROIDDECK   /   FIRMWARE NOTES    ·    04C</text>
+<text x="44" y="85" class="head">Battery status and motor control</text>
+<text x="44" y="118" class="sub">R2-Q5 7.1.87  /  R2-D2 7.1.86     ·     Command numbers are decimal. Offsets refer to the Q5 ST file.</text>
+<rect x="44" y="149" width="1032" height="114" rx="14" fill="#dfeaff"/>
+<text x="66" y="184" class="bold">Power service    /    device 19</text>
+<text x="66" y="221" class="">DroidDeck and the ST application request power information. The processor that samples the cell is unverified.</text>
+<text x="66" y="250" class="">The three replies carry different information. The displayed sample cannot establish the motor flag.</text>
+<path d="M207 263v32m-7 -8l7 8 7 -8" class="line"/><path d="M553 263v32m-7 -8l7 8 7 -8" class="line"/><path d="M900 263v32m-7 -8l7 8 7 -8" class="line"/><rect x="44" y="304" width="323" height="154" rx="14" fill="#fff"/>
+<text x="66" y="339" class="bold">03   /   Voltage</text>
+<text x="66" y="376" class="">Two bytes, high byte first</text>
+<text x="66" y="405" class="">366 counts  →  3.66 V</text>
+<text x="66" y="434" class="">Last sample, not a minimum</text>
+<rect x="384" y="304" width="323" height="154" rx="14" fill="#fff"/>
+<text x="406" y="339" class="bold">04   /   Power state</text>
+<text x="406" y="376" class="">Charging or battery status</text>
+<text x="406" y="405" class="">ST request at 0x14CD2</text>
+<text x="406" y="434" class="">Separate from command 23</text>
+<rect x="724" y="304" width="352" height="154" rx="14" fill="#fff"/>
+<text x="746" y="339" class="bold">23   /   Voltage warning</text>
+<text x="746" y="376" class="">1 OK    ·    2 Low    ·    3 Critical</text>
+<text x="746" y="405" class="">ST request at 0x14C7A</text>
+<text x="746" y="434" class="">Reply handler at 0x14C44</text>
+<path d="M900 458v32m-7 -8l7 8 7 -8" class="line"/><rect x="44" y="500" width="1032" height="118" rx="14" fill="#fff"/>
+<text x="66" y="535" class="bold">ST response flag    /    RAM 0x20000610</text>
+<text x="66" y="572" class="">Critical sets the flag. Low preserves the previous value. Other values clear it.</text>
+<text x="66" y="601" class="">This handler contains no numerical voltage threshold. A direct link to the white LED has not been traced.</text>
+<path d="M203 618v32m-7 -8l7 8 7 -8" class="line"/><path d="M900 618v32m-7 -8l7 8 7 -8" class="line"/><rect x="44" y="660" width="505" height="142" rx="14" fill="#daf3eb"/>
+<text x="66" y="695" class="bold">OK → Low</text>
+<text x="66" y="732" class="">Flag stays clear if previously clear.</text>
+<text x="66" y="761" class="">A Low report alone cannot establish that</text>
+<text x="66" y="790" class="">the controller has reached Critical.</text>
+<rect x="567" y="660" width="509" height="142" rx="14" fill="#fff0d9"/>
+<text x="589" y="695" class="bold">Critical → Low</text>
+<text x="589" y="732" class="">Flag stays set after a Critical report.</text>
+<text x="589" y="761" class="">ST motor gate at Q5 offset 0x24CDC.</text>
+<text x="589" y="790" class="">Channels 0, 1 and 2 receive zero output.</text>
+<text x="44" y="848" class="tag">DROIDDECK 1.6.3</text>
+<text x="44" y="878" class="sub">While driving, the app requests warning state when the queue is free. It refreshes voltage after stopping.</text>
+</svg>

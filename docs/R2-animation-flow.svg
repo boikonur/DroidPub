@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="916" viewBox="0 0 1120 916" role="img" aria-labelledby="title desc">
+<title id="title">Onboard animations and audio cues</title>
+<desc id="desc">Both ST files register 56 slots. The animation commands and the actual audio samples are different kinds of data.</desc>
+<style>
+text{font-family:Segoe UI,Arial,sans-serif;fill:#162841;font-size:17px}
+.head{font-weight:700;font-size:34px}.sub{fill:#4a617c;font-size:16px}.bold{font-weight:650;font-size:21px}
+.tag{font-size:14px;letter-spacing:1.5px;font-weight:700;fill:#145ab3}
+.card{fill:white;stroke:#d4dfeb;stroke-width:1.5}
+.line{stroke:#2967c0;stroke-width:3;fill:none}.guess{stroke:#95600e;stroke-width:2.5;stroke-dasharray:6 6;fill:none}
+</style>
+<rect width="1120" height="916" fill="#f3f6fb"/>
+<text x="44" y="42" class="tag">DROIDDECK   /   FIRMWARE NOTES    ·    04D</text>
+<text x="44" y="85" class="head">Onboard animations and audio cues</text>
+<text x="44" y="118" class="sub">Both ST files register 56 slots. The animation commands and the actual audio samples are different kinds of data.</text>
+<rect x="44" y="146" width="1032" height="118" rx="14" fill="#dfeaff"/>
+<text x="66" y="181" class="bold">DroidDeck  →  Bluetooth  →  droid</text>
+<text x="66" y="218" class="">Animation request    17 / 05 hex    ·    Selects an animation ID. The ST image contains the slot directory.</text>
+<text x="66" y="247" class="">Sound request          1A / 07 hex    ·    Selects a clip directly. Its internal playback route is unconfirmed.</text>
+<path d="M290 264v32m-7 -8l7 8 7 -8" class="line"/><path d="M820 264v32m-7 -8l7 8 7 -8" class="line"/><rect x="44" y="305" width="505" height="194" rx="14" fill="#fff"/>
+<text x="66" y="340" class="bold">R2-D2   /   ST 7.1.86</text>
+<text x="66" y="377" class="">23,811 bytes across 56 records</text>
+<text x="66" y="406" class="">Slot 14    Ion Blast    ·    915 bytes</text>
+<text x="66" y="435" class="">Slot 17    Sad    ·    402 bytes</text>
+<text x="66" y="464" class="">Slot 20    Spin    ·    746 bytes</text>
+<rect x="567" y="305" width="509" height="194" rx="14" fill="#fff"/>
+<text x="589" y="340" class="bold">R2-Q5   /   ST 7.1.87</text>
+<text x="589" y="377" class="">21,381 bytes across 56 records</text>
+<text x="589" y="406" class="">Slot 14    Short circuit    ·    995 bytes</text>
+<text x="589" y="435" class="">Slot 17    Retreat    ·    860 bytes</text>
+<text x="589" y="464" class="">Slot 20    Same body as Laugh    ·    324 bytes</text>
+<path d="M290 499v32m-7 -8l7 8 7 -8" class="line"/><path d="M820 499v32m-7 -8l7 8 7 -8" class="line"/><rect x="44" y="540" width="505" height="155" rx="14" fill="#daf3eb"/>
+<text x="66" y="575" class="bold">52 of 52 early cues match</text>
+<text x="66" y="612" class="">All 52 candidate parameters occur in the</text>
+<text x="66" y="641" class="">D2 sound list. Slot 14 starts with 07 0E D5 00.</text>
+<text x="66" y="670" class="">0x0ED5 = 3797, listed as Scream.</text>
+<rect x="567" y="540" width="509" height="155" rx="14" fill="#fff0d9"/>
+<text x="589" y="575" class="bold">0 of 53 match the short Q5 list</text>
+<text x="589" y="612" class="">The app lists only 11 Q5 sounds. Slot 14</text>
+<text x="589" y="641" class="">has 07 0E 87 00 after the 0D 02 prefix.</text>
+<text x="589" y="670" class="">0x0E87 = 3719. Direct playback is untested.</text>
+<rect x="44" y="721" width="1032" height="149" rx="14" fill="#fff"/>
+<text x="66" y="756" class="bold">What the comparison establishes</text>
+<text x="66" y="793" class="">Model-specific cue values are a lead for investigating truncated sound. They do not prove corrupt audio.</text>
+<text x="66" y="822" class="">The Q5 records for slots 20, 23, 28, 29, 30 and 55 duplicate slot 15 after the ID field.</text>
+<text x="66" y="851" class="">No sample storage address, playback duration or LED fault code has been confirmed.</text>
+</svg>

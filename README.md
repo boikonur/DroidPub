@@ -6,7 +6,7 @@ This independent project uses model badges and built-in controls. No official pr
 
 A Windows Bluetooth LE remote for Sphero R2-D2, R2-Q5, BB-8 and BB-9E and Galaxy’s Edge Droid Depot, with a single selector and model-specific controls. The shared UI, motion planning and protocol code run locally. The small desktop host provides native Windows GATT and a WebView2 window. There is no network server.
 
-[Quick start](docs/Quick-start.txt) · [Mobile port](docs/PORTING.md)
+[Quick start](docs/Quick-start.txt) · [Mobile port](docs/PORTING.md) | [Hardware](docs/R2-D2-architecture.md) | [Firmware research](docs/R2-firmware-report.md)
 
 ## Run and build
 
