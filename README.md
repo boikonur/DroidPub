@@ -2,13 +2,18 @@
 
 **[Launch Droid Pub](https://boikonur.github.io/DroidPub/)** · [Bluetooth setup](docs/WEB-BLUETOOTH.md)
 
+Built a droid at Galaxy’s Edge? Still have a Sphero favorite on the shelf? **Droid Pub** lets you drive both from the same screen over Bluetooth.
+
+- **🍺 Custom droids from Droid Depot** — Connect your droid, then choose **R/C** for wheels or **BB** for a rolling body. Try a sound from its personality chip or turn the dome on a wheeled build. C-series support is still experimental.
+- **Legacy Sphero droids** — Take **R2-D2**, **R2-Q5**, **BB-8** or **BB-9E** for a spin without the original app. Try Dance or Panic, change the lights, or send your droid on patrol. BB-8 uses turns and lights for its reactions.
+
+Use the Windows app or open Droid Pub in Chrome or Edge on Windows, or Chrome on Android. The native iPhone adapter is still a prototype.
+
 [![Validate and deploy](https://github.com/boikonur/DroidPub/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/boikonur/DroidPub/actions/workflows/pages.yml)
 
 [MIT code license](LICENSE) · [Release history](HISTORY.md)
 
-This independent project uses droid photographs, the original reaction icons and a photo-based app icon. See [artwork credits](ARTWORK.md) for assets excluded from the MIT license. No firmware packages, prerecorded sounds or archived movie timelines are included. The iPhone adapter is a prototype. Use Web Bluetooth in Chrome or Edge on Windows, or Chrome on Android. A native Windows app is also available.
-
-A Windows Bluetooth LE remote for Sphero R2-D2, R2-Q5, BB-8 and BB-9E and Galaxy’s Edge Droid Depot, with a single selector and model-specific controls. The shared UI, motion planning and protocol code run locally. The small desktop host provides native Windows GATT and a WebView2 window. There is no network server.
+Droid Pub is an independent fan project. The MIT license covers the code. See [artwork credits](ARTWORK.md) for the photos and icons. Firmware packages, prerecorded sounds and archived movie timelines are excluded.
 
 [Quick start](docs/Quick-start.txt) · [Mobile port](docs/PORTING.md) | [Hardware](docs/R2-D2-architecture.md) | [Firmware research](docs/R2-firmware-report.md)
 
