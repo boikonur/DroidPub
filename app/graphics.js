@@ -20,7 +20,10 @@ const icons={
   fall:'M4 20h16M6 4l12 12M6 16h12V4',
   scan:'M3 9V5q0-2 2-2h4m6 0h4q2 0 2 2v4m0 6v4q0 2-2 2h-4m-6 0H5q-2 0-2-2v-4M2 12h20M8 9l1-1m6 8 1-1',
   laugh:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M6 10l2-2 2 2m4 0 2-2 2 2M7 13h10a5 5 0 0 1-10 0z',
-  excited:'M9 2q1 8 7 8-7 1-7 9-1-8-7-9 7-1 7-8ZM19 3v5m-2.5-2.5h5M17 15v7m-3.5-3.5h7',
+  droid:'M3 12V10a9 9 0 0 1 18 0v2H3Zm0 3h18v6H3zM10 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M6 18h5m5 0h1',
+  location:'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0ZM9 10a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
+  tour:'M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4',
+  visitor:'M10 9a2 2 0 1 0 4 0 2 2 0 1 0-4 0M12 11v10M7 5a6 6 0 0 0 0 8m10-8a6 6 0 0 1 0 8M4 2a10 10 0 0 0 0 14M20 2a10 10 0 0 1 0 14M9 21h6',
   yes:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6',
   no:'M4 8h4l3-6q3 0 3 3l-1 3h6q3 0 2 3l-2 8q0 2-3 2l-8-1H4zM8 8v12',
   alarm:'M5 17v-6a7 7 0 0 1 14 0v6m-15 0h16v4H4zM2 4l2 2M22 4l-2 2M12 1v1M9 12v-1q0-2 2-3',
@@ -42,7 +45,7 @@ export function icon(name,size=20) {
     <path d="M118 231H333A13.5 13.5 0 0 1 344 252L273 355A13.5 13.5 0 0 1 251 340L289 285Q300 259 274 258H235Q224 258 216 268L155 355A13.5 13.5 0 0 1 133 340L172 284Q182 259 156 258H118A13.5 13.5 0 0 1 118 231Z"/>
     <path stroke="#fff" stroke-width="27" stroke-linecap="round" d="M118 287h21M236 287h21"/>
   </svg>`
-  return '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="'+(['stop','play'].includes(name)?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="'+(icons[name]||icons.excited)+'"/></svg>'
+  return '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="'+(['stop','play'].includes(name)?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="'+(icons[name==='duet'?'interact':name]||icons.droid)+'"/></svg>'
 }
 
 export function padFace() {

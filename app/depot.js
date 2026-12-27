@@ -129,7 +129,7 @@ export class DepotUnit {
 export function depotPanel({$,icon,choice,need,toast,release,current,profile:readProfile}) {
   const d=depotPacket
   $('depotControls').innerHTML=`<article class="card controls">
-    <div class="row"><h2 id="depotHeading">Droid controls</h2><button id="parkOpen" class="link">Galaxy’s Edge ${icon('arrow',16)}</button></div>
+    <div class="row"><h2 id="depotHeading">Droid controls</h2><span class="tag">Droid Depot</span></div>
     <p id="depotGuide"></p>
     <div class="stances" id="depotDome">
       <button id="depotLeft">${icon('left')}Dome</button><button id="depotZero">Center</button><button id="depotRight">Dome${icon('right')}</button>

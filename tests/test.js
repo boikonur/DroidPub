@@ -314,9 +314,9 @@ const controls={},get=id=>controls[id]??={},requests=[],cues=[]
 const actors=[{name:'First',active:true,profile:'wheels'},{name:'Second',active:true,profile:'ball'}]
 const park=galaxyPanel({$:get,native:{bridge:{},async call(op,args){requests.push({op,args})}},
   current:()=>actors[0],units:()=>actors,choice:()=>'',modal:()=>{},sound:(...args)=>cues.push(args)})
-get('parkOpen').onclick()
+assert.deepEqual(Object.keys(park.menu),['drive','location','tour','duet','visitor'])
 get('parkPlace').value='2'
-get('parkMode').value='visitor'
+park.open('visitor')
 get('parkChip').value='5'
 get('parkStart').onclick()
 assert.deepEqual(requests[0].args.packet,beacon('visitor',5))
@@ -324,7 +324,7 @@ park.status({id:requests[0].args.id,status:'Started'})
 assert.match(get('parkStatus').textContent,/Broadcasting/)
 park.stop()
 assert.equal(requests[1].op,'endBeacon')
-get('parkMode').value='duet'
+park.open('duet')
 get('parkOther').value='0'
 get('parkStart').onclick()
 assert.deepEqual(cues[0],[actors[0],1,0])

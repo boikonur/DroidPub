@@ -2,7 +2,7 @@ Droid Pub 1.8.1   /   Windows x64
 Independent Bluetooth remote for Sphero and Galaxy's Edge Droid Depot
 
 GALAXY'S EDGE EXPERIENCES
-Select a Depot tile and open Galaxy's Edge. For sound cues, connect the
+Select a Depot tile for Locations, Sound tour, Conversation and Droid beacon. For sound cues, connect the
 droid first. With two connected droids, use Droid conversation for a
 call and reply. Sound groups and tracks start at 1 on screen. Most chips
 have only a few tracks in each group. Some sounds include movement.

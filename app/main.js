@@ -60,7 +60,7 @@ function modal(title,html,wide=false) {
   dialog.scrollTop=0
 }
 $('close').onclick=()=>dialog.close()
-dialog.onclose=()=>{park.stop();endScan();$('content').replaceChildren()}
+dialog.onclose=()=>{activate('modes',page,'page');park.stop();endScan();$('content').replaceChildren()}
 dialog.onclick=e=>{
   const box=dialog.getBoundingClientRect()
   if(e.target===dialog && (e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)) dialog.close()
@@ -114,10 +114,8 @@ function renderFleet(){
     }))
   }
   activate('targets',target,'target')
-  for(const el of all('[data-page]')){
-    el.disabled=depot()&&el.dataset.page!=='drive'
-    el.title=el.disabled?'Select a Sphero droid to use this mode':''
-  }
+  renderModes()
+  $('fwOpen').hidden=depot()
 }
 const typeDialog=$('depotType')
 let pendingDepot=null
@@ -341,18 +339,43 @@ setInterval(()=>{for(const r of live()) if(!r.moving&&!r.performing) {
 }},30000)
 
 function help() {
+  if(depot())return modal('Droid Depot controls',`
+    <h3>Drive</h3><p>Choose R / C for wheels or BB for a rolling body. Drive with the pad, WASD or arrow keys. Down reverses. Release to brake. Space stops all droids.</p>
+    ${profile()==='wheels'?'<p>Q and E turn the dome. C requests center. C-series support varies.</p>':''}
+    <h3>Galaxy’s Edge</h3><p>Locations plays a single reaction. Sound tour cycles through six locations. Conversation plays a call and reply between two connected Depot droids. Clips can move your droid, so keep the area clear.</p>
+    ${native.bridge?'<p>Droid beacon broadcasts a visiting personality to nearby droids. Leave them awake and disconnected.</p>':''}
+    <p>Routes, Patrol, Interact, Cinema, Explore and firmware checks are available when you select a Sphero droid.</p>`)
   modal('Using Droid Pub',`<h3>Connect and aim</h3>
     <p>Enable Bluetooth. ${native.browser?'Use Choose droid to grant access, then press Connect. Keep this tab visible.':''} Place each unplugged droid on clear, level flooring away from stairs. Choose Connect, then select the advertised name. All controls the connected Sphero models together. Aim each separately and leave space between them.</p>
     <p>Face the droid away from you and press Set forward. Drag the pad or hold a direction. The third leg deploys before driving. Release to brake. Point down to turn around, or hold Shift while driving to back up.</p>
     <h3>Keyboard controls</h3><div class="stack small">${[['W A S D / arrows','Drive'],['Q / E','Turn the dome'],['C','Center dome'],['1 – 6','Quick reactions'],['Space / Esc','Stop all']].map(([a,b])=>'<div class="row"><b>'+a+'</b>'+b+'</div>').join('')}</div>
     <p>Some reactions travel. Supervise automatic modes. Bluetooth stops are best effort and cannot reach a disconnected robot. Routes are timed and may drift.</p>
     <p>R2 units play onboard audio. BB-8 uses custom light and turn reactions. BB-9E uses its own animation bank. Dance and Panic are custom routines. Cinema uses your local movie and cues. Explore uses an original virtual ship.</p>
-    <h3>Galaxy’s Edge</h3><p>Connect a DD device, then choose R / C for wheels or BB for a rolling body. To change it, disconnect and reconnect. Down backs up. The Sphero group and automatic modes use only Sphero droids.</p>
+    <p>Select a Droid Depot tile for Galaxy’s Edge locations, sound tours and conversations.</p>
     <small>Independent remote for Sphero and Droid Depot · v1.8.1 · Galaxy’s Edge features inspired by Ruthsarian’s Droid Toolbox</small>`)
 }
 $('help').onclick=$('shortcuts').onclick=help
-$('modes').innerHTML=['Drive','Routes','Patrol','Interact','Cinema','Explore'].map(s=>`<button data-page="${s.toLowerCase()}">${icon(s.toLowerCase())}${s}</button>`).join('')
-for(const el of all('[data-page]')) el.onclick=()=>switchPage(el.dataset.page)
+function renderModes(){
+  const nav=$('modes'),family=depot()?'Droid Depot':'Sphero'
+  if(nav.dataset.family===family)return
+  nav.dataset.family=family
+  nav.setAttribute('aria-label',family+' modes')
+  const entries=depot()?park.menu:{drive:'Drive',routes:'Routes',patrol:'Patrol',interact:'Interact',cinema:'Cinema',explore:'Explore'}
+  nav.innerHTML=Object.entries(entries).map(([id,label])=>
+    `<button data-page="${id}" ${depot()&&id!=='drive'?'aria-haspopup="dialog"':''}>${icon(id)}${label}</button>`).join('')
+  for(const el of all('[data-page]',nav))el.onclick=()=>{
+    const id=el.dataset.page
+    if(depot()&&id!=='drive'){
+      park.open(id)
+      $('parkConnect').onclick=()=>{
+        dialog.addEventListener('close',connections,{once:true})
+        dialog.close()
+      }
+      activate('modes',id,'page')
+    }else switchPage(id)
+  }
+  activate('modes',page,'page')
+}
 function switchPage(next) {
   if(page===next) return
   pauseMotion()
@@ -488,7 +511,7 @@ $('beacon').onclick=()=>{
 }
 $('bbScan').onclick=()=>fire(22)
 const labels={...emotes,14:'Fall',dance:'Dance',panic:'Panic',20:'Spin',23:'Sleep pose',28:'Patrol alarm',29:'Patrol hit',30:'Patrolling'}
-const badges={14:['fall','#de3945'],22:['scan','#2263e9'],12:['excited','#9653e3'],15:['laugh','#df8b08'],21:['yes','#049c77'],16:['no','#51688b'],7:['alarm','#e34951']}
+const badges={14:['fall','#de3945'],22:['scan','#2263e9'],12:['droid','#9653e3'],15:['laugh','#df8b08'],21:['yes','#049c77'],16:['no','#51688b'],7:['alarm','#e34951']}
 const soundList=['Hey','Chatty','Positive','Negative','Sad','Alarm']
 function reactionGrid(){
   const ids=target==='both'?groupGrid:grids[target]
@@ -503,7 +526,7 @@ function effectButton(id,name,kind='reaction') {
   const routine=kind==='reaction' && (id==='dance'||id==='panic')
   const src=routine ? 'routines/'+(round()?'bb':'r2')+'-'+id+'.svg' : sprite && 'emotes/'+sprite+'.png'
   if(src)return '<button class="emote" data-'+kind+'="'+id+'"><img alt="" src="'+src+'"><span>'+name+'</span></button>'
-  const [symbol,color]=kind==='sound'?['wave','#2263e9']:badges[id]||['excited','#3563cc']
+  const [symbol,color]=(kind==='sound'||kind==='file')?['wave','#2263e9']:badges[id]||['droid','#3563cc']
   return `<button data-${kind}="${id}" style="--color:${color}">${icon(symbol,22)}${name}</button>`
 }
 function fire(id,raw=false) {

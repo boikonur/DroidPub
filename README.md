@@ -19,7 +19,7 @@ Droid Pub is an independent fan project. The MIT license covers the code. See [a
 
 ## Galaxy’s Edge
 
-Choose a Depot tile and open **Galaxy’s Edge**. With a connected droid you can play a location sound or start a six-stop tour. Connect two custom droids to hear them answer each other. These are timed sound cues. Some clips can also move the droid.
+Choose a Depot tile for **Locations**, **Sound tour**, **Conversation** and, in the Windows app, **Droid beacon**. Routes and Patrol are Sphero-only. With a connected droid you can play a location sound or start a six-stop tour. Connect two custom droids to hear them answer each other. These are timed sound cues. Some clips can also move the droid.
 
 The Windows app can also broadcast location and nearby-droid beacons on adapters that support Bluetooth LE advertising. For this mode leave your droids awake and disconnected. Use a clear private area where nearby droids can react safely. This feature is experimental. Physical beacon reception has not been verified.
 

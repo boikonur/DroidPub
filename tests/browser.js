@@ -90,12 +90,15 @@ try {
     assert.equal(await page.locator('#targets .linked img').getAttribute('src'),'photos/Depot-BB.png')
     assert.deepEqual(await filters(),[...Array(5).fill('grayscale(1)'),'none'])
     await page.click('#close')
-    await page.click('#parkOpen')
+    const modeIds=()=>page.locator('#modes button').evaluateAll(buttons=>buttons.map(b=>b.dataset.page))
+    assert.deepEqual(await modeIds(),['drive','location','tour','duet'])
+    assert.ok(await page.locator('#fwOpen').isHidden())
+    await page.click('[data-page="tour"]')
     assert.match(await page.locator('.parkIntro').innerText(),/Blue · Resistance/)
     assert.equal(await page.locator('#bankDD option').count(),12)
     assert.equal(await page.locator('#clipDD option').count(),99)
     assert.ok(await page.locator('#parkOutput option[value=radio]').evaluate(el=>el.disabled))
-    await page.selectOption('#parkMode','tour')
+    assert.ok(await page.locator('#parkWhen').isVisible())
     await page.click('#parkStart')
     assert.match(await page.locator('#parkStatus').innerText(),/Marketplace · 1 of 6/)
     await page.click('#parkStop')
@@ -120,11 +123,18 @@ try {
     }
     for(const [id,rolling] of [['wheels',false],['ball',true]]){
       await page.click('[data-target="DD:'+id+'"]')
+      assert.deepEqual(await modeIds(),['drive','location','tour','duet'])
       assert.equal(await page.locator('#chassis').count(),0)
       for(const selector of ['#depotDome','#lightsDD'])
         assert.equal(await page.locator(selector).isVisible(),!rolling)
     }
+    await page.click('[data-page="duet"]')
+    await page.click('#parkConnect')
+    await page.locator('#devices').waitFor({state:'attached'})
+    await page.click('#close')
     await page.click('[data-target="D2"]')
+    assert.deepEqual(await modeIds(),['drive','routes','patrol','interact','cinema','explore'])
+    assert.ok(await page.locator('#fwOpen').isVisible())
     for(const mode of await page.locator('#modes button').all()){
       await mode.click()
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),await mode.innerText())
@@ -134,6 +144,19 @@ try {
     assert.deepEqual(errors,[])
     console.log('PASS',viewport.width,'px: app, chooser cancellation, Depot type selection, droid photos, reaction icons and stop')
     await page.close()
+
+    // Exercise Windows-only navigation with an inert bridge, without a radio.
+    const desktop=await browser.newPage({viewport})
+    await desktop.addInitScript(()=>window.droidTransport={bridge:{},async call(){}})
+    await desktop.goto('http://127.0.0.1:'+server.address().port+'/DroidPub/')
+    await desktop.click('[data-page="patrol"]')
+    await desktop.click('[data-target="DD:wheels"]')
+    assert.ok(await desktop.locator('#drive').isVisible())
+    assert.equal(await desktop.locator('[data-page="patrol"]').count(),0)
+    await desktop.click('[data-page="visitor"]')
+    assert.ok(await desktop.locator('#parkChip').isVisible())
+    assert.ok(await desktop.locator('#parkPlace').isHidden())
+    await desktop.close()
   }
 } finally {
   await browser?.close()

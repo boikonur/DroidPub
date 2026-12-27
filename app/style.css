@@ -314,5 +314,5 @@ nav{gap:clamp(10px,1.4vw,25px)}
 #parkHint{line-height:1.55}
 #parkStop{color:#b52237}
 #depotControls #bankDD{min-width:0}
-#parkOpen{white-space:nowrap}
-@media(max-width:480px){#parkOptions .split{grid-template-columns:1fr}#parkOpen{font-size:13px}}
+
+@media(max-width:480px){#parkOptions .split{grid-template-columns:1fr}}
