@@ -35,7 +35,10 @@ export class DepotUnit {
     this.transport=transport
     this.report=report
   }
-  write(packet,opts={}) {return this.transport.call('write',{id:this.id,packet,...opts})}
+  write(packet,opts={}) {
+    if(this.closed || (this.closing&&!this.active))throw Error('Connection closed')
+    return this.transport.call('write',{id:this.id,packet,...opts})
+  }
   async open(){
     await this.transport.call('connect',{id:this.id,model:'DD'})
     for(let i=0;i<2;i++){await this.write(depotPacket.init);await wait(100)}

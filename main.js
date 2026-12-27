@@ -160,11 +160,10 @@ function report(type,r,message) {
   if(type==='collision') return modes.collision(r)
   if(type==='state') return refresh()
   if(type==='lost') {
-    stop(false)
-    robots.delete(r.id)
+    if(r.closing)return
     r.active=false
-    r.close()
-    refresh()
+    scanMessage=r.name+' · '+message
+    void detach(r)
   }
   if(type==='halt') stop()
   toast(r.name+' · '+message,4400)
@@ -180,7 +179,7 @@ function receive(event) {
   if(kind==='blur') pauseMotion()
   if(kind==='timeout') {stop(false);toast('Movement timed out. Controls stopped.')}
   const r=robots.get(id)
-  if(!r) return
+  if(!r || r.closed || r.closing) return
   if(kind==='rx') r.receive(data)
   if(kind==='lost') report('lost',r,reason)
 }
@@ -193,15 +192,16 @@ async function attach(transport,d) {
   refresh()
   try {
     await r.open()
+    if(robots.get(d.id)!==r || r.closing || r.closed)return
     if(!virtual) {
       if(r.model==='DD') {target=depotKey(r);switchPage('drive')}
       else {target=r.model;effects()}
     }
     refresh()
   } catch(e) {
-    if(robots.get(d.id)===r) {
-      robots.delete(d.id)
+    if(robots.get(d.id)===r && !r.closing) {
       await r.close()
+      if(robots.get(d.id)===r)robots.delete(d.id)
       scanMessage=d.name+' · '+e.message
       toast(scanMessage,5200)
       refresh()
@@ -209,12 +209,15 @@ async function attach(transport,d) {
   }
 }
 async function detach(r,sleep=false) {
+  if(r.closing || robots.get(r.id)!==r)return
   stop(false)
   const task=r.close(sleep)
   refresh()
-  await task
-  robots.delete(r.id)
-  refresh()
+  try { await task }
+  finally {
+    if(robots.get(r.id)===r)robots.delete(r.id)
+    refresh()
+  }
 }
 async function toggleDemo() {
   if(!virtual && robots.size) return toast('Disconnect the real droids first.')
@@ -300,7 +303,7 @@ function help() {
     <p>Some reactions travel. Supervise automatic modes. Bluetooth stops are best effort and cannot reach a disconnected robot. Routes are timed and may drift.</p>
     <p>Demo mode tests controls without connecting. R2 units play onboard audio. BB-8 uses custom light and turn reactions. BB-9E uses its own animation bank. Dance and Panic are custom routines. Cinema uses your local movie and cues. Explore uses an original virtual ship.</p>
     <h3>Galaxy’s Edge</h3><p>Connect a Depot droid, then set its chassis. Choose its tile above the drive pad. Down backs up. The Sphero group and automatic modes use only Sphero droids.</p>
-    <small>Independent remote for Sphero and Droid Depot · v1.3</small>`)
+    <small>Independent remote for Sphero and Droid Depot · v1.4</small>`)
 }
 $('help').onclick=$('shortcuts').onclick=help
 $('modes').innerHTML=['Drive','Routes','Patrol','Interact','Cinema','Explore'].map(s=>`<button data-page="${s.toLowerCase()}">${icon(s.toLowerCase())}${s}</button>`).join('')
