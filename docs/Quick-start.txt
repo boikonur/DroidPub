@@ -1,0 +1,62 @@
+DroidDeck 1.0   /   Windows x64
+Independent Bluetooth remote for Sphero Star Wars droids
+
+GET STARTED
+1. Keep this folder together and open DroidDeck.exe. The app uses Windows
+   Bluetooth LE and Microsoft Edge WebView2. It needs no server or account.
+2. Place the charged, unplugged robot on a level floor with plenty of space.
+   Close phone apps that might already be connected. Enable Windows Bluetooth.
+3. Choose Connect. Wake the droid and look for the matching advertised name.
+   R2-D2 begins with D2-, R2-Q5 with Q5-, BB-8 with BB- and BB-9E with GB-.
+   Connect from the app. A successful connection needs a reply from the droid.
+4. Choose the model at the top. Face it away from you and press Set forward.
+   On BB models, turn on Aim light, turn with the drive pad until the rear
+   light faces you, press Set forward, then switch the aim light off.
+5. Start with the speed low. Drag the pad or hold WASD or arrow keys. Wait
+   for the R2 to lower its third leg before driving. Release to brake.
+   Hold Shift to reverse. Use Q and E for the dome, C to center it, and
+   keys 1 through 6 for the six quick reactions. Press Space to stop all.
+6. To drive in a group, connect one of each model and aim each separately.
+   Select All. Keep them separated. All targets every connected droid.
+7. Devices opens the connection list. Use the moon to sleep and disconnect
+   or Disconnect to release a device. Try demo tests all models offline.
+
+SUPERVISION
+Some built-in reactions also drive the robot. Keep droids away from stairs,
+edges, pets, people and cables. A disconnected droid cannot receive a stop.
+Space and Stop all cancel app routines and request a stop. A built-in action
+may take time to finish. Focus loss ends automatic activity and driving.
+Fall requests the R2 Ion Blast / Short Circuit command after confirmation.
+It can actually knock the droid over. Use a soft, flat surface and stand the
+robot upright afterward. It is never inserted into automatic routines.
+Dance and Panic are original sequences of movement, light and audio commands.
+No music is bundled. Reaction names and behavior can vary with firmware.
+
+MODES
+Drive      Joystick, speed, aim, model controls and preset reactions. Choose
+           View all for more animations or sound files. Only R2 models have
+           onboard audio controls. BB-8 uses light and heading sequences.
+Routes     Click or draw a path. Add reactions to individual points. The
+           saved route stays on this PC. Timed movement varies by surface.
+Patrol     Watch an estimated sensor trail. Routes and patrols limit speed to
+           40 percent and driving time to one minute. Impact reports trigger
+           a stop when supported. These droids cannot detect edges.
+Interact   Prompt a droid, use a tap to get a response, or let a group take
+           turns. Tap responses depend on the robot reporting an impact.
+Cinema     Use the timer with a TV or open a local video. Add cues, enable
+           reactions and start playback. Cue lists are local to the timer
+           or video name and size. Loud-moment detection is optional.
+Explore    Rotate a virtual ship and select decks to trigger reactions.
+           The optional camera overlay is local. Stop all closes the feed.
+
+The discontinued app's film recognition, licensed timing tracks and AR scenes
+are not included. Firmware updates and Force Band pairing are not supported.
+DroidDeck uses the device's existing firmware. This unofficial project is not
+affiliated with Sphero, Disney or Lucasfilm.
+
+TROUBLESHOOTING
+If the droid sleeps or goes out of range, move closer, wake it, then scan
+again. Only one active connection per model is supported. A charging or
+critical battery state blocks driving. If you have just unplugged the cable,
+wait for the next battery reading or retry. A low battery may cut a session
+short. Close any other app controlling the droid before reconnecting.

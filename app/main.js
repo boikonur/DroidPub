@@ -1,0 +1,514 @@
+import { cmd, degrees, clamp } from './protocol.js'
+import { Robot } from './controller.js'
+import { WindowsTransport, DemoTransport } from './transport.js'
+import { models,photo,bb9,isR2 } from './models.js'
+import { icon, padFace } from './graphics.js'
+import { emotes, movie, other, sounds } from './catalog.js'
+import { installModes } from './modes.js'
+
+const $=id=>document.getElementById(id)
+const all=(selector,root=document)=>[...root.querySelectorAll(selector)]
+const devices=new Map(), robots=new Map(), keys=new Set()
+const native=globalThis.droidTransport??new WindowsTransport(), demo=new DemoTransport()
+let virtual=false, scanning=false, scanMessage='', target='D2', page='drive', tab='Reactions'
+let toastTimer, manualTimer, pointer, lastManual=0, angle=0, direction=null
+const modelName=model=>models[model]||'All'
+const round=()=>['BB','GB'].includes(target)
+const forR2=()=>selected().filter(r=>r.r2)
+const quick=()=>round()? [22,'dance','panic',21,16,12]:[22,'dance','panic',15,21,14]
+const live=()=>[...robots.values()].filter(r=>r.active&&!r.closing)
+const selected=()=>live().filter(r=>target==='both'||target===r.model)
+const primary=()=>selected()[0]
+const charged=r=>['Charged','Charging','Critical'].includes(r.battery)
+const dialog=$('modal')
+const choice=(obj,chosen)=>Object.entries(obj).map(([v,s])=>`<option value="${v}" ${String(chosen)===v?'selected':''}>${s}</option>`).join('')
+const modes=installModes({$,icon,selected,primary,need,stop,toast,choice,send,readSpeed:()=>Number($('speed').value),isDemo:()=>virtual})
+
+function toast(text,ms=2600) {
+  clearTimeout(toastTimer)
+  const el=dialog.open?$('notice'):$('toast')
+  if(!el) return
+  el.textContent=text
+  el.hidden=false
+  toastTimer=setTimeout(()=>el.hidden=true,ms)
+}
+function modal(title,html,wide=false) {
+  pauseMotion()
+  $('toast').hidden=true
+  $('modalTitle').textContent=title
+  dialog.classList.toggle('wide',wide)
+  $('content').innerHTML=html+'<p class="notice" id="notice" hidden></p>'
+  dialog.showModal()
+  dialog.scrollTop=0
+}
+$('close').onclick=()=>dialog.close()
+dialog.onclose=()=>{endScan();$('content').replaceChildren()}
+dialog.onclick=e=>{
+  const box=dialog.getBoundingClientRect()
+  if(e.target===dialog && (e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)) dialog.close()
+}
+function need(move=false) {
+  const group=selected()
+  if(group.length<(target==='both'?2:1)) {
+    if(!dialog.open) connections()
+    toast(virtual?'Choose an available demo droid.':target==='both'?'Connect at least two droids for group control.':'Connect '+modelName(target)+' or try demo mode.')
+    return false
+  }
+  if(move && group.some(charged)) {
+    toast('Unplug the charging cable and check battery status before driving.')
+    group.forEach(r=>r.send(cmd.battery))
+    return false
+  }
+  return true
+}
+function send(command,opts) { for(const r of selected()) r.send(command,opts) }
+function activate(id,value,attr) {
+  for(const el of all('button',$(id))) {
+    const active=el.dataset[attr]===value
+    el.classList.toggle('active',active)
+    el.setAttribute('aria-pressed',active)
+  }
+}
+function refresh() {
+  const group=selected(), first=group[0], count=live().length
+  activate('targets',target,'target')
+  $('status').className=virtual?'sim':first?'live':''
+  $('status').textContent=virtual?'Demo mode':target==='both'?count+' connected':first?[first.battery||'Connected',first.voltage].filter(Boolean).join(' · '):'Offline'
+  $('demo').hidden=!virtual && !!robots.size
+  $('demo').textContent=virtual?'Exit demo':'Try demo'
+  $('connect').innerHTML=icon('bluetooth')+(count&&!virtual?'Devices · '+count:'Connect')
+  $('activity').innerHTML=icon(virtual?'play':first?'bluetooth':'drive',16)+(virtual?'Demo mode · No Bluetooth commands sent':first?group.map(r=>r.name).join(' + ')+' · Connected':'Drag to drive or use WASD and arrow keys')
+  const groupArt=target==='both'?(group.length?group.map(r=>r.model):['D2','Q5']):[target]
+  if($('headArt').dataset.model!==groupArt.join()) {
+    $('headArt').innerHTML=groupArt.map(photo).join('')
+    $('headArt').dataset.model=groupArt.join()
+  }
+  $('hardware').textContent=round()?'Body & aiming':'Dome & stance'
+  for(const id of ['center','head','angle','headLeft','headRight','stances'])$(id).hidden=round()
+  $('bbControls').hidden=!round()
+  $('gauge').classList.toggle('bb',round())
+  if(document.activeElement!==$('head')) showAngle(first?.angle||0)
+  for(const el of all('[data-stance]')) {
+    const active=group.length>0&&group.every(r=>r.stance===Number(el.dataset.stance))
+    el.classList.toggle('active',active)
+    el.setAttribute('aria-pressed',active)
+  }
+  if($('volume') && document.activeElement!==$('volume')) setVolumeUI(first?.volume??128)
+  showDevices()
+}
+function choose(model) {
+  if(target!==model) stop(false)
+  target=model
+  refresh()
+  effects()
+}
+function report(type,r,message) {
+  if(robots.get(r.id)!==r) return
+  if(type==='position') return modes.position(r)
+  if(type==='collision') return modes.collision(r)
+  if(type==='state') return refresh()
+  if(type==='lost') {
+    stop(false)
+    robots.delete(r.id)
+    r.active=false
+    r.close()
+    refresh()
+  }
+  if(type==='halt') stop()
+  toast(r.name+' · '+message,4400)
+}
+function receive(event) {
+  const {kind,id,name,rssi,reason,data}=event
+  if(kind==='found' && scanning && /^(D2|Q5|GB|BB)-[a-z0-9_-]+$/i.test(name)) {
+    if(devices.has(id))return
+    devices.set(id,{id,name:name.toUpperCase(),rssi})
+    showDevices()
+  }
+  if(kind==='scanEnd') {scanning=false;scanMessage=reason||'';showDevices()}
+  if(kind==='blur') pauseMotion()
+  if(kind==='timeout') {stop(false);toast('Movement timed out. Controls stopped.')}
+  const r=robots.get(id)
+  if(!r) return
+  if(kind==='rx') r.receive(data)
+  if(kind==='lost') report('lost',r,reason)
+}
+native.event=demo.event=receive
+
+async function attach(transport,d) {
+  const r=new Robot(transport,d,report)
+  if([...robots.values()].some(other=>other.model===r.model)) return
+  robots.set(d.id,r)
+  refresh()
+  try {
+    await r.open()
+    if(!virtual) {target=r.model;effects()}
+    refresh()
+  } catch(e) {
+    if(robots.get(d.id)===r) {
+      robots.delete(d.id)
+      await r.close()
+      scanMessage=d.name+' · '+e.message
+      toast(scanMessage,5200)
+      refresh()
+    }
+  }
+}
+async function detach(r,sleep=false) {
+  stop(false)
+  const task=r.close(sleep)
+  refresh()
+  await task
+  robots.delete(r.id)
+  refresh()
+}
+async function toggleDemo() {
+  if(!virtual && robots.size) return toast('Disconnect the real droids first.')
+  stop(false)
+  endScan()
+  if(dialog.open) dialog.close()
+  $('demo').disabled=true
+  if(virtual) {
+    await Promise.all(live().map(r=>detach(r)))
+    virtual=false
+  } else {
+    virtual=true
+    await Promise.all(Object.keys(models).map(id=>attach(demo,{id,name:id+'-DEMO'})))
+  }
+  refresh()
+  $('demo').disabled=false
+}
+$('demo').onclick=toggleDemo
+function endScan() {
+  if(scanning) native.call('endScan').catch(()=>{})
+  scanning=false
+}
+async function scan() {
+  devices.clear()
+  scanning=true
+  scanMessage=''
+  showDevices()
+  try { await native.call('scan') }
+  catch(e) {scanning=false;scanMessage=e.message;showDevices()}
+}
+function showDevices() {
+  if(!$('devices')) return
+  const list=new Map([...devices,...robots])
+  $('scanStatus').textContent=scanMessage||(scanning?'Scanning nearby…':list.size?'Scan complete.':'No droids found. Wake them and scan again.')
+  $('scan').disabled=scanning
+  $('useDemo').hidden=!!robots.size
+  $('devices').innerHTML=[...list.values()].map(({id,name,rssi})=>{
+    const r=robots.get(id)
+    const info=r?(r.closing?'Disconnecting…':r.active?([r.battery,r.voltage].filter(Boolean).join(' · ')||'Connected'):'Connecting…'):rssi+' dBm'
+    const busy=[...robots.values()].some(v=>v.model===name.slice(0,2))
+    const key=encodeURIComponent(id)
+    return `<div class="device">${photo(name.slice(0,2))}<div><b>${name}</b><br><small>${info}</small></div>
+      ${r?.active?'<button title="Sleep and disconnect" aria-label="Sleep and disconnect" data-sleep="'+key+'" class="bare">'+icon('sleep')+'</button><button data-unlink="'+key+'">Disconnect</button>':'<button class="primary" data-link="'+key+'" '+(busy?'disabled':'')+'>Connect</button>'}</div>`
+  }).join('')
+}
+function connections() {
+  if(virtual) {
+    modal('Demo mode','<p>Both models are simulated. Exit demo mode to scan for real droids.</p><button id="leaveDemo" class="primary">Exit demo and scan</button>')
+    $('leaveDemo').onclick=async()=>{await toggleDemo();connections()}
+    return
+  }
+  modal('Bluetooth devices',`<p>Wake your droids and close other apps using them. Look for <b>D2-</b>, <b>Q5-</b>, <b>BB-</b> or <b>GB-</b> in the list. Connecting will wake the droid.</p>
+    <div class="row"><small id="scanStatus"></small><button id="scan" class="link">${icon('refresh')} Scan again</button></div>
+    <div id="devices" class="stack"></div><button id="useDemo">Try demo mode</button>`,true)
+  $('scan').onclick=scan
+  $('useDemo').onclick=toggleDemo
+  $('devices').onclick=e=>{
+    const data=e.target.closest('button')?.dataset
+    if(!data) return
+    const id=decodeURIComponent(data.link||data.unlink||data.sleep)
+    if(data.link) attach(native,devices.get(id))
+    else if(robots.has(id)) detach(robots.get(id),!!data.sleep)
+  }
+  scan()
+}
+$('connect').onclick=connections
+setInterval(()=>{for(const r of live()) if(!r.moving&&!r.performing) {
+  r.poll()
+}},30000)
+
+function help() {
+  modal('Using DroidDeck',`<h3>Connect and aim</h3>
+    <p>Enable Bluetooth in Windows. Place each unplugged droid on clear, level flooring away from stairs. Choose Connect, then select the advertised name. All controls every connected model. Aim each separately and leave space between them.</p>
+    <p>Face the droid away from you and press Set forward. Drag the pad or hold a direction. The third leg deploys before driving. Release to brake. Point down to turn around, or hold Shift while driving to back up.</p>
+    <h3>Keyboard controls</h3><div class="stack small">${[['W A S D / arrows','Drive'],['Q / E','Turn the dome'],['C','Center dome'],['1 – 6','Quick reactions'],['Space / Esc','Stop all']].map(([a,b])=>'<div class="row"><b>'+a+'</b>'+b+'</div>').join('')}</div>
+    <p>Some reactions travel. Supervise automatic modes. Bluetooth stops are best effort and cannot reach a disconnected robot. Routes are timed and may drift.</p>
+    <p>Demo mode tests controls without connecting. R2 units play onboard audio. BB-8 uses custom light and turn reactions. BB-9E uses its own animation bank. Dance and Panic are custom routines. Cinema uses your local movie and cues. Explore uses an original virtual ship.</p>
+    <small>Independent remote for Sphero R2-D2, R2-Q5, BB-8 and BB-9E · v1.0</small>`)
+}
+$('help').onclick=$('shortcuts').onclick=help
+$('targets').innerHTML=[...Object.keys(models),'both'].map(v=>`<button data-target="${v}">${v==='both'?icon('both'):photo(v)}${modelName(v)}</button>`).join('')
+for(const el of all('[data-target]')) el.onclick=()=>choose(el.dataset.target)
+$('modes').innerHTML=['Drive','Routes','Patrol','Interact','Cinema','Explore'].map(s=>`<button data-page="${s.toLowerCase()}">${icon(s.toLowerCase())}${s}</button>`).join('')
+for(const el of all('[data-page]')) el.onclick=()=>{
+  if(page===el.dataset.page) return
+  stop(false)
+  page=el.dataset.page
+  for(const view of all('.page')) view.hidden=view.id!==page
+  activate('modes',page,'page')
+  modes.enter(page)
+}
+for(const el of all('[data-icon]')) el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon))
+activate('modes','drive','page')
+
+function range(el) {el.style.setProperty('--pct',(100*(+el.value-el.min)/(el.max-el.min))+'%')}
+$('speed').oninput=()=>{range($('speed'));$('rate').textContent=$('speed').value+'%'}
+$('speed').oninput()
+$('pad').innerHTML=padFace()
+function updatePad(x,y) {
+  const strength=Math.min(Math.hypot(x,y),1)
+  const a=Math.atan2(x,-y)
+  const heading=strength>.08?degrees(a*180/Math.PI):0
+  $('stick').style.transform='translate('+Math.sin(a)*strength*81+'%,'+(-Math.cos(a)*strength*81)+'%)'
+  $('bearing').setAttribute('transform','rotate('+heading+' 180 180)')
+  $('heading').textContent=String(heading).padStart(3,'0')+'°'
+  if(strength<.09) {
+    clearInterval(manualTimer)
+    manualTimer=null
+    direction=null
+    selected().forEach(r=>r.brake())
+    return
+  }
+  direction={heading,strength}
+  if(!manualTimer) {
+    manualTimer=setInterval(driveTick,125)
+    lastManual=0
+  }
+  driveTick()
+}
+function driveTick() {
+  if(!direction || dialog.open || page!=='drive') return
+  const now=performance.now()
+  if(now-lastManual<110) return
+  lastManual=now
+  if(selected().some(charged)) return release()
+  const speed=Math.max(1,Math.round($('speed').value*2.55*direction.strength))
+  if(selected().map(r=>r.prepare()).some(ms=>ms>0)) {
+    $('heading').textContent='Deploying…'
+    return
+  }
+  $('heading').textContent=String(direction.heading).padStart(3,'0')+'°'
+  for(const r of selected()) r.drive(speed,direction.heading,keys.has('Shift'))
+}
+function release() {
+  pointer=null
+  keys.clear()
+  clearInterval(manualTimer)
+  manualTimer=null
+  updatePad(0,0)
+}
+function stop(full=true) {
+  release()
+  live().forEach(r=>r.stop(full))
+  modes.cancel()
+  if(full) toast('All controls stopped')
+}
+function pauseMotion() {
+  if(direction||modes.running()||live().some(r=>r.moving||r.performing||r.stance===3)) stop(false)
+  else release()
+}
+$('stop').onclick=()=>stop()
+window.addEventListener('blur',pauseMotion)
+document.addEventListener('visibilitychange',()=>{if(document.hidden) pauseMotion()})
+const pad=$('pad')
+pad.onpointerdown=e=>{
+  if(e.button!==0||pointer!=null||!need(true))return
+  pointer=e.pointerId
+  pad.setPointerCapture(pointer)
+  pad.onpointermove(e)
+}
+pad.onpointermove=e=>{
+  if(pointer!==e.pointerId) return
+  const rect=pad.getBoundingClientRect()
+  updatePad((e.clientX-rect.left-rect.width/2)/(rect.width*.31),(e.clientY-rect.top-rect.height/2)/(rect.height*.31))
+}
+pad.onpointerup=pad.onlostpointercapture=pad.onpointercancel=e=>{if(e.pointerId===pointer)release()}
+$('aim').onclick=()=>{
+  if(!need())return
+  release()
+  send(cmd.aim)
+  selected().forEach(r=>r.heading=0)
+  toast('Current direction set as forward')
+}
+function showAngle(value) {
+  angle=clamp(value,-160,180)
+  $('head').value=angle
+  $('angle').textContent=angle+'°'
+  const a=angle/2
+  $('pin').setAttribute('transform','rotate('+a+' 150 150)')
+  $('arcFill').setAttribute('d','M150 12 A138 138 0 0 '+Number(a>=0)+' '+(150+138*Math.sin(a*Math.PI/180))+' '+(150-138*Math.cos(a*Math.PI/180)))
+}
+$('ticks').innerHTML=Array.from({length:37},(_,i)=>'<path d="M150 24v'+(i%3?4:8)+'" stroke="#adbbd1" stroke-width="1.5" transform="rotate('+(i*5-90)+' 150 150)"/>').join('')
+function head(value) {
+  if(round()||!need())return showAngle(angle)
+  showAngle(value)
+  forR2().forEach(r=>{r.angle=angle;r.send(cmd.head(angle),{key:'dome'})})
+}
+$('head').oninput=e=>head(+e.target.value)
+$('headLeft').onclick=()=>head(angle-15)
+$('headRight').onclick=()=>head(angle+15)
+$('center').onclick=()=>head(0)
+for(const el of all('[data-stance]')) el.onclick=()=>{
+  if(!need(true))return
+  release()
+  for(const r of selected()) {
+    if(r.performing)r.cancelReaction()
+    if(r.stance===3&&el.dataset.stance==='3')r.endWaddle()
+    else r.setLegs(+el.dataset.stance)
+  }
+}
+
+$('bbCenter').onclick=()=>$('aim').click()
+$('beacon').onclick=()=>{
+  if(!need())return
+  const on=$('beacon').classList.toggle('active')
+  selected().forEach(r=>r.aimLight(on?255:0))
+}
+$('bbScan').onclick=()=>fire(22)
+const labels={...emotes,14:'Fall',dance:'Dance',panic:'Panic',20:'Spin',23:'Sleep pose',28:'Patrol alarm',29:'Patrol hit',30:'Patrolling'}
+const badges={dance:['dance','#8d45d5'],panic:['alarm','#e75a22'],14:['fall','#de3945'],22:['scan','#2263e9'],12:['excited','#9653e3'],15:['laugh','#df8b08'],21:['yes','#049c77'],16:['no','#51688b'],7:['alarm','#e34951']}
+const soundList=['Hey','Chatty','Positive','Negative','Sad','Alarm']
+function effectButton(id,name,kind='reaction') {
+  const [symbol,color]=kind==='sound'?['wave','#2263e9']:badges[id]||['excited','#3563cc']
+  return `<button data-${kind}="${id}" style="--color:${color}">${icon(symbol,22)}${name}</button>`
+}
+function fire(id,raw=false) {
+  const pattern=id==='dance'||id==='panic'
+  if(!need(pattern||id===14&&!raw))return
+  release()
+  if(id===14&&!raw) {
+    if(!forR2().length)return toast('Fall is for R2 models only.')
+    const confirmFall=()=>{
+      modal('Fall · Ion Blast','<p>This command can tip the R2 droid completely over. Use a soft, flat floor, disconnect the cable and leave room all around it. You may need to stand it back up by hand.</p><div class="row"><button id="cancelFall">Cancel</button><button id="fallNow" class="primary">Play Fall on R2</button></div>')
+      $('cancelFall').onclick=()=>dialog.close()
+      $('fallNow').onclick=()=>{dialog.close();forR2().forEach(r=>r.react(14))}
+    }
+    if(dialog.open){dialog.addEventListener('close',confirmFall,{once:true});dialog.close()}
+    else confirmFall()
+    return
+  }
+  selected().forEach(r=>{
+    if(pattern)r.pattern(id)
+    else if(r.r2||id>=7)r.react(id,raw)
+    else if(raw)r.react(id,true)
+  })
+  toast((virtual?'Demo · ':'')+(raw?bb9[id]:labels[id]||movie[id]||other[id]||'Motor'))
+}
+function quickSound(category) {
+  if(!need())return
+  if(!forR2().length)return toast('Sounds require an R2 model.')
+  for(const r of forR2()) {
+    const bank=sounds[r.model][category]
+    r.send(cmd.sound(bank[Math.floor(Math.random()*bank.length)]))
+  }
+  toast((virtual?'Demo · ':'')+category)
+}
+function setVolumeUI(value) {
+  $('volume').value=Math.round(value/2.55)
+  $('vol').textContent=$('volume').value+'%'
+  range($('volume'))
+}
+function volumeControls(){
+  return '<div class="inline">'+icon('sound')+'<input type="range" min="0" max="100" aria-label="Volume" id="volume"><b id="vol"></b><button class="link" id="silence">Stop sound</button></div>'
+}
+function lighting() {
+  return `<div class="split"><label class="row">Front <input type="color" id="front" value="#206bff"></label>
+    <label class="row">Rear <input type="color" id="back" value="#f42928"></label>
+    <label class="small">Logic display<input type="range" id="logic" value="60" max="100"></label>
+    <label class="small">Holo projector<input type="range" id="holo" value="45" max="100"></label></div>
+    <div class="row"><button id="defaultLights" class="link">Restore defaults</button><button class="primary" id="apply">Apply lights</button></div>`
+}
+function effects() {
+  if(round()&&tab==='Sounds')tab='Reactions'
+  $('effectTabs').innerHTML=(round()?['Reactions','Lights']:['Reactions','Sounds','Lights']).map(s=>'<button data-tab="'+s+'">'+s+'</button>').join('')
+  activate('effectTabs',tab,'tab')
+  $('library').hidden=tab==='Lights'
+  $('quick').innerHTML=tab==='Reactions'?'<div class="tiles">'+quick().map(id=>effectButton(id,labels[id])).join('')+'</div>':
+    tab==='Sounds'?'<div class="tiles sounds">'+soundList.map(name=>effectButton(name,name,'sound')).join('')+'</div>'+volumeControls():lighting()
+  if(tab==='Sounds') {
+    setVolumeUI(primary()?.volume??128)
+    $('volume').oninput=e=>setVolumeUI(e.target.value*2.55)
+    $('volume').onchange=e=>{
+      if(!need())return
+      forR2().forEach(r=>{r.volume=Math.round(e.target.value*2.55);r.send(cmd.setVolume(r.volume),{key:'volume'})})
+      toast('Volume set to '+e.target.value+'%')
+    }
+    $('silence').onclick=()=>{if(need())forR2().forEach(r=>r.send(cmd.stopAudio))}
+  } else if(tab==='Lights') {
+    if(round()){
+      $('front').parentElement.firstChild.textContent='Body '
+      $('back').parentElement.hidden=true
+      $('logic').parentElement.hidden=true
+      $('holo').parentElement.hidden=target==='BB'
+      $('holo').parentElement.firstChild.textContent='Head light'
+    }
+    for(const id of ['logic','holo']) {range($(id));$(id).oninput=e=>range(e.target)}
+    $('defaultLights').onclick=()=>{if(need()){send(cmd.defaultLights);toast('Default lights requested')}}
+    $('apply').onclick=()=>{
+      if(!need())return
+      const color=id=>$(id).value.slice(1).match(/../g).map(s=>parseInt(s,16))
+      selected().forEach(r=>r.setLight(color('front'),color('back'),$('logic').value*2.55,$('holo').value*2.55))
+      toast('Light settings sent')
+    }
+  }
+}
+$('effectTabs').onclick=e=>{if(e.target.dataset.tab){tab=e.target.dataset.tab;effects()}}
+document.addEventListener('click',e=>{
+  const button=e.target.closest('[data-reaction],[data-sound],[data-file],[data-gb]')
+  if(!button)return
+  const {reaction,sound,file}=button.dataset
+  if(button.dataset.gb)fire(+button.dataset.gb,true)
+  if(reaction)fire(isNaN(+reaction)?reaction:+reaction)
+  if(sound)quickSound(sound)
+  if(file&&need()){forR2().forEach(r=>r.send(cmd.sound(+file)));toast((virtual?'Demo · ':'')+button.textContent)}
+  button.classList.add('fired')
+  setTimeout(()=>button.classList.remove('fired'),430)
+})
+$('library').onclick=()=>{
+  if(tab==='Reactions') {
+    if(target==='GB')return modal('BB-9E reactions','<p>Onboard movements and lights. Keep the floor clear.</p><div class="tiles">'+Object.entries(bb9).map(([id,name])=>effectButton(id,name,'gb')).join('')+'</div>',true)
+    const groups=target==='BB'?{'Light & turn routines':{7:'Alarm',12:'Excited',15:'Laugh',16:'No',21:'Yes',22:'Scan',dance:'Dance',panic:'Panic'}}:
+      {'Custom routines':{dance:'Dance',panic:'Panic'},'Expressions':target==='D2'?{...emotes,9:'Annoyed',10:'Chatty',13:'Happy',14:'Fall · Ion Blast',17:'Sad',18:'Sassy',19:'Scared',20:'Spin',23:'Sleep pose',28:'Patrol alarm',29:'Patrol hit',30:'Patrolling'}:{...emotes,14:'Fall · Short circuit'},'Cinema reactions':movie,'Idle & charging':target==='D2'?{...other,55:'Motor'}:other}
+    modal('All reactions','<p>Reactions can include motion, lights and sound. Leave room around each droid. Press Space to stop.</p>'+
+      Object.entries(groups).map(([title,items])=>'<h3>'+title+'</h3><div class="tiles">'+Object.entries(items).map(([id,name])=>effectButton(id,name)).join('')+'</div>').join(''),true)
+  } else {
+    modal('Onboard sounds','<div class="row"><select id="bank" aria-label="Sound bank">'+choice({D2:'R2-D2 sounds',Q5:'R2-Q5 sounds'},target)+'</select><button id="quiet">Stop sound</button></div><div class="stack" id="files"></div>',true)
+    $('quiet').onclick=()=>forR2().forEach(r=>r.send(cmd.stopAudio))
+    $('bank').onchange=()=>{
+      $('files').innerHTML=Object.entries(sounds[$('bank').value]).map(([category,ids])=>'<h3>'+category+'</h3><div class="tiles">'+ids.map((n,i)=>effectButton(n,category+' '+(i+1),'file')).join('')+'</div>').join('')
+    }
+    $('bank').onchange()
+  }
+}
+const movement=['w','a','s','d','ArrowUp','ArrowLeft','ArrowDown','ArrowRight']
+const keyName=e=>e.key.length===1?e.key.toLowerCase():e.key
+function steer() {
+  const held=(x,y)=>Number(keys.has(x)||keys.has(y))
+  updatePad(held('d','ArrowRight')-held('a','ArrowLeft'),held('s','ArrowDown')-held('w','ArrowUp'))
+}
+window.addEventListener('keydown',e=>{
+  const key=keyName(e)
+  if(key==='Escape'||key===' '&&!e.target.matches?.('input[type=text]')) {
+    if(key!=='Escape')e.preventDefault()
+    if(!e.repeat)stop()
+    return
+  }
+  if(dialog.open||page!=='drive'||e.altKey||e.ctrlKey||e.metaKey)return
+  if(e.repeat){if(movement.includes(key))e.preventDefault();return}
+  if(key==='Shift')keys.add(key)
+  if(movement.includes(key)&&pointer==null) {
+    e.preventDefault()
+    if(!need(true))return
+    keys.add(key);steer()
+  }
+  if(key==='q'||key==='e'||key==='c')head(key==='c'?0:angle+(key==='q'?-15:15))
+  if(/^[1-6]$/.test(key))fire(quick()[Number(key)-1])
+})
+window.addEventListener('keyup',e=>{
+  const key=keyName(e)
+  if(keys.delete(key)&&movement.includes(key))steer()
+})
+choose('D2')

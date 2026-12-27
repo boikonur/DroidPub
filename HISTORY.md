@@ -1,0 +1,5 @@
+# Release history
+
+These tags are public reconstructions of the saved Windows releases. The original workspace had no commits before recovery. Dates reflect reconstruction. Tags before v1.6.4 contain only the available shared app files and documentation. Windows source and test tooling first appear in v1.6.4. Public snapshots omit private assets and use substitute badges and example timings. The photo changes in v1.6.2 and v1.6.4 are documented only.
+
+- **v1.0** Sphero remote, reactions, routes and cinema

@@ -1,0 +1,50 @@
+const icons={
+  drive:'M7 6h10q3 0 4 5l1 6q0 4-3 3l-4-4H9l-4 4q-3 1-3-3l1-6q1-5 4-5z M6 11h4m-2-2v4m7-1h.1m2.8-2.2h.1',
+  routes:'M8 6a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M21 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M8 6h9a3 3 0 1 1 0 6H7a3 3 0 1 0 0 6h9',
+  patrol:'M21 10a9 9 0 1 1-7-7m3 8a5 5 0 1 1-5-4m0 5 8-8m-7 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0',
+  interact:'M14 13H8l-5 4v-5q-1-2-1-4 0-5 6-5h4q5 0 5 5 0 3-3 5ZM20 9q4 2 1 8v4l-5-3h-4q-3 0-4-2M6 8h.1M10 8h.1M14 8h.1',
+  cinema:'M3 9h18v10q0 2-2 2H5q-2 0-2-2zM3 9 2 5l18-3 1 4zM7 4l3 4m3-5 3 4',
+  explore:'M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10M8 4l9 5',
+  bluetooth:'M6 6l12 11-6 5V2l6 5L6 18',
+  help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2l-2 2v1m0 3h.01',
+  both:'M8 6H6q-4 0-4 6t4 6h2m8-12h2q4 0 4 6t-4 6h-2M7 12h10',
+  stop:'M5 5h14v14H5z', close:'M6 6l12 12M6 18 18 6', play:'M6 4l14 8-14 8z',
+  aim:'M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M2 12h5m10 0h5M12 2v5m0 10v5m0-5h.01',
+  speed:'M3 18A10 10 0 1 1 21 18H3zM12 14l5-6M6 12h.2M9 8h.2M12 7h.2M18 13h.2',
+  left:'M15 5l-7 7 7 7', right:'M9 5l7 7-7 7', up:'M5 15l7-7 7 7',
+  reset:'M4 10a8 8 0 1 1 0 5M4 4v6h6',
+  stand:'M7 5v14m10-14v14M4 19h6m4 0h6',
+  tripod:'M12 5 4 19m8-14 8 14M12 5v14M8 5h8',
+  waddle:'M4 9q8-10 16 0M4 4v5h5m6 6h5v5M4 15q8 10 16 0',
+  dance:'M5 18V8l14-4v10M5 12l14-4M5 18q-5-3-4 2t4-2m14-4q-5-3-4 2t4-2',
+  fall:'M4 20h16M6 4l12 12M6 16h12V4',
+  scan:'M3 9V5q0-2 2-2h4m6 0h4q2 0 2 2v4m0 6v4q0 2-2 2h-4m-6 0H5q-2 0-2-2v-4M2 12h20M8 9l1-1m6 8 1-1',
+  laugh:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M6 10l2-2 2 2m4 0 2-2 2 2M7 13h10a5 5 0 0 1-10 0z',
+  excited:'M9 2q1 8 7 8-7 1-7 9-1-8-7-9 7-1 7-8ZM19 3v5m-2.5-2.5h5M17 15v7m-3.5-3.5h7',
+  yes:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6',
+  no:'M4 8h4l3-6q3 0 3 3l-1 3h6q3 0 2 3l-2 8q0 2-3 2l-8-1H4zM8 8v12',
+  alarm:'M5 17v-6a7 7 0 0 1 14 0v6m-15 0h16v4H4zM2 4l2 2M22 4l-2 2M12 1v1M9 12v-1q0-2 2-3',
+  sad:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 16q4-5 8 0M9 9h.1M15 9h.1',
+  sound:'M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q6 7 0 14',
+  lights:'M9 17q0-2-2-4a7 7 0 1 1 10 0q-2 2-2 4zM10 21h4',
+  wave:'M2 11v2M6 6v12M10 2v20M14 9v6M18 5v14M22 10v4',
+  arrow:'M4 12h16M14 6l6 6-6 6', more:'M5 19 19 5M7 5h12v12',
+  plus:'M4 12h16M12 4v16', minus:'M4 12h16', sleep:'M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11z',
+  battery:'M3 6h15v12H3zM21 10v4M7 10v4m4-4v4',
+  refresh:'M3 10a9 9 0 0 1 16-4l2 3m0-6v6h-6m6 5a9 9 0 0 1-16 4l-2-3m0 6v-6h6',
+  tag:'M4 3v18m0-16q4-4 8-1t8-1v10q-4 4-8 1t-8 1'
+}
+export function icon(name,size=20) {
+  return '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="'+(['stop','play'].includes(name)?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="'+(icons[name]||icons.excited)+'"/></svg>'
+}
+
+export function padFace() {
+  const ticks=Array.from({length:120},(_,i)=>'<path d="M180 6v'+(i%15===0?13:i%5===0?8:4)+'" transform="rotate('+3*i+' 180 180)" stroke="'+(i%15===0?'#84c1ff':i%5===0?'#7086a7':'#415374')+'" stroke-width="'+(i%5===0?2:1.2)+'"/>').join('')
+  return `<svg class="dial" viewBox="0 0 360 360" fill="none">${ticks}
+    <circle cx="180" cy="180" r="157" stroke="#85bbff" stroke-opacity=".3"/>
+    <circle cx="180" cy="180" r="101" stroke="#6d91bc" stroke-opacity=".38" stroke-dasharray="3 5"/>
+    <path d="M79 180h202M180 79v202" stroke="#7195c3" stroke-opacity=".28"/>
+    ${[0,90,180,270].map(a=>'<path d="m168 55 12-11 12 11" stroke="#c5d6ef" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" transform="rotate('+a+' 180 180)"/>').join('')}
+    <g id="bearing"><path d="M171 1h18l-9 11z" fill="#60b6ff"/></g></svg>
+    <div id="stick"><div></div></div>`
+}
