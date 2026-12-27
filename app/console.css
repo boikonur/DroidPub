@@ -27,7 +27,6 @@ header{background:linear-gradient(180deg,#0b1425b5,#14233b70);box-shadow:0 6px 2
   text-transform:uppercase;letter-spacing:.085em;font-weight:500
 }
 .brand{font-size:clamp(16px,1.58vw,22px);font-weight:750;letter-spacing:.11em;white-space:nowrap}
-.brand img{border-radius:21%;box-shadow:0 0 0 1px #c9e6ff73,0 0 14px #86d8ff3b}
 nav button{background:none;color:#dae5f4;font-size:13px;font-weight:500;position:relative;border-bottom-width:2px}
 nav button.active,nav button:hover,.tabs button.active,.tabs button:hover{
   color:#fff;background:linear-gradient(transparent 30%,#94dfff22);
