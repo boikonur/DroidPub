@@ -252,8 +252,12 @@ try {
     await desktop.click('#close')
     assert.equal(await desktop.locator('#targets .linked').count(),2)
     assert.match(await desktop.locator('#targets .active').innerText(),/D2-TWO/)
+    const modeIcons=()=>desktop.locator('#modes img').evaluateAll(images=>images.map(img=>img.getAttribute('src')))
+    const r2Icons=await modeIcons()
+    assert.equal(r2Icons.length,6)
     for(const [key,expected] of [['D2:ONE',['ONE']],['D2:TWO',['TWO']],['both',['ONE','TWO']]]){
       await desktop.click('[data-target="'+key+'"]')
+      assert.deepEqual(await modeIcons(),r2Icons,'R2-D2 toolbar icons for '+key)
       await desktop.evaluate(()=>window.reactions=[])
       await desktop.click('#quick [data-reaction="22"]')
       await desktop.waitForFunction(n=>window.reactions.length>=n,expected.length)
