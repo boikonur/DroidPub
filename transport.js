@@ -71,11 +71,15 @@ export class DemoTransport {
           reply([255,254,...body,255-(body.reduce((a,b)=>a+b)&255)])
         },200)
       }
-      return setTimeout(()=>reply(legacyReply(seq,did===0&&cid===32?[1,2,1,147,0,0,0,0]:[])),14)
+      const outV1=did===0&&cid===2?[1,30,1,4,63,0x48,0,0]:did===0&&cid===32?[1,2,1,147,0,0,0,0]:[]
+      return setTimeout(()=>reply(legacyReply(seq,outV1)),14)
     }
     const [{did,cid,seq,data}]=new Decoder().push(packet)
     let out=[]
     switch(did*100+cid) {
+      case 1700: out=[0,1,0,2,1,3]; break
+      case 1701: out=[0,2,0,0,0,5]; break
+      case 1703: out=[0]; break
       case 1904: out=[3]; break
       case 1903: out=[1,147]; break
       case 2609: out=[r.volume]; break

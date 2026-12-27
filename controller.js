@@ -42,6 +42,7 @@ export class Robot {
     this.active=true
     this.poll()
     if(this.r2)for(const c of [cmd.volume,cmd.queryLegs,cmd.queryHead]) this.send(c,{silent:true})
+    for(const c of this.legacy?[cmd.firmware]:[cmd.firmware,cmd.boot,cmd.board]) this.send(c,{silent:true})
   }
   poll(){
     this.send(cmd.battery,{silent:true})
@@ -142,6 +143,19 @@ export class Robot {
       }
       if(error) continue
       switch(did*100+cid) {
+        case 1700: case 1701:
+          if(!response) break
+          if(this.legacy && data.length===8) {
+            this.firmware=data[3]+'.'+data[4]
+            this.boot=(data[5]>>4)+'.'+(data[5]&15)
+            this.board=data[2]
+          } else if(!this.legacy && data.length===6) {
+            this[cid===0?'firmware':'boot']=[0,2,4].map(i=>number16(data.slice(i))).join('.')
+          }
+          break
+        case 1703:
+          if(response && data.length===1)this.board=data[0]
+          break
         case 1903:
           if(data.length===2) this.voltage=(number16(data)/100).toFixed(2)+' V'
           break
