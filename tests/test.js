@@ -255,8 +255,9 @@ for(const model of ['D2','Q5','BB','GB']){
   for(const id of grids[model])assert.ok(sprites[model][id])
   for(const sprite of Object.values(sprites[model]))
     assert.ok(existsSync(new URL('../app/emotes/'+sprite+'.png',import.meta.url)),sprite)
-  assert.ok(existsSync(new URL('../app/badges/'+model+'.svg',import.meta.url)))
+  assert.ok(existsSync(new URL('../app/photos/'+model+'.png',import.meta.url)))
 }
+assert.ok(existsSync(new URL('../app/photos/D2-full.png',import.meta.url)))
 import {groupGrid} from '../app/emote-icons.js'
 assert.equal(new Set(groupGrid).size,9)
 for(const id of groupGrid) {

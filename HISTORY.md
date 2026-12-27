@@ -1,6 +1,6 @@
 # Release history
 
-These tags are public reconstructions of the saved Windows releases. The original workspace had no commits before recovery. Dates reflect reconstruction. Tags before v1.6.4 contain only the available shared app files and documentation. Windows source and test tooling first appear in v1.6.4. Public snapshots omit private assets and use substitute badges and example timings. The photo changes in v1.6.2 and v1.6.4 are documented only in those tags. A subsequent commit on main adds the reaction icons and photo-based app icon.
+These tags are public reconstructions of the saved Windows releases. The original workspace had no commits before recovery. Dates reflect reconstruction. Tags before v1.6.4 contain only the available shared app files and documentation. Windows source and test tooling first appear in v1.6.4. Public snapshots omit private assets and use substitute badges and example timings. The photo changes in v1.6.2 and v1.6.4 are documented only in those tags. Later commits on main restore the reaction icons, photo-based app icon and five droid photographs.
 
 - **v1.0** Sphero remote, reactions, routes and cinema
 - **v1.1** Add Droid Depot discovery and controls

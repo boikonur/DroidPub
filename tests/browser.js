@@ -38,6 +38,12 @@ try {
     }}))
     await page.goto('http://127.0.0.1:'+server.address().port+'/DroidDeck/')
     assert.equal(await page.title(),'DroidDeck')
+    const photos=page.locator('#targets img.photo')
+    const paths=await photos.evaluateAll(async images=>{
+      await Promise.all(images.map(i=>i.decode()))
+      return images.map(i=>i.getAttribute('src'))
+    })
+    assert.deepEqual(paths,['D2-full','Q5','BB','GB','D2','BB'].map(file=>'photos/'+file+'.png'))
     await page.click('#connect')
     await page.click('#scan')
     await page.getByText(/No droid selected/).waitFor()
@@ -52,7 +58,7 @@ try {
     await page.click('#stop')
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Horizontal overflow at '+viewport.width)
     assert.deepEqual(errors,[])
-    console.log('PASS',viewport.width,'px: app, chooser cancellation, demo, reaction icons and stop')
+    console.log('PASS',viewport.width,'px: app, chooser cancellation, demo, droid photos, reaction icons and stop')
     await page.close()
   }
 } finally {

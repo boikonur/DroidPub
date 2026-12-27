@@ -6,7 +6,7 @@
 
 [MIT code license](LICENSE) · [Release history](HISTORY.md)
 
-This independent project uses model badges, the original reaction icons and a photo-based app icon. See [artwork credits](ARTWORK.md) for assets excluded from the MIT license. No firmware packages, prerecorded sounds or archived movie timelines are included. The iPhone adapter is a prototype. Use Web Bluetooth in Chrome or Edge on Windows, or Chrome on Android. A native Windows app is also available.
+This independent project uses droid photographs, the original reaction icons and a photo-based app icon. See [artwork credits](ARTWORK.md) for assets excluded from the MIT license. No firmware packages, prerecorded sounds or archived movie timelines are included. The iPhone adapter is a prototype. Use Web Bluetooth in Chrome or Edge on Windows, or Chrome on Android. A native Windows app is also available.
 
 A Windows Bluetooth LE remote for Sphero R2-D2, R2-Q5, BB-8 and BB-9E and Galaxy’s Edge Droid Depot, with a single selector and model-specific controls. The shared UI, motion planning and protocol code run locally. The small desktop host provides native Windows GATT and a WebView2 window. There is no network server.
 
