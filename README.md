@@ -25,6 +25,7 @@ Connect two or more droids from the same family to reveal its **All** button. **
 | Explore Galaxy’s Edge | [Locations, tours, conversations and beacons](docs/DROID-DEPOT.md) |
 | Understand my R2 | [Hardware diagrams](docs/R2-D2-architecture.md) · [Battery and audio research](docs/R2-firmware-report.md) · [Animation index](docs/R2-animation-index.csv) |
 | Check firmware | [Version checks](docs/FIRMWARE.md) · [Release sources](docs/Droid-firmware-sources.md) |
+| Browse the original artwork | [Sphero icon library](docs/REFERENCES.md#sphero-interface-artwork) · **Help → Browse Sphero icons** in the app |
 | Build or contribute | [Windows build and tests](docs/WINDOWS.md) · [Android and iPhone port](docs/PORTING.md) · [History](HISTORY.md) |
 
 Droid Pub is an independent fan project. Thanks to **The Forgettable Mister Ruthsarian** for [Droid Toolbox](https://github.com/ruthsarian/Droid-Toolbox), which inspired the Galaxy’s Edge features.

@@ -1,3 +1,4 @@
+import {modeIcon,showLibrary} from './library.js'
 import {galaxyPanel,identify} from './galaxy.js'
 import {grids,sprites,groupGrid} from './emote-icons.js'
 import { cmd, degrees, clamp } from './protocol.js'
@@ -395,15 +396,25 @@ function help() {
     <p>Select a Droid Depot tile for Galaxy’s Edge locations, sound tours and conversations.</p>
     <small>Independent remote for Sphero and Droid Depot · v1.8.2 · Galaxy’s Edge features inspired by Ruthsarian’s Droid Toolbox</small>`)
 }
-$('help').onclick=help
+function openHelp(){
+  help()
+  const browse=document.createElement('button')
+  browse.id='artLibrary'
+  browse.className='ghost'
+  browse.textContent='Browse Sphero icons'
+  browse.onclick=()=>showLibrary($,modal,openHelp)
+  $('content').prepend(browse)
+}
+$('help').onclick=openHelp
 function renderModes(){
   const nav=$('modes'),family=depotAll()?'Droid Depot group':depot()?'Droid Depot':'Sphero'
-  if(nav.dataset.family===family)return
-  nav.dataset.family=family
+  const layout=depot()?family:target
+  if(nav.dataset.layout===layout)return
+  nav.dataset.layout=layout
   nav.setAttribute('aria-label',family+' modes')
   const entries=depotAll()?{drive:'Drive'}:depot()?park.menu:{drive:'Drive',routes:'Routes',patrol:'Patrol',interact:'Interact',cinema:'Cinema',explore:'Explore'}
   nav.innerHTML=Object.entries(entries).map(([id,label])=>
-    `<button data-page="${id}" ${depot()&&id!=='drive'?'aria-haspopup="dialog"':''}>${icon(id)}${label}</button>`).join('')
+    `<button data-page="${id}" ${depot()&&id!=='drive'?'aria-haspopup="dialog"':''}>${modeIcon(target,id,icon)}${label}</button>`).join('')
   for(const el of all('[data-page]',nav))el.onclick=()=>{
     const id=el.dataset.page
     if(depot()&&id!=='drive'){

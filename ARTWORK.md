@@ -15,3 +15,5 @@ The [Dance and Panic icons](app/routines) are original Droid Pub interface graph
 Droid Pub is an independent project with no affiliation with Sphero, Disney or Lucasfilm.
 
 Stand and Tripod reuse Sphero’s Draw Drive R2 and Aim to Drive R2-D2 sprites from the same atlas. Waddle uses an original Droid Pub silhouette.
+
+The 120 additional graphics in app/icons come from the same Android release, including its shared Unity interface assets and AR selection bundle. They include mode controls, logos, droid renders and tutorial graphics. Third-party rights remain with their owners.

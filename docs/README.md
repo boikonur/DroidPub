@@ -26,5 +26,5 @@
 ## Build and contribute
 
 - [Windows build and tests](WINDOWS.md) · [Browser validation and deployment](WEB-BLUETOOTH.md) · [Mobile port](PORTING.md)
-- [References and artwork](REFERENCES.md) · [Source notes](Sources.txt)
+- [Sphero icon library](REFERENCES.md#sphero-interface-artwork) · [References and artwork](REFERENCES.md) · [Source notes](Sources.txt)
 - [Droid Toolbox](Droid-Toolbox-license.txt) · [SpheroV2](SpheroV2-license.txt) · [FT Aurebesh](FT-Aurebesh-OFL.txt)

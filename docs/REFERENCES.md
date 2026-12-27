@@ -19,6 +19,8 @@ Cinema supports your own timed cues and a short example. BB-8 actions are approx
 
 The [archived Android app](https://archive.org/download/sphero-android-apks/Sphero%20Android%20Apks.zip/) includes 86 sprites in its 1.7.2 CMS drive/emotes atlas. Droid Pub uses 18 reaction icons per Sphero model. Stand reuses Draw Drive R2 and Tripod reuses Aim to Drive R2-D2. Waddle, Dance and Panic use custom artwork.
 
-The shared Android expansion assets also contain Drive, Patrol, Draw and Drive, Watch and autonomous mode icons. The AR selector contains droid renders and scene thumbnails. No dedicated Waddle sprite was identified by name in these sets.
+Open **Help → Browse Sphero icons** to search the [interface collection](../app/icons) and [reaction artwork](../app/emotes). The library includes 194 graphics across nine categories. Its feature ideas describe possible additions. Selecting a category or searching does not send a command.
+
+The shared Android expansion assets contain Drive, Patrol, Draw and Drive, Watch and autonomous mode icons. The AR selector contains droid renders and scene thumbnails. No dedicated Waddle sprite was identified by name in these sets. Five transparent HUD exports were omitted. The catalog excludes general interface backgrounds, masks, movie posters and model files.
 
 [Artwork credits](../ARTWORK.md) · [Droid Toolbox license](Droid-Toolbox-license.txt) · [SpheroV2 license](SpheroV2-license.txt)
