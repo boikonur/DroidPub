@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'">
+  <title>DroidDeck</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="brand"><svg width="37" height="37" viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="13" fill="#2262f6"/><path d="M12 11h10a10 10 0 1 1 0 20H12l4-7h6a3 3 0 1 0 0-6H8z" fill="#fff"/><circle cx="10" cy="21" r="2" fill="#fff"/></svg>DroidDeck</div>
+  <nav id="modes" aria-label="Modes"></nav>
+  <div class="tools"><button id="help" class="bare" aria-label="Help and shortcuts" title="Help and shortcuts" data-icon="help"></button><button id="connect" class="primary" data-icon="bluetooth">Connect</button></div>
+</div></header>
+<main class="wrap">
+  <div class="fleet">
+    <div id="targets" class="switch" aria-label="Control target"></div>
+    <div class="connection"><span id="status"></span><button id="demo" class="link">Try demo</button></div>
+    <button id="stop" data-icon="stop">Stop all <kbd>Space</kbd></button>
+  </div>
+  <section id="drive" class="page">
+    <article class="card padcard">
+      <div class="row"><h2>Drive pad</h2><button class="ghost" id="aim" data-icon="aim" title="Set the current facing direction as forward">Set forward</button></div>
+      <div class="padspace">
+        <div id="pad" aria-label="Directional joystick. Drag or use WASD." tabindex="0"></div>
+        <div class="padkeys" aria-label="Keyboard controls"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div>
+        <output id="heading">000°</output>
+      </div>
+      <div class="speed">
+        <div class="row"><label for="speed" data-icon="speed">Speed limit</label><b id="rate"></b></div>
+        <input type="range" min="10" max="100" step="1" value="35" id="speed">
+      </div>
+    </article>
+    <div class="column">
+      <article class="card domecard">
+        <div class="row"><h2 id="hardware">Dome &amp; stance</h2><button class="link" id="center" data-icon="reset">Center</button></div>
+        <div id="gauge">
+          <button id="headLeft" class="round" data-icon="left" title="Turn dome left (Q)" aria-label="Dome left"></button>
+          <div class="dialbody">
+            <svg id="arc" viewBox="0 0 300 160" fill="none" stroke-linecap="round">
+              <path d="M12 150a138 138 0 0 1 276 0" stroke="#e1e8f4" stroke-width="6"/>
+              <path id="arcFill" stroke="var(--blue)" stroke-width="6"/>
+              <g id="ticks"></g>
+              <circle id="pin" cx="150" cy="12" r="8" fill="var(--blue)" stroke="#fff" stroke-width="3"/>
+            </svg>
+            <div id="headArt"></div>
+            <output id="angle">0°</output>
+            <input id="head" type="range" min="-160" max="180" value="0" aria-label="Dome angle">
+          </div>
+          <button id="headRight" class="round" data-icon="right" title="Turn dome right (E)" aria-label="Dome right"></button>
+        </div>
+        <div id="bbControls" class="stances" hidden><button id="beacon">Aim light</button><button id="bbCenter">Set forward</button><button id="bbScan">Scan</button></div><div id="stances" class="stances">
+          <button data-stance="2" data-icon="stand" title="Stand on two legs">Stand</button>
+          <button data-stance="1" data-icon="tripod" title="Lower the third leg for driving">Tripod</button>
+          <button data-stance="3" data-icon="waddle" title="Waddle for 3.5 seconds">Waddle</button>
+        </div>
+      </article>
+      <article class="card effects">
+        <div class="row"><div id="effectTabs" class="tabs"></div><button id="library" class="link">View all <span data-icon="more"></span></button></div>
+        <div id="quick"></div>
+      </article>
+    </div>
+  </section>
+  <section id="routes" class="page" hidden></section>
+  <section id="patrol" class="page" hidden></section>
+  <section id="interact" class="page" hidden></section>
+  <section id="cinema" class="page" hidden></section>
+  <section id="explore" class="page" hidden></section>
+  <div class="foot"><span id="activity"></span><button id="shortcuts" class="bare">Keyboard shortcuts</button></div>
+</main>
+<dialog id="modal"><div class="row"><h2 id="modalTitle"></h2><button id="close" class="bare" aria-label="Close dialog" data-icon="close"></button></div><div id="content"></div></dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>

@@ -1,0 +1,304 @@
+import {cmd, frame, Decoder, errors, number16, floats, degrees, batteryLabels} from './protocol.js'
+import {v1frame, V1Decoder} from './legacy.js'
+import {isR2,toGB} from './models.js'
+
+const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+const packetKey=(d,c,s)=>[d,c,s].join('/')
+const motionKey='move'
+
+// Per-robot pacing, independent of the UI frame rate. Supersede stale inputs,
+// including unsent drive packets, so releasing a key cannot leave a backlog.
+export class Robot {
+  decoder=new Decoder()
+  pending=new Map()
+  queue=[]
+  seq=0
+  heading=0
+  angle=0
+  stance=0
+  volume=128
+  battery=''
+  voltage=''
+  active=false
+  closed=false
+  readyAt=0
+  odometry=null
+  constructor(transport,device,report) {
+    this.transport=transport
+    Object.assign(this,device)
+    this.model=this.name.slice(0,2)
+    this.r2=isR2(this.model)
+    this.legacy=this.model==='BB'
+    this.encode=this.legacy?v1frame:frame
+    if(this.legacy) this.decoder=new V1Decoder()
+    this.report=report
+  }
+  async open() {
+    await this.transport.call('connect',{id:this.id,model:this.model})
+    if(this.closed) throw Error('Connection canceled')
+    // A BLE connection alone is insufficient. Verify the droid acknowledges wake.
+    await this.send(cmd.wake,{ack:true})
+    if(this.closed) throw Error('Connection lost')
+    this.active=true
+    this.poll()
+    if(this.r2)for(const c of [cmd.volume,cmd.queryLegs,cmd.queryHead]) this.send(c,{silent:true})
+  }
+  poll(){
+    this.send(cmd.battery,{silent:true})
+    if(!this.legacy)this.send(cmd.voltage,{silent:true})
+  }
+  setLight(rgb,rear=rgb,logic=120,holo=0) {
+    const c=this.r2?cmd.lights(rgb,rear,logic,holo):[26,14,0,7,...rgb]
+    this.send(c,{key:'lights'})
+    if(this.model==='GB')this.send([26,14,0,16,Math.round(holo)],{key:'cap'})
+  }
+  aimLight(level) {
+    if(this.r2)return
+    this.send(this.legacy?[26,33,level]:[26,14,0,8,level],{key:'aimLight'})
+  }
+  send(command,opts={}) {
+    if(this.closed) return Promise.resolve(false)
+    return new Promise((resolve,reject)=>{
+      const job={command,opts,resolve,reject}
+      if(opts.key) this.drop(j=>j.opts.key===opts.key)
+      if(opts.now) this.queue.unshift(job)
+      else this.queue.push(job)
+      this.run()
+    })
+  }
+  drop(predicate) {
+    this.queue=this.queue.filter(j=>{
+      if (!predicate(j)) return true
+      j.resolve(false)
+      return false
+    })
+  }
+  async run() {
+    if (this.running) return
+    this.running=true
+    while(this.queue.length && !this.closed) {
+      const remaining=this.nextWrite-performance.now()
+      if (remaining>0 && !this.queue[0].opts.now) {
+        await new Promise(resolve=>{this.resume=resolve;setTimeout(resolve,remaining)})
+        this.resume=null
+        continue
+      }
+      const {command,opts,resolve,reject}=this.queue.shift()
+      const seq=this.seq
+      this.seq=(seq+1)%240
+      let packet,fallback
+      try {
+        packet=this.encode(command,seq)
+        fallback=opts.fallback?.map((c,i)=>this.encode(c,250+i))
+      } catch(e) {
+        if(opts.ack)reject(e)
+        else { resolve(false); this.report('error',this,e.message) }
+        continue
+      }
+      if(this.legacy) this.decoder.track(command,seq)
+      const key=packetKey(command[0],command[1],seq)
+      const finishError=message=>{
+        if (opts.ack) reject(Error(message))
+        else {
+          resolve(false)
+          if (!opts.silent && !this.closed) this.report('error',this,message)
+        }
+      }
+      const timer=setTimeout(()=>{
+        this.pending.delete(key)
+        if (opts.ack) finishError('No reply from '+this.name+'. Reconnect and try again.')
+        if (opts.key===motionKey && this.moving && performance.now()-(this.lastDriveReply||0)>1350)
+          this.report('halt',this,'No drive acknowledgment. Stopping.')
+      },opts.ack?3500:1500)
+      this.pending.set(key,{resolve,finishError,opts,timer})
+      this.nextWrite=performance.now()+120
+      try {
+        await this.transport.call('write',{id:this.id,packet,fallback,clear:!!opts.clear,duration:opts.duration})
+        if(!opts.ack) resolve(true)
+      } catch(e) {
+        clearTimeout(timer)
+        this.pending.delete(key)
+        finishError(e.message)
+        if (this.active && !this.closed) this.report('lost',this,e.message)
+      }
+    }
+    this.running=false
+  }
+  receive(bytes) {
+    for(const {did,cid,seq,error,response,data} of this.decoder.push(bytes)) {
+      const key=packetKey(did,cid,seq)
+      const job=response && this.pending.get(key)
+      if(job) {
+        clearTimeout(job.timer)
+        this.pending.delete(key)
+        if (error) {
+          const message=(this.legacy?'BB-8 error '+error:errors[error]||'Device error')+' ('+did+'/'+cid+')'
+          job.finishError(message)
+          if(job.opts.key===motionKey || job.opts.key==='pattern') this.report('halt',this,message)
+          continue
+        }
+        if(job.opts.key===motionKey) this.lastDriveReply=performance.now()
+        if(job.opts.ack) job.resolve(true)
+      }
+      if(error) continue
+      switch(did*100+cid) {
+        case 1903:
+          if(data.length===2) this.voltage=(number16(data)/100).toFixed(2)+' V'
+          break
+        case 1904: case 1906:
+          if (this.legacy) {
+            this.battery=['Unknown','Charging','Good','Low','Critical'][data[1]]||'Unknown'
+            if(data.length>=4)this.voltage=(number16(data.slice(2))/100).toFixed(2)+' V'
+          } else this.battery=batteryLabels[data[0]]||'Unknown'
+          if (this.battery==='Critical' && this.moving) this.report('halt',this,'Critical battery')
+          break
+        case 2609: this.volume=data[0]??128; break
+        case 2320: if(data.length===4) this.angle=Math.round(floats(data)[0]); break
+        case 2337: if(data.length && !this.performing && this.readyAt!==Infinity) this.stance=data[0]; break
+        case 2402: {
+          if(data.length!==20) continue
+          const [yaw,x,y,vx,vy]=floats(data)
+          if([yaw,x,y,vx,vy].every(Number.isFinite)) {
+            this.odometry={yaw,x,y,v:Math.hypot(vx,vy)}
+            this.report('position',this)
+          }
+          continue
+        }
+        case 2418: this.report('collision',this); continue
+        default: continue
+      }
+      this.report('state',this)
+    }
+  }
+  setLegs(value) {
+    if(!this.r2)return
+    if(this.stance===3 && value!==3) this.endWaddle()
+    this.stance=value
+    this.readyAt=performance.now()+1550
+    if(value===3) this.send(cmd.legs(value),{key:'legs',fallback:[cmd.legs(0)],duration:5000})
+    else {
+      this.readyAt=Infinity
+      this.send(cmd.legs(value),{key:'legs',ack:true}).then(ok=>{
+        if(ok && this.stance===value) this.readyAt=performance.now()+1550
+      }).catch(e=>{
+        this.stance=0
+        this.report('halt',this,e.message)
+      })
+    }
+    if(value===3) this.waddleTimer=setTimeout(()=>this.endWaddle(),3500)
+    this.report('state',this)
+  }
+  endWaddle() {
+    clearTimeout(this.waddleTimer)
+    this.stance=0
+    this.send(cmd.legs(0),{now:true,clear:true})
+    this.report('state',this)
+  }
+  prepare() {
+    if(this.performing) this.cancelReaction()
+    if(!this.r2)return 0
+    if(this.stance!==1) this.setLegs(1)
+    return Math.max(0,this.readyAt-performance.now())
+  }
+  drive(speed,heading,reverse=false) {
+    if(this.prepare()>0) return false
+    this.heading=degrees(heading)
+    this.moving=true
+    this.send(cmd.roll(speed,this.heading,reverse),{
+      key:motionKey, fallback:[cmd.roll(0,this.heading)]
+    })
+    return true
+  }
+  brake() {
+    this.drop(j=>j.opts.key===motionKey)
+    if (this.moving) {
+      this.moving=false
+      this.send(cmd.roll(0,this.heading),{now:true,clear:true})
+      this.resume?.()
+    }
+  }
+  react(id,raw=false) {
+    if(this.legacy) return this.pattern([7,8,16,31,45,47,48].includes(id)?'alarm':'pulse',id)
+    if(!this.r2 && !raw)id=toGB[id]??2
+    if(this.performing)this.cancelReaction()
+    this.brake()
+    if(this.stance===3) this.endWaddle()
+    this.stance=0
+    this.performing=true
+    clearTimeout(this.actionTimer)
+    this.send(cmd.reaction(id),{key:'reaction',fallback:[cmd.stopAnimation],duration:20000})
+    this.actionTimer=setTimeout(()=>{
+      this.performing=false
+      this.send(this.r2?cmd.queryLegs:cmd.battery,{silent:true,clear:true})
+    },12500)
+    this.report('state',this)
+  }
+  cancelReaction() {
+    this.performing=false
+    clearTimeout(this.actionTimer)
+    this.drop(j=>['reaction','pattern'].includes(j.opts.key))
+    if(this.patternActive) {
+      this.patternActive=false
+      if(this.stance===3)this.endWaddle()
+      if(this.r2) this.send(cmd.head(0),{clear:true})
+      else this.send(cmd.roll(0,this.heading),{now:true,clear:true})
+      this.send(cmd.defaultLights,{silent:true})
+    } else if(!this.legacy)this.send(cmd.stopAnimation,{now:true,clear:true})
+  }
+  // Original, bounded routines. Do not use the fall command in any sequence.
+  pattern(name,id=0) {
+    this.stop(false)
+    const dance=name==='dance', panic=name==='panic'||name==='alarm'
+    this.patternActive=this.performing=true
+    const count=dance?10:panic?7:4, interval=dance?405:355
+    if(this.r2) {
+      if(dance)this.setLegs(3)
+      const track=this.model==='D2'?(panic?3797:2600):(panic?3864:3914)
+      this.send(cmd.sound(track),{key:'sound'})
+    }
+    let i=0
+    const tick=()=>{
+      if(!this.patternActive||this.closed)return
+      if(i===count) {this.cancelReaction();this.report('state',this);return}
+      const rgb=panic?(i%2?[255,135,0]:[255,0,15]):(i%2?[32,104,255]:[0,255,170])
+      const sign=i%2?1:-1
+      const motion=this.r2?cmd.head(sign*(panic?78:45)):cmd.roll(0,this.heading+sign*(dance?65:20+id%4*10))
+      if(this.legacy)motion.push(2) // v1 heading calibration with zero forward speed
+      const fallback=this.r2?[cmd.legs(0),cmd.head(0)]:[cmd.roll(0,this.heading)]
+      this.send(motion,{key:'pattern',fallback,duration:1450})
+      this.setLight(rgb,rgb,i%2?255:50,i%2?0:255)
+      i++
+      this.actionTimer=setTimeout(tick,interval)
+    }
+    tick()
+    this.report('state',this)
+  }
+  stop(all=false) {
+    this.drop(j=>!j.opts.clear && !j.opts.cleanup && (!j.opts.ack || j.opts.key==='legs'))
+    if(this.readyAt===Infinity) {this.stance=0;this.readyAt=0}
+    if(this.stance===3) this.endWaddle()
+    if(this.performing) this.cancelReaction()
+    this.brake()
+    if(all && this.r2) this.send(cmd.stopAudio,{silent:true})
+    this.resume?.()
+  }
+  async close(sleep=false) {
+    if(this.closed || this.closing) return
+    this.closing=true
+    if(this.active) {
+      this.stop(true)
+      this.active=false
+      await Promise.race([this.send(sleep?cmd.sleep:cmd.stream(false),{silent:true}),delay(850)])
+    }
+    this.closed=true
+    clearTimeout(this.actionTimer)
+    clearTimeout(this.waddleTimer)
+    this.drop(()=>true)
+    for(const {timer,opts,finishError} of this.pending.values()) {
+      clearTimeout(timer)
+      if(opts.ack) finishError('Droid disconnected')
+    }
+    this.pending.clear()
+    await this.transport.call('close',{id:this.id}).catch(()=>{})
+  }
+}
