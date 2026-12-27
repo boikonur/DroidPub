@@ -11,6 +11,7 @@ const $=id=>document.getElementById(id)
 const all=(selector,root=document)=>[...root.querySelectorAll(selector)]
 const devices=new Map(), robots=new Map(), keys=new Set()
 const native=globalThis.droidTransport??new WindowsTransport(), demo=new DemoTransport()
+let lastChassis='wheels'
 let virtual=false, scanning=false, scanMessage='', target='D2', page='drive', tab='Reactions'
 let toastTimer, manualTimer, pointer, lastManual=0, angle=0, direction=null
 const modelName=model=>models[model]||'All'
@@ -18,18 +19,18 @@ const round=()=>['BB','GB'].includes(target)
 const forR2=()=>selected().filter(r=>r.r2)
 const quick=()=>round()? [22,'dance','panic',21,16,12]:[22,'dance','panic',15,21,14]
 const live=()=>[...robots.values()].filter(r=>r.active&&!r.closing)
-let depotId=''
-const depot=()=>page==='depot'
+const depot=()=>target.startsWith('DD:')
 const depotUnits=()=>live().filter(r=>r.model==='DD')
-const activeDepot=()=>depotUnits().find(r=>r.id===depotId)||depotUnits()[0]
+const depotKey=r=>'DD:'+r.id
+const activeDepot=()=>depotUnits().find(r=>depotKey(r)===target)
+const profile=()=>activeDepot()?.profile??({'DD:wheels':'wheels','DD:ball':'ball'}[target]||'')
 const selected=()=>depot()?[activeDepot()].filter(Boolean):live().filter(r=>r.model!=='DD'&&(target==='both'||target===r.model))
 const primary=()=>selected()[0]
 const charged=r=>['Charged','Charging','Critical'].includes(r.battery)
 const dialog=$('modal')
 const choice=(obj,chosen)=>Object.entries(obj).map(([v,s])=>`<option value="${v}" ${String(chosen)===v?'selected':''}>${s}</option>`).join('')
 const modes=installModes({$,icon,selected,primary,need,stop,toast,choice,send,readSpeed:()=>Number($('speed').value),isDemo:()=>virtual})
-const panel=depotPanel({$,icon,choice,need,toast,release,current:activeDepot,refresh})
-$('depotTarget').onchange=e=>{stop(false);depotId=e.target.value;refresh()}
+const panel=depotPanel({$,icon,choice,need,toast,release,current:activeDepot,refresh,profile})
 
 function toast(text,ms=2600) {
   clearTimeout(toastTimer)
@@ -81,17 +82,45 @@ function activate(id,value,attr) {
     el.setAttribute('aria-pressed',active)
   }
 }
-function refresh() {
-  const group=selected(), first=group[0], count=live().length-depotUnits().length
-  activate('targets',target,'target')
-  $('depotTarget').hidden=$('depotControls').hidden=!depot()
-  $('targets').hidden=$('spheroControls').hidden=$('aim').hidden=depot()
-  if(depot()) {
-    $('depotTarget').replaceChildren(...depotUnits().map(r=>new Option('Droid Depot · '+r.name,r.id)))
-    if(!first)$('depotTarget').add(new Option('Droid Depot',''))
-    $('depotTarget').value=first?.id||''
-    panel.update()
+function renderFleet(){
+  const units=depotUnits()
+  const tiles=Object.entries(models).map(([key,title])=>[key,title,'Sphero',key,live().some(r=>r.model===key)])
+  for(const [type,label,image] of [['wheels','R / C','D2'],['ball','BB','BB']]){
+    const matches=units.filter(r=>r.profile===type)
+    if(!matches.length)tiles.push(['DD:'+type,label,'Depot',image,false])
+    for(const unit of matches)tiles.push([depotKey(unit),label,virtual?'Depot':'Depot · '+unit.name.slice(3),image,true])
   }
+  for(const unit of units.filter(r=>!r.profile))tiles.push([depotKey(unit),unit.name,'Depot',null,true])
+  tiles.push(['both','All','Sphero',null,false])
+  const signature=JSON.stringify(tiles)
+  if($('targets').dataset.signature!==signature){
+    $('targets').dataset.signature=signature
+    $('targets').replaceChildren(...tiles.map(([key,title,family,image,online])=>{
+      const el=document.createElement('button')
+      el.dataset.target=key
+      el.classList.toggle('linked',online&&!virtual)
+      el.innerHTML=(image?photo(image):icon(key==='both'?'both':'depot'))+'<span><small>'+family+'</small>'+title+'</span>'
+      el.onclick=()=>choose(key)
+      return el
+    }))
+  }
+  activate('targets',target,'target')
+  for(const el of all('[data-page]')){
+    el.disabled=depot()&&el.dataset.page!=='drive'
+    el.title=el.disabled?'Select a Sphero droid to use this mode':''
+  }
+}
+function refresh() {
+  if(depot()&&!activeDepot()){
+    const slot=profile()||lastChassis
+    const match=depotUnits().find(r=>r.profile===slot)
+    target=match?depotKey(match):'DD:'+slot
+  }
+  const group=selected(), first=group[0], count=live().length-depotUnits().length
+  renderFleet()
+  $('depotControls').hidden=!depot()
+  $('spheroControls').hidden=$('aim').hidden=depot()
+  if(depot()){lastChassis=profile()||lastChassis;panel.update()}
   $('status').className=virtual?'sim':first?'live':''
   $('status').textContent=virtual?'Demo mode':target==='both'?count+' connected':first?[first.battery||'Connected',first.voltage].filter(Boolean).join(' · '):'Offline'
   if(depot()&&!virtual)$('status').textContent=first?(first.confirmed?'Connected':'GATT connected'):'Offline'
@@ -121,8 +150,9 @@ function refresh() {
 function choose(model) {
   if(target!==model) stop(false)
   target=model
+  if(depot())switchPage('drive')
   refresh()
-  effects()
+  if(!depot())effects()
 }
 function report(type,r,message) {
   if(robots.get(r.id)!==r) return
@@ -164,8 +194,8 @@ async function attach(transport,d) {
   try {
     await r.open()
     if(!virtual) {
-      if(r.model==='DD') {depotId=r.id;switchPage('depot')}
-      else {target=r.model;if(depot())switchPage('drive');effects()}
+      if(r.model==='DD') {target=depotKey(r);switchPage('drive')}
+      else {target=r.model;effects()}
     }
     refresh()
   } catch(e) {
@@ -267,19 +297,17 @@ function help() {
     <h3>Keyboard controls</h3><div class="stack small">${[['W A S D / arrows','Drive'],['Q / E','Turn the dome'],['C','Center dome'],['1 – 6','Quick reactions'],['Space / Esc','Stop all']].map(([a,b])=>'<div class="row"><b>'+a+'</b>'+b+'</div>').join('')}</div>
     <p>Some reactions travel. Supervise automatic modes. Bluetooth stops are best effort and cannot reach a disconnected robot. Routes are timed and may drift.</p>
     <p>Demo mode tests controls without connecting. R2 units play onboard audio. BB-8 uses custom light and turn reactions. BB-9E uses its own animation bank. Dance and Panic are custom routines. Cinema uses your local movie and cues. Explore uses an original virtual ship.</p>
-    <h3>Galaxy’s Edge</h3><p>Choose Depot, connect, then choose the chassis. The pad turns left and right relative to the droid. Down backs up. The Sphero group and automatic modes use only Sphero droids.</p>
-    <small>Independent remote for Sphero and Droid Depot · v1.1</small>`)
+    <h3>Galaxy’s Edge</h3><p>Connect a Depot droid, then set its chassis. Choose its tile above the drive pad. Down backs up. The Sphero group and automatic modes use only Sphero droids.</p>
+    <small>Independent remote for Sphero and Droid Depot · v1.2</small>`)
 }
 $('help').onclick=$('shortcuts').onclick=help
-$('targets').innerHTML=[...Object.keys(models),'both'].map(v=>`<button data-target="${v}">${v==='both'?icon('both'):photo(v)}${modelName(v)}</button>`).join('')
-for(const el of all('[data-target]')) el.onclick=()=>choose(el.dataset.target)
-$('modes').innerHTML=['Drive','Routes','Patrol','Interact','Cinema','Explore','Depot'].map(s=>`<button data-page="${s.toLowerCase()}">${icon(s.toLowerCase())}${s}</button>`).join('')
+$('modes').innerHTML=['Drive','Routes','Patrol','Interact','Cinema','Explore'].map(s=>`<button data-page="${s.toLowerCase()}">${icon(s.toLowerCase())}${s}</button>`).join('')
 for(const el of all('[data-page]')) el.onclick=()=>switchPage(el.dataset.page)
 function switchPage(next) {
   if(page===next) return
   pauseMotion()
   page=next
-  for(const view of all('.page')) view.hidden=view.id!==(depot()?'drive':page)
+  for(const view of all('.page')) view.hidden=view.id!==page
   activate('modes',page,'page')
   modes.enter(page)
   refresh()
@@ -313,7 +341,7 @@ function updatePad(x,y) {
   driveTick()
 }
 function driveTick() {
-  if(!direction || dialog.open || (page!=='drive'&&!depot())) return
+  if(!direction || dialog.open || page!=='drive') return
   const now=performance.now()
   if(now-lastManual<110) return
   lastManual=now
@@ -529,7 +557,7 @@ window.addEventListener('keydown',e=>{
     if(!e.repeat)stop()
     return
   }
-  if(dialog.open||(page!=='drive'&&!depot())||e.altKey||e.ctrlKey||e.metaKey)return
+  if(dialog.open||page!=='drive'||e.altKey||e.ctrlKey||e.metaKey)return
   if(e.target.matches?.('select,input') && key.startsWith('Arrow'))return
   if(e.repeat){if(movement.includes(key))e.preventDefault();return}
   if(key==='Shift')keys.add(key)

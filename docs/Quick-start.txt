@@ -1,8 +1,8 @@
-DroidDeck 1.1   /   Windows x64
+DroidDeck 1.2   /   Windows x64
 Independent Bluetooth remote for Sphero and Galaxy's Edge Droid Depot
 
 GALAXY'S EDGE
-1. Choose Depot. Switch off the handheld remote, close other control apps
+1. Choose a Depot tile on Drive. Switch off the handheld remote, close other control apps
    and restart the droid. Choose Connect. Look for Droid Depot and DD-
    followed by the last four digits of its Bluetooth address.
 2. Select your droid and close the connection window. GATT connected means
@@ -14,7 +14,7 @@ GALAXY'S EDGE
 4. On wheeled units, Q and E nudge the dome and C requests centering.
    Lights and sounds vary with hardware, accessories and personality chip.
 5. To connect a second Depot unit, open Devices and repeat. Switch between
-   them with the selector above the pad. Each has its own chassis setting.
+   them with the same tiles as the Sphero droids. Each has its own chassis setting.
    Switch units only while stopped. Stop all covers both families.
 6. Sphero All, Routes, Patrol, Interact, Cinema and Explore only address
    Sphero models. Depot devices have a separate manual remote.
