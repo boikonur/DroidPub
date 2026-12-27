@@ -159,3 +159,4 @@ footer,.foot{color:#b6cadd}
   #targets .picDepot-RC{padding:2px}
   #targets .linked[data-target^="DD:"] span{white-space:normal}
 }
+#targets button.linked[data-target^="DD:"]:after{top:1px;right:1px;width:6px;height:6px}
