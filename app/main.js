@@ -75,8 +75,8 @@ function need(move=false) {
     return false
   }
   if(move && group.some(charged)) {
-    toast('Unplug the charging cable and check battery status before driving.')
-    group.forEach(r=>r.send(cmd.battery))
+    toast(group.some(r=>r.battery==='Critical')?'Critical battery. Stop and recharge.':'Unplug the charging cable and check battery status before driving.')
+    group.forEach(r=>r.poll?.())
     return false
   }
   return true
@@ -132,6 +132,11 @@ function refresh() {
   if(depot()){lastChassis=profile()||lastChassis;panel.update()}
   $('status').className=virtual?'sim':first?'live':''
   $('status').textContent=virtual?'Demo mode':target==='both'?count+' connected':first?[first.battery||'Connected',first.voltage].filter(Boolean).join(' · '):'Offline'
+  if(!virtual&&target==='both'){
+    const warning=group.find(r=>r.battery==='Critical')||group.find(r=>r.battery==='Low')
+    if(warning)$('status').textContent=warning.name+' · '+warning.battery
+  }
+  $('status').title=group.filter(r=>r.r2).map(r=>r.name+' · Power: '+(r.powerState||'pending')+' · Voltage state: '+(r.voltageState||'unavailable')+' · Last sample: '+(r.voltage||'pending')).join('\n')
   if(depot()&&!virtual)$('status').textContent=first?(first.confirmed?'Connected':'GATT connected'):'Offline'
   $('demo').hidden=!virtual && !!robots.size
   $('demo').textContent=virtual?'Exit demo':'Try demo'
@@ -320,7 +325,7 @@ function help() {
     <p>Some reactions travel. Supervise automatic modes. Bluetooth stops are best effort and cannot reach a disconnected robot. Routes are timed and may drift.</p>
     <p>Demo mode tests controls without connecting. R2 units play onboard audio. BB-8 uses custom light and turn reactions. BB-9E uses its own animation bank. Dance and Panic are custom routines. Cinema uses your local movie and cues. Explore uses an original virtual ship.</p>
     <h3>Galaxy’s Edge</h3><p>Connect a Depot droid, then set its chassis. Choose its tile above the drive pad. Down backs up. The Sphero group and automatic modes use only Sphero droids.</p>
-    <small>Independent remote for Sphero and Droid Depot · v1.6.2</small>`)
+    <small>Independent remote for Sphero and Droid Depot · v1.6.3</small>`)
 }
 $('help').onclick=$('shortcuts').onclick=help
 $('modes').innerHTML=['Drive','Routes','Patrol','Interact','Cinema','Explore'].map(s=>`<button data-page="${s.toLowerCase()}">${icon(s.toLowerCase())}${s}</button>`).join('')

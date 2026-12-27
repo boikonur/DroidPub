@@ -94,6 +94,7 @@ export class DemoTransport {
       case 1703: out=[0]; break
       case 1723: setTimeout(()=>reply(frame([17,24,0,7,0,1,0,86],255,8)),32); break
       case 1904: out=[3]; break
+        case 1923: out=[1]; break
       case 1903: out=[1,147]; break
       case 2609: out=[r.volume]; break
       case 2608: r.volume=data[0]; break
