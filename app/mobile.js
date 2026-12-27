@@ -4,7 +4,7 @@ const v1=suffix=>'22bb746f-'+suffix+'-7554-2d6f-726568705327'
 const v2=prefix=>prefix+'-574f-4f20-5370-6865726f2121'
 const view=bytes=>new DataView(Uint8Array.from(bytes).buffer)
 const ascii=text=>Array.from(new TextEncoder().encode(text))
-const profiles={
+export const profiles={
   depot:{service:'09b600a0-3e42-41fc-b474-e9c0c8f0c801',tx:'09b600b1-3e42-41fc-b474-e9c0c8f0c801',rx:'09b600b0-3e42-41fc-b474-e9c0c8f0c801',init:[]},
   classic:{service:v1('2ba0'),tx:v1('2ba1'),rx:v1('2ba6'),init:[
     [v1('2bb0'),v1('2bbd'),ascii('011i3')],[v1('2bb0'),v1('2bb2'),[7]],[v1('2bb0'),v1('2bbf'),[1]]

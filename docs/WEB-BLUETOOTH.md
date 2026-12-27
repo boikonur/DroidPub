@@ -1,0 +1,23 @@
+# Web Bluetooth
+
+[Launch DroidDeck](https://boikonur.github.io/DroidDeck/) in a regular Chrome or Edge tab on Windows or Chrome on Android. iPhone Safari can use demo mode. Direct Bluetooth requires a browser that exposes the Web Bluetooth API. No installation, BLE relay or GitHub login is needed.
+
+1. Place the droid on clear, level flooring and unplug the charging cable. Wake the droid and close any other connected app, including DroidDeck for Windows. Turn off the handheld remote for Droid Depot.
+2. Open **Connect**, then **Choose droid**. Select one droid in the browser picker and allow the connection. Canceling the picker sends no commands.
+3. Check the name in DroidDeck and press **Connect**. Connecting can trigger startup behavior. Check the battery reading and use low speed first.
+4. For Depot, select the correct wheel or ball chassis after connecting. For Sphero, set forward before driving. Repeat the picker for each additional droid. Sphero All affects connected Sphero models only.
+5. Release the controls to brake. Stop before changing tabs, switching apps or locking the screen. Use **Devices → Disconnect** when finished.
+
+A supported browser still needs OS Bluetooth permissions and an available BLE adapter. If selection fails, check site permissions and close other apps using the droid. An unnamed device can be hard to identify. Grant access only to devices you recognize.
+
+## Limits
+
+The web adapter uses direct GATT, requests only the services required by the supported profiles and keeps device handles in memory. The browser manages saved permissions. The Windows host retains its native transport. Firmware readouts are available in the browser. Package download and verification use the Windows app.
+
+Commands are serialized per droid. Releasing controls and losing focus request a stop. A JavaScript timer attempts fallback brake packets when motion updates cease. Browser suspension, radio loss, closing the tab or a stalled GATT write can prevent delivery. This is not an independent hardware watchdog. Supervise motion and stay away from stairs and edges.
+
+## Development
+
+Serve the app directory at localhost, for example with `python -m http.server 8080 --bind 127.0.0.1 --directory app`. Open http://localhost:8080/ on that computer. Remote devices require HTTPS. Run `npm test` for protocol tests and simulated Web Bluetooth GATT tests. Physical browser connections still require device verification.
+
+The published site uses only the public repository's app directory on the gh-pages branch. Deploy from the public checkout using `git subtree push --prefix app origin gh-pages`. Do not deploy from private checkouts.

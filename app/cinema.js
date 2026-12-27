@@ -130,7 +130,7 @@ export function installCinema({$,selected,need,toast,choice,icon}) {
   }
   video.onplay=video.onpause=render
   video.onseeking=()=>{last=video.currentTime-0.1;lastPeak=video.currentTime}
-  video.onerror=()=>{cancel();toast('Windows could not play this file. Try an H.264 MP4.')}
+  video.onerror=()=>{cancel();toast('This device could not play the file. Try an H.264 MP4.')}
   $('peaks').onchange=()=>{
     if(!context) {
       context=new AudioContext()

@@ -1,5 +1,7 @@
 # DroidDeck
 
+[Open DroidDeck in your browser](https://boikonur.github.io/DroidDeck/) · [Bluetooth setup](docs/WEB-BLUETOOTH.md)
+
 [MIT code license](LICENSE) · [Release history](HISTORY.md)
 
 This independent project uses model badges, the original reaction icons and a photo-based app icon. See [artwork credits](ARTWORK.md) for assets excluded from the MIT license. No firmware packages, prerecorded sounds or archived movie timelines are included. The iPhone adapter is a prototype. The current build runs on Windows.

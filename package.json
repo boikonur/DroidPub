@@ -4,5 +4,5 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "scripts": { "test": "node tests/test.js" }
+  "scripts": { "test": "node tests/test.js && node tests/webble.js" }
 }
