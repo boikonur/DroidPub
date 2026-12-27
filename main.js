@@ -1,7 +1,8 @@
 import { cmd, degrees, clamp } from './protocol.js'
 import { Robot } from './controller.js'
 import { WindowsTransport, DemoTransport } from './transport.js'
-import { models,photo,bb9,isR2 } from './models.js'
+import { models,photo,bb9 } from './models.js'
+import { DepotUnit,depotPanel } from './depot.js'
 import { icon, padFace } from './graphics.js'
 import { emotes, movie, other, sounds } from './catalog.js'
 import { installModes } from './modes.js'
@@ -17,12 +18,18 @@ const round=()=>['BB','GB'].includes(target)
 const forR2=()=>selected().filter(r=>r.r2)
 const quick=()=>round()? [22,'dance','panic',21,16,12]:[22,'dance','panic',15,21,14]
 const live=()=>[...robots.values()].filter(r=>r.active&&!r.closing)
-const selected=()=>live().filter(r=>target==='both'||target===r.model)
+let depotId=''
+const depot=()=>page==='depot'
+const depotUnits=()=>live().filter(r=>r.model==='DD')
+const activeDepot=()=>depotUnits().find(r=>r.id===depotId)||depotUnits()[0]
+const selected=()=>depot()?[activeDepot()].filter(Boolean):live().filter(r=>r.model!=='DD'&&(target==='both'||target===r.model))
 const primary=()=>selected()[0]
 const charged=r=>['Charged','Charging','Critical'].includes(r.battery)
 const dialog=$('modal')
 const choice=(obj,chosen)=>Object.entries(obj).map(([v,s])=>`<option value="${v}" ${String(chosen)===v?'selected':''}>${s}</option>`).join('')
 const modes=installModes({$,icon,selected,primary,need,stop,toast,choice,send,readSpeed:()=>Number($('speed').value),isDemo:()=>virtual})
+const panel=depotPanel({$,icon,choice,need,toast,release,current:activeDepot,refresh})
+$('depotTarget').onchange=e=>{stop(false);depotId=e.target.value;refresh()}
 
 function toast(text,ms=2600) {
   clearTimeout(toastTimer)
@@ -49,6 +56,11 @@ dialog.onclick=e=>{
 }
 function need(move=false) {
   const group=selected()
+  if(depot()){
+    if(!group.length){if(!dialog.open)connections();return false}
+    if(move&&!group[0].profile){toast('Choose the Droid Depot chassis before moving.');return false}
+    return true
+  }
   if(group.length<(target==='both'?2:1)) {
     if(!dialog.open) connections()
     toast(virtual?'Choose an available demo droid.':target==='both'?'Connect at least two droids for group control.':'Connect '+modelName(target)+' or try demo mode.')
@@ -70,14 +82,24 @@ function activate(id,value,attr) {
   }
 }
 function refresh() {
-  const group=selected(), first=group[0], count=live().length
+  const group=selected(), first=group[0], count=live().length-depotUnits().length
   activate('targets',target,'target')
+  $('depotTarget').hidden=$('depotControls').hidden=!depot()
+  $('targets').hidden=$('spheroControls').hidden=$('aim').hidden=depot()
+  if(depot()) {
+    $('depotTarget').replaceChildren(...depotUnits().map(r=>new Option('Droid Depot · '+r.name,r.id)))
+    if(!first)$('depotTarget').add(new Option('Droid Depot',''))
+    $('depotTarget').value=first?.id||''
+    panel.update()
+  }
   $('status').className=virtual?'sim':first?'live':''
   $('status').textContent=virtual?'Demo mode':target==='both'?count+' connected':first?[first.battery||'Connected',first.voltage].filter(Boolean).join(' · '):'Offline'
+  if(depot()&&!virtual)$('status').textContent=first?(first.confirmed?'Connected':'GATT connected'):'Offline'
   $('demo').hidden=!virtual && !!robots.size
   $('demo').textContent=virtual?'Exit demo':'Try demo'
-  $('connect').innerHTML=icon('bluetooth')+(count&&!virtual?'Devices · '+count:'Connect')
+  $('connect').innerHTML=icon('bluetooth')+(live().length&&!virtual?'Devices · '+live().length:'Connect')
   $('activity').innerHTML=icon(virtual?'play':first?'bluetooth':'drive',16)+(virtual?'Demo mode · No Bluetooth commands sent':first?group.map(r=>r.name).join(' + ')+' · Connected':'Drag to drive or use WASD and arrow keys')
+  if(depot()){showDevices();return}
   const groupArt=target==='both'?(group.length?group.map(r=>r.model):['D2','Q5']):[target]
   if($('headArt').dataset.model!==groupArt.join()) {
     $('headArt').innerHTML=groupArt.map(photo).join('')
@@ -119,7 +141,7 @@ function report(type,r,message) {
 }
 function receive(event) {
   const {kind,id,name,rssi,reason,data}=event
-  if(kind==='found' && scanning && /^(D2|Q5|GB|BB)-[a-z0-9_-]+$/i.test(name)) {
+  if(kind==='found' && scanning && /^(D2|Q5|GB|BB|DD)-[a-z0-9_-]+$/i.test(name)) {
     if(devices.has(id))return
     devices.set(id,{id,name:name.toUpperCase(),rssi})
     showDevices()
@@ -135,13 +157,16 @@ function receive(event) {
 native.event=demo.event=receive
 
 async function attach(transport,d) {
-  const r=new Robot(transport,d,report)
-  if([...robots.values()].some(other=>other.model===r.model)) return
+  const r=d.name.startsWith('DD-')?new DepotUnit(transport,d,report):new Robot(transport,d,report)
+  if(robots.has(r.id)||r.model!=='DD'&&[...robots.values()].some(other=>other.model===r.model)) return
   robots.set(d.id,r)
   refresh()
   try {
     await r.open()
-    if(!virtual) {target=r.model;effects()}
+    if(!virtual) {
+      if(r.model==='DD') {depotId=r.id;switchPage('depot')}
+      else {target=r.model;if(depot())switchPage('drive');effects()}
+    }
     refresh()
   } catch(e) {
     if(robots.get(d.id)===r) {
@@ -172,7 +197,11 @@ async function toggleDemo() {
     virtual=false
   } else {
     virtual=true
-    await Promise.all(Object.keys(models).map(id=>attach(demo,{id,name:id+'-DEMO'})))
+    await Promise.all([
+      ...Object.keys(models).map(id=>attach(demo,{id,name:id+'-DEMO'})),
+      attach(demo,{id:'DD-R',name:'DD-WHEELS',profile:'wheels'}),
+      attach(demo,{id:'DD-BB',name:'DD-BALL',profile:'ball'})
+    ])
   }
   refresh()
   $('demo').disabled=false
@@ -199,19 +228,20 @@ function showDevices() {
   $('devices').innerHTML=[...list.values()].map(({id,name,rssi})=>{
     const r=robots.get(id)
     const info=r?(r.closing?'Disconnecting…':r.active?([r.battery,r.voltage].filter(Boolean).join(' · ')||'Connected'):'Connecting…'):rssi+' dBm'
-    const busy=[...robots.values()].some(v=>v.model===name.slice(0,2))
+    const dd=name.startsWith('DD-')
+    const busy=!!r||(!dd&&[...robots.values()].some(v=>v.model===name.slice(0,2)))
     const key=encodeURIComponent(id)
-    return `<div class="device">${photo(name.slice(0,2))}<div><b>${name}</b><br><small>${info}</small></div>
-      ${r?.active?'<button title="Sleep and disconnect" aria-label="Sleep and disconnect" data-sleep="'+key+'" class="bare">'+icon('sleep')+'</button><button data-unlink="'+key+'">Disconnect</button>':'<button class="primary" data-link="'+key+'" '+(busy?'disabled':'')+'>Connect</button>'}</div>`
+    return `<div class="device">${dd?icon('depot',32):photo(name.slice(0,2))}<div><b>${dd?'Droid Depot · ':''}${name}</b><br><small>${info}</small></div>
+      ${r?.active?(dd?'':'<button title="Sleep and disconnect" aria-label="Sleep and disconnect" data-sleep="'+key+'" class="bare">'+icon('sleep')+'</button>')+'<button data-unlink="'+key+'">Disconnect</button>':'<button class="primary" data-link="'+key+'" '+(busy?'disabled':'')+'>Connect</button>'}</div>`
   }).join('')
 }
 function connections() {
   if(virtual) {
-    modal('Demo mode','<p>Both models are simulated. Exit demo mode to scan for real droids.</p><button id="leaveDemo" class="primary">Exit demo and scan</button>')
+    modal('Demo mode','<p>All models are simulated. Exit demo mode to scan for real droids.</p><button id="leaveDemo" class="primary">Exit demo and scan</button>')
     $('leaveDemo').onclick=async()=>{await toggleDemo();connections()}
     return
   }
-  modal('Bluetooth devices',`<p>Wake your droids and close other apps using them. Look for <b>D2-</b>, <b>Q5-</b>, <b>BB-</b> or <b>GB-</b> in the list. Connecting will wake the droid.</p>
+  modal('Bluetooth devices',`<p>Wake the droid and close any connected apps. Sphero models start with <b>D2-, Q5-, BB-</b> or <b>GB-</b>. For Galaxy’s Edge, turn off the handheld remote and look for <b>Droid Depot · DD-</b>. Connecting can wake a droid.</p>
     <div class="row"><small id="scanStatus"></small><button id="scan" class="link">${icon('refresh')} Scan again</button></div>
     <div id="devices" class="stack"></div><button id="useDemo">Try demo mode</button>`,true)
   $('scan').onclick=scan
@@ -227,29 +257,32 @@ function connections() {
 }
 $('connect').onclick=connections
 setInterval(()=>{for(const r of live()) if(!r.moving&&!r.performing) {
-  r.poll()
+  r.poll?.()
 }},30000)
 
 function help() {
   modal('Using DroidDeck',`<h3>Connect and aim</h3>
-    <p>Enable Bluetooth in Windows. Place each unplugged droid on clear, level flooring away from stairs. Choose Connect, then select the advertised name. All controls every connected model. Aim each separately and leave space between them.</p>
+    <p>Enable Bluetooth in Windows. Place each unplugged droid on clear, level flooring away from stairs. Choose Connect, then select the advertised name. All controls the connected Sphero models together. Aim each separately and leave space between them.</p>
     <p>Face the droid away from you and press Set forward. Drag the pad or hold a direction. The third leg deploys before driving. Release to brake. Point down to turn around, or hold Shift while driving to back up.</p>
     <h3>Keyboard controls</h3><div class="stack small">${[['W A S D / arrows','Drive'],['Q / E','Turn the dome'],['C','Center dome'],['1 – 6','Quick reactions'],['Space / Esc','Stop all']].map(([a,b])=>'<div class="row"><b>'+a+'</b>'+b+'</div>').join('')}</div>
     <p>Some reactions travel. Supervise automatic modes. Bluetooth stops are best effort and cannot reach a disconnected robot. Routes are timed and may drift.</p>
     <p>Demo mode tests controls without connecting. R2 units play onboard audio. BB-8 uses custom light and turn reactions. BB-9E uses its own animation bank. Dance and Panic are custom routines. Cinema uses your local movie and cues. Explore uses an original virtual ship.</p>
-    <small>Independent remote for Sphero R2-D2, R2-Q5, BB-8 and BB-9E · v1.0</small>`)
+    <h3>Galaxy’s Edge</h3><p>Choose Depot, connect, then choose the chassis. The pad turns left and right relative to the droid. Down backs up. The Sphero group and automatic modes use only Sphero droids.</p>
+    <small>Independent remote for Sphero and Droid Depot · v1.1</small>`)
 }
 $('help').onclick=$('shortcuts').onclick=help
 $('targets').innerHTML=[...Object.keys(models),'both'].map(v=>`<button data-target="${v}">${v==='both'?icon('both'):photo(v)}${modelName(v)}</button>`).join('')
 for(const el of all('[data-target]')) el.onclick=()=>choose(el.dataset.target)
-$('modes').innerHTML=['Drive','Routes','Patrol','Interact','Cinema','Explore'].map(s=>`<button data-page="${s.toLowerCase()}">${icon(s.toLowerCase())}${s}</button>`).join('')
-for(const el of all('[data-page]')) el.onclick=()=>{
-  if(page===el.dataset.page) return
-  stop(false)
-  page=el.dataset.page
-  for(const view of all('.page')) view.hidden=view.id!==page
+$('modes').innerHTML=['Drive','Routes','Patrol','Interact','Cinema','Explore','Depot'].map(s=>`<button data-page="${s.toLowerCase()}">${icon(s.toLowerCase())}${s}</button>`).join('')
+for(const el of all('[data-page]')) el.onclick=()=>switchPage(el.dataset.page)
+function switchPage(next) {
+  if(page===next) return
+  pauseMotion()
+  page=next
+  for(const view of all('.page')) view.hidden=view.id!==(depot()?'drive':page)
   activate('modes',page,'page')
   modes.enter(page)
+  refresh()
 }
 for(const el of all('[data-icon]')) el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon))
 activate('modes','drive','page')
@@ -280,13 +313,13 @@ function updatePad(x,y) {
   driveTick()
 }
 function driveTick() {
-  if(!direction || dialog.open || page!=='drive') return
+  if(!direction || dialog.open || (page!=='drive'&&!depot())) return
   const now=performance.now()
   if(now-lastManual<110) return
   lastManual=now
   if(selected().some(charged)) return release()
   const speed=Math.max(1,Math.round($('speed').value*2.55*direction.strength))
-  if(selected().map(r=>r.prepare()).some(ms=>ms>0)) {
+  if(!depot()&&selected().map(r=>r.prepare()).some(ms=>ms>0)) {
     $('heading').textContent='Deploying…'
     return
   }
@@ -496,13 +529,18 @@ window.addEventListener('keydown',e=>{
     if(!e.repeat)stop()
     return
   }
-  if(dialog.open||page!=='drive'||e.altKey||e.ctrlKey||e.metaKey)return
+  if(dialog.open||(page!=='drive'&&!depot())||e.altKey||e.ctrlKey||e.metaKey)return
+  if(e.target.matches?.('select,input') && key.startsWith('Arrow'))return
   if(e.repeat){if(movement.includes(key))e.preventDefault();return}
   if(key==='Shift')keys.add(key)
   if(movement.includes(key)&&pointer==null) {
     e.preventDefault()
     if(!need(true))return
     keys.add(key);steer()
+  }
+  if(depot()) {
+    if(['q','e','c'].includes(key)&&primary()?.profile==='wheels')panel.head(key==='c'?0:key==='q'?1:-1)
+    return
   }
   if(key==='q'||key==='e'||key==='c')head(key==='c'?0:angle+(key==='q'?-15:15))
   if(/^[1-6]$/.test(key))fire(quick()[Number(key)-1])

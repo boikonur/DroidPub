@@ -36,9 +36,9 @@ export class WindowsTransport {
 // This adapter has no access to the native Bluetooth bridge.
 export class DemoTransport {
   robots=new Map()
-  async call(op,{id,packet}={}) {
+  async call(op,{id,packet,model}={}) {
     if(op==='connect') {
-      this.robots.set(id,{head:0,stance:2,volume:128,x:0,y:0,yaw:0,speed:0})
+      this.robots.set(id,{model,head:0,stance:2,volume:128,x:0,y:0,yaw:0,speed:0})
       return
     }
     const r=this.robots.get(id)
@@ -52,6 +52,11 @@ export class DemoTransport {
       if (this.robots.get(id)!==r) return
       this.event({kind:'rx',id,data:bytes.slice(0,4)})
       this.event({kind:'rx',id,data:bytes.slice(4)})
+    }
+    if(r.model==='DD'){
+      if(packet[2]===1 && packet.length===4)this.event({kind:'rx',id,data:[35,0,129,64]})
+      r.packet=packet
+      return
     }
     if(packet[0]===255) {
       const [, ,did,cid,seq,,...data]=packet
