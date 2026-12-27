@@ -132,7 +132,8 @@ sim.call=(op,p)=>{
 const bots=Object.keys(models).map(id=>new Robot(sim,{id,name:id+'-TEST'},(type,r,m)=>reports.push([type,r.id,m])))
 sim.event=event=>bots.find(r=>r.id===event.id).receive(event.data)
 await Promise.all(bots.map(b=>b.open()))
-await wait(1150)
+// The simulated secondary firmware reply is asynchronous on busy CI runners.
+for(let n=0;n<100 && bots.some(b=>b.board==null || (!b.legacy && !b.secondary));n++)await wait(40)
 for(const b of bots)assert.deepEqual([b.firmware,b.boot,b.board],b.legacy?['4.63','4.8',1]:['1.2.259','2.0.5',0])
 for(const b of bots)assert.equal(b.secondary,b.legacy?undefined:'7.1.86')
 assert.ok(bots.every(b=>b.active && b.battery==='Good' && b.voltage==='4.03 V'))

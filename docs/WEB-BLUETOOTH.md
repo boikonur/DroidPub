@@ -20,4 +20,8 @@ Commands are serialized per droid. Releasing controls and losing focus request a
 
 Serve the app directory at localhost, for example with `python -m http.server 8080 --bind 127.0.0.1 --directory app`. Open http://localhost:8080/ on that computer. Remote devices require HTTPS. Run `npm test` for protocol tests and simulated Web Bluetooth GATT tests. Physical browser connections still require device verification.
 
-The published site uses only the public repository's app directory on the gh-pages branch. Deploy from the public checkout using `git subtree push --prefix app origin gh-pages`. Do not deploy from private checkouts.
+## Deployment
+
+[Validate and deploy](https://github.com/boikonur/DroidDeck/actions/workflows/pages.yml) runs on pull requests and pushes to main. It checks JavaScript, simulated Bluetooth and the interface in desktop and phone-sized Chrome windows. A successful main build publishes only the app directory. Pull requests cannot deploy. You can also run the workflow manually on main.
+
+To reproduce the checks locally, use Node 22 and installed Chrome. Run `npm ci --ignore-scripts`, `npm test` and `npm run test:browser`. The browser test uses a loopback server and a simulated chooser. It does not pair with a droid.

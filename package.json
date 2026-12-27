@@ -4,5 +4,11 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "scripts": { "test": "node tests/test.js && node tests/webble.js" }
+  "scripts": {
+    "test": "node tests/test.js && node tests/webble.js",
+    "test:browser": "node tests/browser.js"
+  },
+  "devDependencies": {
+    "playwright-core": "1.56.1"
+  }
 }

@@ -1,0 +1,61 @@
+import { chromium } from 'playwright-core'
+import { createServer } from 'node:http'
+import { readFile } from 'node:fs/promises'
+import { extname,resolve,sep } from 'node:path'
+import assert from 'node:assert/strict'
+
+// Mount at the same subpath as Pages. Never open a real Bluetooth chooser.
+const root=resolve('app')
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon'}
+const server=createServer(async(req,res)=>{
+  try {
+    const url=new URL(req.url,'http://localhost')
+    const file=resolve(root,decodeURIComponent(url.pathname.slice('/DroidDeck/'.length))||'index.html')
+    const mime=types[extname(file)]
+    if(!url.pathname.startsWith('/DroidDeck/')||!file.startsWith(root+sep)||!mime)throw Error('Invalid path')
+    const data=await readFile(file)
+    res.writeHead(200,{'Content-Type':mime})
+    res.end(data)
+  } catch {res.writeHead(404);res.end()}
+})
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+let browser
+try {
+  browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||'chrome',headless:true})
+  for(const viewport of [{width:1366,height:850},{width:390,height:844}]){
+    const page=await browser.newPage({viewport})
+    page.setDefaultTimeout(7500)
+    const errors=[]
+    page.on('pageerror',e=>errors.push(e.message))
+    page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())})
+    // Deterministic cancellation exercises the actual chooser integration without a radio.
+    await page.addInitScript(()=>Object.defineProperty(navigator,'bluetooth',{value:{
+      async requestDevice(options){
+        if(!options.filters.some(f=>f.namePrefix==='Q5-')||options.optionalServices.length!==5)
+          throw Error('Unexpected Bluetooth configuration')
+        throw new DOMException('Canceled','NotFoundError')
+      }
+    }}))
+    await page.goto('http://127.0.0.1:'+server.address().port+'/DroidDeck/')
+    assert.equal(await page.title(),'DroidDeck')
+    await page.click('#connect')
+    await page.click('#scan')
+    await page.getByText(/No droid selected/).waitFor()
+    await page.click('#useDemo')
+    await page.getByText('Exit demo',{exact:true}).waitFor()
+    for(const model of ['D2','Q5','BB','GB','both']){
+      await page.click('[data-target="'+model+'"]')
+      const icons=page.locator('#quick .emote img')
+      assert.equal(await icons.count(),9)
+      await icons.evaluateAll(images=>Promise.all(images.map(i=>i.decode())))
+    }
+    await page.click('#stop')
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Horizontal overflow at '+viewport.width)
+    assert.deepEqual(errors,[])
+    console.log('PASS',viewport.width,'px: app, chooser cancellation, demo, reaction icons and stop')
+    await page.close()
+  }
+} finally {
+  await browser?.close()
+  server.close()
+}
