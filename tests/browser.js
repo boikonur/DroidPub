@@ -53,7 +53,12 @@ try {
     for(const model of ['D2','Q5','BB','GB','both']){
       await page.click('[data-target="'+model+'"]')
       const icons=page.locator('#quick .emote img')
-      assert.equal(await icons.count(),9)
+      assert.equal(await icons.count(),11)
+      const family=['BB','GB'].includes(model)?'bb':'r2'
+      for(const action of ['dance','panic']){
+        const tile=page.locator('#quick [data-reaction="'+action+'"] img')
+        assert.equal(await tile.getAttribute('src'),'routines/'+family+'-'+action+'.svg')
+      }
       await icons.evaluateAll(images=>Promise.all(images.map(i=>i.decode())))
     }
     await page.click('#stop')

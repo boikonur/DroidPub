@@ -473,7 +473,7 @@ $('beacon').onclick=()=>{
 }
 $('bbScan').onclick=()=>fire(22)
 const labels={...emotes,14:'Fall',dance:'Dance',panic:'Panic',20:'Spin',23:'Sleep pose',28:'Patrol alarm',29:'Patrol hit',30:'Patrolling'}
-const badges={dance:['dance','#8d45d5'],panic:['alarm','#e75a22'],14:['fall','#de3945'],22:['scan','#2263e9'],12:['excited','#9653e3'],15:['laugh','#df8b08'],21:['yes','#049c77'],16:['no','#51688b'],7:['alarm','#e34951']}
+const badges={14:['fall','#de3945'],22:['scan','#2263e9'],12:['excited','#9653e3'],15:['laugh','#df8b08'],21:['yes','#049c77'],16:['no','#51688b'],7:['alarm','#e34951']}
 const soundList=['Hey','Chatty','Positive','Negative','Sad','Alarm']
 function reactionGrid(){
   const ids=target==='both'?groupGrid:grids[target]
@@ -485,7 +485,9 @@ function reactionGrid(){
 }
 function effectButton(id,name,kind='reaction') {
   const sprite=['reaction','gb','oval'].includes(kind)&&sprites[target==='both'?'D2':target]?.[id]
-  if(sprite)return '<button class="emote" data-'+kind+'="'+id+'"><img alt="" src="emotes/'+sprite+'.png"><span>'+name+'</span></button>'
+  const routine=kind==='reaction' && (id==='dance'||id==='panic')
+  const src=routine ? 'routines/'+(round()?'bb':'r2')+'-'+id+'.svg' : sprite && 'emotes/'+sprite+'.png'
+  if(src)return '<button class="emote" data-'+kind+'="'+id+'"><img alt="" src="'+src+'"><span>'+name+'</span></button>'
   const [symbol,color]=kind==='sound'?['wave','#2263e9']:badges[id]||['excited','#3563cc']
   return `<button data-${kind}="${id}" style="--color:${color}">${icon(symbol,22)}${name}</button>`
 }

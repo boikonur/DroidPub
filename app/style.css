@@ -287,7 +287,7 @@ nav{gap:clamp(10px,1.4vw,25px)}
 #quick:has(.original){padding-block:9px;gap:7px}
 .tiles.original{gap:6px}
 .tiles.routines{grid-template-columns:repeat(2,1fr);gap:6px}
-.tiles.routines button{padding:5px;flex-direction:row}
+.tiles.routines button.emote{padding:5px;flex-direction:row;gap:8px}
 @media(min-width:1000px) and (max-height:850px){
   .original button.emote img{width:30px;height:30px}
 }
@@ -296,6 +296,6 @@ nav{gap:clamp(10px,1.4vw,25px)}
 }
 @media(min-width:801px) and (max-height:900px){
   .original button.emote{flex-direction:row;padding:4px 2px;min-height:39px}
-  .original button.emote img{width:29px;height:29px}
+  .original button.emote img,.routines button.emote img{width:29px;height:29px}
   .column:has(.original) .domecard{padding-block:14px}
 }
