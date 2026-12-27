@@ -121,7 +121,8 @@ try {
     assert.deepEqual(await filters(),Array(6).fill('grayscale(1)'))
     assert.equal(await page.locator('#useDemo,#demo').count(),0)
     await page.click('#close')
-    for(const model of ['D2','Q5','BB','GB','both']){
+    assert.equal(await page.locator('[data-target="both"],[data-target="depotAll"]').count(),0)
+    for(const model of ['D2','Q5','BB','GB']){
       await page.click('[data-target="'+model+'"]')
       const icons=page.locator('#quick .emote img')
       const r2=['D2','Q5'].includes(model)
@@ -198,12 +199,17 @@ try {
     desktop.setDefaultTimeout(6000)
     await desktop.addInitScript(()=>{
       window.reactions=[]
+      window.depotSounds=[]
+      window.drives=[]
       window.droidTransport={bridge:{},async call(action,{id,packet}={}){
         if(action==='scan'){
           for(const tag of ['ONE','TWO'])this.event({kind:'found',id:tag,name:'D2-'+tag})
+          for(const tag of ['WHEEL','BALL'])this.event({kind:'found',id:tag,name:'DD-'+tag})
           this.event({kind:'scanEnd'})
         }
         if(action!=='write')return
+        if(packet[1]===66&&((packet[2]===5&&packet[5])||(packet[5]===5&&packet[7])))window.drives.push(id)
+        if(packet[1]===66&&packet[2]===15&&packet[6]===28)window.depotSounds.push(id)
         const [,,did,cid,seq]=packet
         if(did===19&&cid===13){
           const {frame}=await import('./protocol.js')
@@ -217,6 +223,7 @@ try {
     for(const id of ['ONE','TWO']){
       await desktop.click('[data-link="'+id+'"]')
       await desktop.locator('[data-unlink="'+id+'"]').waitFor()
+      assert.equal(await desktop.locator('[data-target="both"]').count(),id==='ONE'?0:1)
     }
     await desktop.click('#close')
     assert.equal(await desktop.locator('#targets .linked').count(),2)
@@ -228,10 +235,12 @@ try {
       await desktop.waitForFunction(n=>window.reactions.length>=n,expected.length)
       assert.deepEqual(await desktop.evaluate(()=>window.reactions.sort()),expected)
     }
-    await desktop.click('[data-target="D2:TWO"]')
+    assert.equal(await desktop.locator('#quick .emote img').count(),11)
     await desktop.evaluate(()=>window.droidTransport.event({kind:'lost',id:'TWO',reason:'Test'}))
     await desktop.locator('[data-target="D2"].active.linked').waitFor()
     assert.match(await desktop.locator('#status').getAttribute('title'),/D2-ONE/)
+    assert.equal(await desktop.locator('[data-target="both"]').count(),0)
+    assert.equal(await desktop.locator('#quick .emote img').count(),20)
     console.log('PASS',viewport.width,'px: two R2-D2 connections, individual and group commands, disconnect')
     await desktop.click('[data-page="patrol"]')
     await desktop.click('[data-target="DD:wheels"]')
@@ -240,6 +249,33 @@ try {
     await desktop.click('[data-page="visitor"]')
     assert.ok(await desktop.locator('#parkChip').isVisible())
     assert.ok(await desktop.locator('#parkPlace').isHidden())
+    await desktop.click('#close')
+    await desktop.click('#connect')
+    for(const [id,type] of [['WHEEL','wheels'],['BALL','ball']]){
+      await desktop.click('[data-link="'+id+'"]')
+      await desktop.locator('#depotType[open]').waitFor()
+      assert.equal(await desktop.locator('[data-target="depotAll"]').count(),0)
+      await desktop.click('[data-profile="'+type+'"]')
+      await desktop.locator('[data-target="DD:'+id+'"].active').waitFor({state:'attached'})
+    }
+    await desktop.click('#close')
+    assert.equal(await desktop.locator('[data-target="both"]').count(),0)
+    await desktop.click('[data-target="depotAll"]')
+    assert.equal(await desktop.locator('#status').innerText(),'2 connected')
+    assert.ok(await desktop.locator('#depotDome').isHidden())
+    await desktop.click('#depotNext')
+    await desktop.waitForFunction(()=>window.depotSounds.length>=2)
+    assert.deepEqual(await desktop.evaluate(()=>window.depotSounds.sort()),['BALL','WHEEL'])
+    await desktop.keyboard.down('w')
+    await desktop.waitForFunction(()=>new Set(window.drives).size===2)
+    await desktop.keyboard.up('w')
+    assert.deepEqual(await desktop.evaluate(()=>[...new Set(window.drives)].sort()),['BALL','WHEEL'])
+    await desktop.evaluate(()=>window.droidTransport.event({kind:'lost',id:'BALL',reason:'Test'}))
+    await desktop.locator('[data-target="DD:WHEEL"].active').waitFor()
+    assert.equal(await desktop.locator('[data-target="depotAll"]').count(),0)
+    assert.ok(await desktop.locator('#depotDome').isVisible())
+    assert.ok(await desktop.locator('[data-page="tour"]').isVisible())
+    console.log('PASS',viewport.width,'px: Depot group visibility, shared sound and fallback')
     await desktop.close()
   }
 } finally {

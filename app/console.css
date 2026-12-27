@@ -220,3 +220,7 @@ header #targets:has(button:nth-child(8)) button .photo{width:26px;height:26px}
 #explore #decks b{color:#8ad6ff;font:600 13px Consolas,monospace}
 #explore #decks .fired b{color:var(--gold)}
 @media(max-width:480px){#explore #decks button{padding:9px 5px;gap:5px}#explore #cameraBtn{font-size:12px;padding:8px}}
+
+@media(max-width:625px){
+  header #targets:not(:has(button:nth-child(7))){grid-template-columns:repeat(3,1fr)}
+}

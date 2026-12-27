@@ -126,7 +126,7 @@ export class DepotUnit {
   }
 }
 
-export function depotPanel({$,icon,choice,need,toast,release,current,profile:readProfile}) {
+export function depotPanel({$,icon,choice,need,toast,release,selected,profile:readProfile}) {
   const d=depotPacket
   $('depotControls').innerHTML=`<article class="card controls">
     <div class="row"><h2 id="depotHeading">Droid controls</h2><span class="tag">Droid Depot</span></div>
@@ -147,14 +147,15 @@ export function depotPanel({$,icon,choice,need,toast,release,current,profile:rea
     </article>`
   function action(key,packets) {
     if(!need())return
-    current().enqueue(key,packets)
-    toast(current().name+' · '+key)
+    const group=selected()
+    for(const unit of group)unit.enqueue(key,packets)
+    toast((group.length>1?'Droid Depot All':group[0].name)+' · '+key)
   }
-  function head(sign){if(!need(true))return;release();current().head(sign)}
+  function head(sign){if(!need(true))return;release();for(const unit of selected())unit.head(sign)}
   $('depotLeft').onclick=()=>head(1)
   $('depotRight').onclick=()=>head(-1)
   $('depotZero').onclick=()=>head(0)
-  $('playDD').onclick=()=>{if(need())current().playTrack(+$('bankDD').value,+$('clipDD').value)}
+  $('playDD').onclick=()=>{if(need())for(const unit of selected())unit.playTrack(+$('bankDD').value,+$('clipDD').value)}
   $('depotNext').onclick=()=>action('Next sound',[d.next])
   $('onDD').onclick=()=>action('Lights on',[d.lights(true)])
   $('offDD').onclick=()=>action('Lights off',[d.lights(false)])
@@ -164,12 +165,12 @@ export function depotPanel({$,icon,choice,need,toast,release,current,profile:rea
   }
   $('volumeDD').onchange=e=>action('Volume',[d.volume(+e.target.value)])
   return {head,update(){
-    const profile=readProfile()
-    $('depotHeading').textContent=profile==='wheels'?'Dome & steering':profile==='ball'?'Ball steering':'Choose chassis'
+    const profile=readProfile(),group=selected(),unit=group[0]
+    $('depotHeading').textContent=group.length>1?'Group steering':profile==='wheels'?'Dome & steering':profile==='ball'?'Ball steering':'Choose chassis'
     $('depotSoundTitle').textContent=profile==='wheels'?'Sounds & lights':'Sounds'
-    $('depotGuide').textContent=current()?current().name+' · '+(current().personality?.label||'Personality unavailable'):'Turn off the handheld remote, restart your droid and choose Connect.'
+    $('depotGuide').textContent=group.length>1?group.map(r=>r.name).join(' · '):unit?unit.name+' · '+(unit.personality?.label||'Personality unavailable'):'Turn off the handheld remote, restart your droid and choose Connect.'
     $('lightsDD').hidden=$('depotDome').hidden=profile!=='wheels'
-    $('depotTip').textContent=profile==='wheels'?'Q / E nudges the dome. C requests center. C-series support may vary.':
+    $('depotTip').textContent=profile==='mixed'?'Drive and sound controls apply to all Depot droids. Select an R / C droid for dome and lights.':profile==='wheels'?'Q / E nudges the dome. C requests center. C-series support may vary.':
       profile==='ball'?'Up and down roll the ball. Left and right rotate it.':'Choose wheels or ball to enable drive commands.'
   }}
 }
