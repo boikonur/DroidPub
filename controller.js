@@ -23,7 +23,14 @@ export class Robot {
   lastClip=new Map()
   audioLockedUntil=0
   audioMode=1
-  battery=''
+  powerState=''
+  voltageState=''
+  get battery(){
+    if(this.powerState==='Critical'||this.voltageState==='Critical')return 'Critical'
+    if(this.voltageState==='Low')return 'Low'
+    return this.powerState
+  }
+  set battery(value){this.powerState=value}
   voltage=''
   active=false
   closed=false
@@ -46,9 +53,10 @@ export class Robot {
     await this.send(cmd.wake,{ack:true})
     if(this.closed) throw Error('Connection lost')
     this.active=true
-    this.poll()
+    this.poll(false)
     if(this.r2)for(const c of [cmd.volume,cmd.queryLegs,cmd.queryHead]) this.send(c,{silent:true})
     this.readVersions()
+    if(this.r2)this.checkVoltageState()
   }
   readVersions(preflight=false){
     if(preflight){
@@ -58,7 +66,12 @@ export class Robot {
     for(const c of this.legacy?[cmd.firmware]:[cmd.firmware,cmd.boot,cmd.board,cmd.secondary]) this.send(c,{silent:true})
     if(preflight&&!this.legacy)for(const c of [cmd.secondaryBoot,cmd.pendingUpdates,cmd.sku])this.send(c,{silent:true})
   }
-  poll(){
+  checkVoltageState(){
+    this.lastPowerCheck=performance.now()
+    this.send(cmd.voltageState,{silent:true,key:'voltageState'})
+  }
+  poll(includeState=true){
+    if(includeState && this.r2)this.checkVoltageState()
     this.send(cmd.battery,{silent:true})
     if(!this.legacy)this.send(cmd.voltage,{silent:true})
   }
@@ -219,6 +232,11 @@ export class Robot {
         case 1903:
           if(data.length===2) this.voltage=(number16(data)/100).toFixed(2)+' V'
           break
+        case 1923:
+          if(!this.r2||!response||data.length!==1||![1,2,3].includes(data[0]))continue
+          this.voltageState=['','OK','Low','Critical'][data[0]]
+          if(this.voltageState==='Critical' && this.moving)this.report('halt',this,'Critical battery')
+          break
         case 1904: case 1906:
           if (this.legacy) {
             this.battery=['Unknown','Charging','Good','Low','Critical'][data[1]]||'Unknown'
@@ -278,9 +296,12 @@ export class Robot {
     if(this.prepare()>0) return false
     this.heading=degrees(heading)
     this.moving=true
+    // One state read per three seconds. Queue behind motion and never ahead of a brake.
+    const check=this.r2 && !this.queue.length && performance.now()-this.lastPowerCheck>=3000
     this.send(cmd.roll(speed,this.heading,reverse),{
       key:motionKey, fallback:[cmd.roll(0,this.heading)]
     })
+    if(check)this.checkVoltageState()
     return true
   }
   brake() {
@@ -289,6 +310,12 @@ export class Robot {
       this.moving=false
       this.send(cmd.roll(0,this.heading),{now:true,clear:true})
       this.resume?.()
+      if(this.r2&&!this.closing){
+        clearTimeout(this.afterBrake)
+        this.afterBrake=setTimeout(()=>{
+          if(this.active&&!this.closed&&!this.closing&&!this.moving&&!this.performing)this.poll()
+        },300)
+      }
     }
   }
   react(id,raw=false) {
@@ -364,6 +391,7 @@ export class Robot {
   async close(sleep=false) {
     if(this.closed || this.closing) return
     this.closing=true
+    clearTimeout(this.afterBrake)
     if(this.active) {
       this.stop(true)
       this.active=false
