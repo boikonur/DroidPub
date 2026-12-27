@@ -166,7 +166,7 @@ function updateAudio(){
   const q=forR2().find(r=>r.model==='Q5')
   for(const el of all('[data-audio-status]')){
     el.hidden=!q
-    el.textContent=(virtual?'Demo · ':'')+(q?.audioState||'Q5 · Plays only when idle. Rapid taps are ignored.')
+    el.textContent=(virtual?'Demo · ':'')+(q?.audioState||'Q5 · Rapid taps are ignored.')
   }
 }
 function report(type,r,message) {
@@ -319,7 +319,7 @@ function help() {
     <p>Some reactions travel. Supervise automatic modes. Bluetooth stops are best effort and cannot reach a disconnected robot. Routes are timed and may drift.</p>
     <p>Demo mode tests controls without connecting. R2 units play onboard audio. BB-8 uses custom light and turn reactions. BB-9E uses its own animation bank. Dance and Panic are custom routines. Cinema uses your local movie and cues. Explore uses an original virtual ship.</p>
     <h3>Galaxy’s Edge</h3><p>Connect a Depot droid, then set its chassis. Choose its tile above the drive pad. Down backs up. The Sphero group and automatic modes use only Sphero droids.</p>
-    <small>Independent remote for Sphero and Droid Depot · v1.5.1</small>`)
+    <small>Independent remote for Sphero and Droid Depot · v1.5.2</small>`)
 }
 $('help').onclick=$('shortcuts').onclick=help
 $('modes').innerHTML=['Drive','Routes','Patrol','Interact','Cinema','Explore'].map(s=>`<button data-page="${s.toLowerCase()}">${icon(s.toLowerCase())}${s}</button>`).join('')
@@ -482,6 +482,7 @@ function fire(id,raw=false) {
 }
 function quickSound(category) {
   if(localSounds()){
+    if(!level)return toast('PC sound is at 0%. Raise the PC volume slider.')
     chirp(target,category,Math.floor(Math.random()*voices[target][category]))
     return toast(category+' · PC audio')
   }
@@ -526,10 +527,17 @@ function effects() {
       setVolumeUI(level)
       $('silence').onclick=silence
       $('volume').oninput=e=>{setChirpLevel(+e.target.value*2.55);setVolumeUI(level)}
-      $('quick').insertAdjacentHTML('beforeend','<small>Synthesized sounds play on the PC.</small>')
+      $('volume').setAttribute('aria-label','PC sound volume')
+      $('quick').insertAdjacentHTML('beforeend','<div class="row"><small>PC volume · saved separately</small><button class="link" id="pcTest">Test sound</button></div>')
+      $('pcTest').onclick=()=>quickSound('Chatty')
       return
     }
     $('quick').insertAdjacentHTML('beforeend','<small data-audio-status role="status"></small>')
+    if(target==='Q5'){
+      $('quick').insertAdjacentHTML('beforeend','<label class="inline">Playback<select id="q5Playback" class="full">'+choice({0:'Interrupt current sound',1:'Only when idle',2:'After current sound'},primary()?.audioMode??1)+'</select></label>')
+      $('q5Playback').disabled=!primary()
+      $('q5Playback').onchange=e=>{const r=primary();if(r?.model==='Q5')r.audioMode=+e.target.value}
+    }
     updateAudio()
     setVolumeUI(primary()?.volume??128)
     $('volume').oninput=e=>setVolumeUI(e.target.value*2.55)

@@ -22,6 +22,7 @@ export class Robot {
   audioState=''
   lastClip=new Map()
   audioLockedUntil=0
+  audioMode=1
   battery=''
   voltage=''
   active=false
@@ -49,8 +50,13 @@ export class Robot {
     if(this.r2)for(const c of [cmd.volume,cmd.queryLegs,cmd.queryHead]) this.send(c,{silent:true})
     this.readVersions()
   }
-  readVersions(){
+  readVersions(preflight=false){
+    if(preflight){
+      this.firmware=this.board=this.boot=this.secondary=this.secondaryBoot=this.pendingUpdates=this.sku=undefined
+      this.report('state',this)
+    }
     for(const c of this.legacy?[cmd.firmware]:[cmd.firmware,cmd.boot,cmd.board,cmd.secondary]) this.send(c,{silent:true})
+    if(preflight&&!this.legacy)for(const c of [cmd.secondaryBoot,cmd.pendingUpdates,cmd.sku])this.send(c,{silent:true})
   }
   poll(){
     this.send(cmd.battery,{silent:true})
@@ -77,7 +83,7 @@ export class Robot {
     // Busy clips are skipped by the firmware. Never replay a missing ACK.
     this.audioWaiting=true
     this.audioLockedUntil=performance.now()+500
-    this.send(cmd.sound(id,1),{key:'sound',ack:true})
+    this.send(cmd.sound(id,this.audioMode),{key:'sound',ack:true})
       .catch(e=>{if(!this.closed)this.report('error',this,e.message)})
       .finally(()=>{this.audioWaiting=false})
     return true
@@ -183,9 +189,19 @@ export class Robot {
       }
       if(error) continue
       switch(did*100+cid) {
-        case 1724:
+        case 2913:
+          if(!this.legacy && response && data.length>0 && data.length<=4)
+            this.pendingUpdates=data.reduce((n,b)=>256*n+b,0)
+          break
+        case 1740:
+          if(!this.legacy && response && data.length>=3 && data.length<=4){
+            const sku=String.fromCharCode(...data).replace(/\0+$/,'')
+            if(/^[a-z0-9-]{3}$/i.test(sku))this.sku=sku
+          }
+          break
+        case 1724: case 1737:
           if(!this.legacy && !response && seq===255 && data.length===6)
-            this.secondary=[0,2,4].map(i=>number16(data.slice(i))).join('.')
+            this[cid===24?'secondary':'secondaryBoot']=[0,2,4].map(i=>number16(data.slice(i))).join('.')
           break
         case 1700: case 1701:
           if(!response) break

@@ -1,4 +1,4 @@
-DroidDeck 1.5.1   /   Windows x64
+DroidDeck 1.5.2   /   Windows x64
 Independent Bluetooth remote for Sphero and Galaxy's Edge Droid Depot
 
 GALAXY'S EDGE
@@ -90,3 +90,9 @@ means the droid accepted a command, not that playback finished. Select PC
 speaker for synthesized alternatives to the individual Q5 sound buttons.
 This choice is saved on the PC. All-group commands and onboard animations
 continue to use the droid. The PC volume slider only affects local effects.
+PC audio starts at 60% on first use and remembers your chosen level.
+Test sound plays a short synthetic chirp without using Bluetooth.
+With Q5 speaker selected, Playback offers three device playback modes.
+Only when idle is the default. After current sound requests queued playback
+and Interrupt current sound requests immediate playback. Mode resets on
+reconnection. An acknowledgment does not confirm the clip finished.

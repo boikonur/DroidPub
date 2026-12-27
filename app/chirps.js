@@ -1,9 +1,12 @@
 // Short original electronic sound effects. Playback happens on the controller.
 let context,master
-export let level=90
+const saved=Number(globalThis.localStorage?.getItem('pcSoundLevel')??153)
+export let level=Number.isFinite(saved)&&saved>=0&&saved<=255?saved:153
+export const pcGain=n=>.42*n/255
 export function setChirpLevel(n){
-  level=n
-  if(master)master.gain.value=(n/255)**2*.32
+  level=Math.min(255,Math.max(0,Math.round(n)))
+  globalThis.localStorage?.setItem('pcSoundLevel',String(level))
+  if(master)master.gain.value=pcGain(level)
 }
 export function silence(){
   master?.disconnect()
@@ -20,7 +23,7 @@ export function chirp(model,name,index=0){
   silence()
   master=context.createGain()
   master.connect(context.destination)
-  setChirpLevel(level)
+  master.gain.value=pcGain(level)
   const [count,length,end]=({Shutdown:[1,.92,.16],Alarm:[4,.15,1.9],Chatty:[6,.085,1.32],Excited:[5,.12,2.4],Hey:[2,.19,1.65],Laugh:[4,.11,.69],Negative:[2,.23,.46],Positive:[3,.125,1.81],Sad:[1,.62,.34],Extra:[3,.155,.74],'Head turn':[1,.33,1.6]})[name]
   for(let i=0;i<count;i++){
     const osc=context.createOscillator(),env=context.createGain()

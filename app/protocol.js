@@ -66,6 +66,7 @@ export function floats(bytes) {
 }
 export const cmd = {
   firmware:[17,0], boot:[17,1], board:[17,3],secondary:[17,23],
+  secondaryBoot:[17,36],pendingUpdates:[29,13],sku:[17,40],
   wake:[19,13], sleep:[19,1], battery:[19,4], voltage:[19,3], volume:[26,9],
   queryHead:[23,20], queryLegs:[23,37], aim:[22,6], stopAnimation:[23,43],
   stopAudio:[26,10], defaultLights:[26,25], resetLocator:[24,19],
