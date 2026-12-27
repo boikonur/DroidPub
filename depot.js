@@ -119,11 +119,11 @@ export class DepotUnit {
   }
 }
 
-export function depotPanel({$,icon,choice,need,toast,release,current,refresh}) {
+export function depotPanel({$,icon,choice,need,toast,release,current,refresh,profile:readProfile}) {
   const d=depotPacket
   $('depotControls').innerHTML=`<article class="card controls">
-    <div class="row"><h2>Galaxy’s Edge</h2><span class="tag">Droid Depot</span></div>
-    <p>Switch off the remote, restart the droid and scan. Choose the chassis before driving.</p>
+    <div class="row"><h2 id="depotHeading">Droid controls</h2><span class="tag">Droid Depot</span></div>
+    <p id="depotGuide"></p>
     <label class="stack">Chassis<select id="chassis"><option value="">Select type</option><option value="wheels">R-series / C-series · wheels</option><option value="ball">BB-series · rolling</option></select></label>
     <div class="stances" id="depotDome">
       <button id="depotLeft">${icon('left')}Dome</button><button id="depotZero">Center</button><button id="depotRight">Dome${icon('right')}</button>
@@ -131,7 +131,7 @@ export function depotPanel({$,icon,choice,need,toast,release,current,refresh}) {
     <p id="depotTip"></p>
     </article>
     <article class="card controls">
-      <div class="row"><h2>Sounds &amp; lights</h2><button class="link" id="depotNext">Next sound ${icon('arrow',16)}</button></div>
+    <div class="row"><h2 id="depotSoundTitle">Sounds &amp; lights</h2><button class="link" id="depotNext">Next sound ${icon('arrow',16)}</button></div>
       <div class="inline"><select id="bankDD" class="full" aria-label="Sound bank">${choice({0:'Default',1:'General',2:'Droid Depot',3:'Resistance',4:'Bank 4',5:'Nearby droid',6:'Marketplace',7:'First Order',8:'Activation',9:'Motors',10:'Bank 10',11:'Accessory'},1)}</select>
       <select id="clipDD" aria-label="Track">${choice(Object.fromEntries(Array.from({length:16},(_,i)=>[i,'Track '+(i+1)])))}</select>
       <button id="playDD" class="primary">${icon('play',15)}Play</button></div>
@@ -164,7 +164,11 @@ export function depotPanel({$,icon,choice,need,toast,release,current,refresh}) {
   }
   $('volumeDD').onchange=e=>action('Volume',[d.volume(+e.target.value)])
   return {head,update(){
-    const profile=current()?.profile||''
+    const profile=readProfile()
+    $('depotHeading').textContent=profile==='wheels'?'Dome & steering':profile==='ball'?'Ball steering':'Choose chassis'
+    $('depotSoundTitle').textContent=profile==='wheels'?'Sounds & lights':'Sounds'
+    $('depotGuide').textContent=current()?current().name+' · Galaxy’s Edge':'Turn off the handheld remote, restart your droid and choose Connect.'
+    $('chassis').disabled=!current()
     $('chassis').value=profile
     $('lightsDD').hidden=$('depotDome').hidden=profile!=='wheels'
     $('depotTip').textContent=profile==='wheels'?'Q / E nudges the dome. C requests center. C-series support may vary.':
