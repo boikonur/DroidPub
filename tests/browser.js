@@ -22,7 +22,11 @@ const server=createServer(async(req,res)=>{
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
 let browser
 try {
-  browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||'chrome',headless:true})
+  // GPU-less runners need a software WebGL context for the dome drag test.
+  browser=await chromium.launch({
+    channel:process.env.CHROME_CHANNEL||'chrome',headless:true,
+    args:process.env.CI ? ['--use-angle=swiftshader','--enable-unsafe-swiftshader'] : []
+  })
   for(const viewport of [{width:1366,height:850},{width:390,height:844}]){
     await testStudio(browser,'http://127.0.0.1:'+server.address().port+'/DroidPub/',viewport)
     const page=await browser.newPage({viewport})
