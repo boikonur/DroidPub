@@ -21,7 +21,7 @@ Nordic's [revision matrix](https://docs.nordicsemi.com/r/bundle/comp_matrix_nrf5
 
 The motor board has a connector marked **J2 BLE**. Both boards have separate `TX` and `RX` test pads. Both ST applications configure USART1 at 115200 baud on PA9 and PA10 with alternate function 7. These are pins 30 and 31 of the photographed LQFP48. See the [serial setup and firmware offsets](R2-firmware-report.md#st-serial-interface-and-motion).
 
-Together these observations support a serial link between the two processors. The photographs do not show continuity from the pads to the chips or which radio connector mates with J2. The presence of a harness in J6 alone does not establish its destination. Wire order, signal voltage, UART framing and packet format remain open.
+Together these observations support a serial link between the two processors. The photographs do not show continuity from the pads to the chips or which radio connector mates with J2. The presence of a harness in J6 alone does not establish its destination. The [ST parser](R2-code-architecture.md#serial-link-and-command-routing) shows how the application frames packets. Wire order, signal levels and actual traffic still need measurement.
 
 ## Motion path
 
@@ -54,7 +54,7 @@ The teardown reports Winbond flash and an audio amplifier on the radio board. It
 
 ## STM32 peripheral mapping
 
-The [signal map](R2-signal-map.svg) shows the four timer pairs and two analog inputs present in both firmware builds. The `SPOT` and `HPOT` labels support two position inputs. Their assignment to PB0 and PB1 and the mapping of timer pairs to axes remain unresolved.
+The [signal map](R2-signal-map.svg) shows the four timer pairs and two analog inputs present in both firmware builds. The [code paths](R2-code-architecture.md#four-motors-and-two-position-inputs) assign TIM3 to the left track, TIM12 to the right track, TIM19 to the dome and TIM15 to the shoulder. The dome reads PB1 and the shoulder reads PB0. A continuity check would connect those firmware assignments to the physical `HPOT` and `SPOT` pads.
 
 ## Battery state on Q5
 

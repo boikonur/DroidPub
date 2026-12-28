@@ -1,8 +1,8 @@
-# R2 firmware investigation | Revision 5
+# R2 firmware investigation | Revision 6
 
 [Droid Pub](../README.md) · [All guides](README.md) · [Open app](https://boikonur.github.io/DroidPub/)
 
-[Hardware](R2-D2-hardware.svg) · [ST signals](R2-signal-map.svg) · [Battery and motion](R2-battery-flow.svg) · [Animation and audio](R2-animation-flow.svg)
+[Code architecture](R2-code-architecture.md) · [Execution diagram](R2-execution.svg) · [Hardware](R2-D2-hardware.svg) · [ST signals](R2-signal-map.svg) · [Battery and motion](R2-battery-flow.svg) · [Animation and audio](R2-animation-flow.svg)
 
 ## What matters for the Q5 unit
 
@@ -48,7 +48,7 @@ Both 237,568-byte ST packages contain Thumb code and a reference to the STM32F37
 
 * Q5 0x262CC–0x26304 and D2 0x262C0–0x262F8 configure GPIOA with masks 0x200 and 0x400, pin numbers 9 and 10 and alternate function 7. PA9 is USART1 TX and PA10 is RX, pins 30 and 31 on LQFP48. The PB6/PB7 alternative in the earlier notes does not match this setup. See [ST pin and alternate function tables](https://www.st.com/resource/en/datasheet/stm32f373cc.pdf).
 * The Q5 code at 0x2630E forms 0x40013828 from the USART1 base plus 0x28 and configures DMA at 0x40020044. The serial setup loads 0x1C200, or 115200 baud. The motor PCB marks J2 as BLE. Both PCBs expose TX and RX pads. The exact route, connector pins, levels and framing still need verification.
-* The four pairs in the signal diagram are plausible bidirectional drive signals. Logical motor numbers have not been matched to individual pairs. The two analog descriptors refer to PB1 and PB0. Head and shoulder diagnostics make position feedback plausible. Track encoder, gyro, accelerometer, PID, waddle, two-leg and three-leg functions also appear in diagnostic text.
+* The [motor and feedback paths](R2-code-architecture.md#four-motors-and-two-position-inputs) identify all four timers and both analog channels. The same application processes inertial data and encoder events, runs position controllers and alternates shoulder targets for waddle.
 
 ## How a battery warning can stop motion
 
@@ -64,7 +64,7 @@ The three queries below use decimal numbers. See the [power API definitions](htt
 
 At Q5 0x14D08, diagnostic labels identify 1 as OK, 2 as Low and 3 as Critical. The handler sets RAM byte 0x20000610 for 3, preserves it for 2 and clears it otherwise. Treating command 23 as command 4 would mislabel Critical as Good.
 
-**Motor gate, high confidence.** The Q5 callback pointer 0x08009445 anchors the code containing the two flag getters. Placing the Q5 motor routine at MCU 0x080064DC maps two separate pairs of relative calls to these getters. D2 has the same pattern with small build offsets. This is a local address inference, not a complete flash map.
+**Motor gate, high confidence.** The Q5 callback pointer 0x08009445 anchors the code containing the two flag getters. Placing the Q5 motor routine at MCU 0x080064DC maps two separate pairs of relative calls to these getters. D2 has the same pattern with small build offsets. The reconstructed application layout now also agrees with the startup tables, call targets and all 56 animation records in each build. It excludes the bootloader.
 
 | Operation | Q5 file | D2 file |
 |---|---|---|
@@ -73,7 +73,7 @@ At Q5 0x14D08, diagnostic labels identify 1 as OK, 2 as Low and 3 as Critical. T
 | Test second power flag | 0x24D02 | 0x24CFE |
 | Explicit zero requests to channels 1, 0, 2 | 0x24D7C | 0x24D78 |
 
-The first flag forces requested magnitude to zero on logical channels 0, 1 and 2. Channel 3 is exempt from this particular check. A separate flag, set by power states 0, 1 or 255, suppresses 0 and 1. Those are likely the two tracks. The code does not establish left versus right. The numeric constant 3.65 at Q5 0x2B17C is loaded at 0x2B048 into a configuration field. It has not been tied to the warning calculation.
+The first flag forces requested magnitude to zero on logical channels 0, 1 and 2. Channel 3 is exempt from this particular check. A separate flag, set by power states 0, 1 or 255, suppresses 0 and 1. Channel 0 drives the left track and 1 drives the right. Channel 2 controls the dome and 3 controls the shoulder. The numeric constant 3.65 at Q5 0x2B17C is loaded at 0x2B048 into a configuration field. It has not been tied to the warning calculation.
 
 **Droid Pub 1.6.3.** Hover over status to compare the latest voltage, power state and warning. Driving requests a warning when the queue is free, at most once per three seconds. Release schedules a refresh after 300 ms if the robot remains idle. A Critical reply while driving requests a stop. A brief dip may still be missed. If the symptom recurs, record all three fields before disconnecting. A later OK reading cannot exclude an earlier transient.
 
@@ -89,7 +89,7 @@ For each record, the inventory matches its address modulo 2048 and a unique two-
 
 * Q5 slots 20, 23, 28, 29, 30 and 55 duplicate slot 15, Laugh, after removing the two-byte ID. D2 slot 20 is Spin. Q5 slots 1 and 2 also share a body. These comparisons use complete records across page boundaries.
 * The first candidate command 07 after the header or a two-byte 0D prefix carries a big-endian value followed by 00. All 52 detected D2 values occur in the D2 catalog. D2 slot 55 is just 10 bytes and contains 07 0B 9A 00, matching Motor 2970. The evidence supports interpreting these as audio references. The full command language remains unverified.
-* The equivalent check finds 53 Q5 occurrences including duplicates. Eight also occur in the D2 list. None occur among the 11 Q5 values in app/catalog.js. Q5 Alarm contains 2100 and Laugh contains 3307. These are candidate references, not verified stand-alone speaker commands. The list may simply cover a different bank.
+* The equivalent check finds 53 Q5 occurrences including duplicates. Eight also occur in the D2 list. None occur among the 11 Q5 values in app/catalog.js. Q5 Alarm contains 2100 and Laugh contains 3307. The ST playback routine sends device 26 command 7 with these IDs. This does not verify the matching audio assets on the radio board. The list may simply cover a different bank.
 * Earlier tests showed D2 finished 1950 while Q5 cut off. An acknowledgement confirms command acceptance only. A useful next comparison is whether a native Q5 reaction also cuts off with a good battery. A complete native sound would favor checking direct clip selection. A truncated native sound would warrant investigating the shared playback path and power. No reaction was triggered for this analysis.
 
 ### ST frame parser and dispatch
@@ -111,7 +111,7 @@ An offline check walked all 56 records in each build, including repeated bodies.
 | R2-D2 occurrences | 136 | 173 | 568 | 1194 | 25 | 50 |
 | R2-Q5 occurrences | 85 | 175 | 716 | 938 | 7 | 101 |
 
-Every record starts at zero, has nondecreasing frame values and ends exactly at its declared boundary. The totals are 1,756 frames for D2 (maximum 71 in one record) and 1,580 for Q5 (maximum 80). This supports a timeline interpretation. The time unit and the action behind each handler still need confirmation. The counts for `07` include later commands within a record, so they exceed the leading-cue counts above. They do not measure actual speaker playback.
+Every record starts at zero, has nondecreasing frame values and ends exactly at its declared boundary. The totals are 1,756 frames for D2 (maximum 71 in one record) and 1,580 for Q5 (maximum 80). The [six handler pairs](R2-code-architecture.md#how-a-reaction-runs) use the nominal millisecond tick. Five roles can be identified. The final destination of effect 0F remains open. The counts for `07` include later commands within a record, so they exceed the leading-cue counts above. They do not measure actual speaker playback.
 
 ## Inventory scope
 

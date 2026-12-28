@@ -14,6 +14,7 @@
 | Topic | Guide | Diagram or data |
 | --- | --- | --- |
 | Boards and wiring | [R2-D2 architecture](R2-D2-architecture.md) | [Hardware overview](R2-D2-hardware.svg) · [ST signals](R2-signal-map.svg) |
+| Firmware architecture | [How the droid works](R2-code-architecture.md) | [Execution diagram](R2-execution.svg) |
 | Power and motion | [Firmware investigation](R2-firmware-report.md) | [Battery and motor control](R2-battery-flow.svg) |
 | Reactions and sound | [Animation and audio path](R2-animation-flow.svg) | [Animation index](R2-animation-index.csv) |
 

@@ -37,7 +37,7 @@ text{font-family:Segoe UI,Arial,sans-serif;fill:#162841;font-size:17px}
 <rect x="620" y="392" width="432" height="113" rx="12" fill="#eaf2ff"/>
 <text x="641" y="427" class="bold">U1 + U4   ·   Likely DRV8833 pair</text>
 <text x="641" y="458">Two H-bridges per driver → four channels</text>
-<text x="641" y="485" class="sub">TIM3 / 12 / 15 / 19   ·   Axis order unknown</text>
+<text x="641" y="485" class="sub">TIM3 left  ·  12 right  ·  19 dome  ·  15 shoulder</text>
 <path class="line" d="M244 531v39M836 531v39"/>
 <rect x="44" y="570" width="400" height="119" rx="13" fill="#d9f3eb"/>
 <text x="68" y="604" class="bold">J4  ·  Battery harness</text>

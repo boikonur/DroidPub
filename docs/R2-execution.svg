@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1000" viewBox="0 0 1120 1000" role="img" aria-labelledby="title description">
+<title id="title">Sphero R2 application architecture</title>
+<desc id="description">Nordic radio and STM32 serial boundary, scheduler, callbacks, motion feedback and four motor outputs. The physical harness is inferred.</desc>
+<style>text{font-family:Segoe UI,Arial,sans-serif;fill:#162841;font-size:17px}
+.tag{font-weight:700;font-size:14px;letter-spacing:1.6px;fill:#195598}.title{font-weight:700;font-size:34px}.head{font-size:21px;font-weight:650}.sub{fill:#4a617c;font-size:16px}.white{fill:white}.note{font-size:15px;fill:#9ac8ef}.wire{stroke:#2967c0;stroke-width:2.4;fill:none;marker-end:url(#ar)}
+</style>
+<defs><marker id="ar" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto-start-reverse"><path d="M0 0 L6 3 L0 6Z" fill="#2967c0"/></marker></defs>
+<rect width="1120" height="1000" fill="#f3f6fb"/>
+<text x="44" y="40" class="tag">DROID PUB   /   FIRMWARE NOTES    ·    06</text>
+<text x="44" y="84" class="title">How a command reaches the motors</text>
+<text x="44" y="115" class="sub">R2-D2 7.1.86 and R2-Q5 7.1.87    /    Code paths recovered from both STM32 applications</text>
+<rect x="44" y="141" width="337" height="128" rx="14" fill="#fff2dc" stroke="#d4dfeb"/>
+<text x="65" y="174" class="head">Nordic  ·  nRF52832</text>
+<text x="65" y="206" class="">Bluetooth LE and radio board</text>
+<text x="65" y="234" class="sub">Application internals unresolved</text>
+<rect x="516" y="141" width="560" height="128" rx="14" fill="#fff" stroke="#d4dfeb"/>
+<text x="540" y="174" class="head">STM32  ·  serial endpoint</text>
+<text x="540" y="206" class="">USART1 interrupt → queue → frame parser → dispatch</text>
+<text x="540" y="234" class="sub">TX uses DMA1 channel 4 in blocks of up to 16 bytes.</text>
+<path d="M388 199 H509" class="wire" stroke-dasharray="6 5" marker-start="url(#ar)"/>
+<text x="449" y="185" class="tag" text-anchor="middle">UART</text>
+<text x="449" y="228" class="sub" text-anchor="middle">115200</text>
+<text x="449" y="249" class="sub" text-anchor="middle">inferred link</text>
+<path d="M796 269 V300" class="wire" />
+<rect x="44" y="302" width="1032" height="90" rx="14" fill="#183857" stroke="#d4dfeb"/>
+<text x="66" y="337" class="head white">SysTick  ·  1 ms nominal</text>
+<text x="66" y="368" class="note">Counters and pending flags</text>
+<text x="398" y="337" class="head white">Foreground loop</text>
+<text x="398" y="368" class="note">Queues, sensor and motion updates</text>
+<text x="808" y="337" class="head white">Timed services</text>
+<text x="808" y="368" class="note">Fast, slow and idle callbacks</text>
+<path d="M206 392 v34" class="wire" />
+<path d="M560 392 v34" class="wire" />
+<path d="M914 392 v34" class="wire" />
+<rect x="44" y="429" width="324" height="153" rx="14" fill="#fff" stroke="#d4dfeb"/>
+<text x="64" y="464" class="head">Feedback</text>
+<text x="64" y="499" class="">IMU and two encoders</text>
+<text x="64" y="527" class="">PB1 dome  ·  PB0 shoulder</text>
+<text x="64" y="555" class="sub">Calibration sets the endpoints.</text>
+<rect x="398" y="429" width="324" height="153" rx="14" fill="#fff" stroke="#d4dfeb"/>
+<text x="418" y="464" class="head">Requests and animations</text>
+<text x="418" y="499" class="">Heading, speed and stance</text>
+<text x="418" y="527" class="">56 slots, six event types</text>
+<text x="418" y="555" class="sub">Frame time uses the tick clock.</text>
+<rect x="752" y="429" width="324" height="153" rx="14" fill="#fff" stroke="#d4dfeb"/>
+<text x="772" y="464" class="head">Power replies</text>
+<text x="772" y="499" class="">19 / 23   voltage warning</text>
+<text x="772" y="527" class="">19 / 4     power state</text>
+<text x="772" y="555" class="sub">Separate motor restrictions</text>
+<path d="M206 582 V617" class="wire" />
+<path d="M560 582 V617" class="wire" />
+<path d="M914 582 V617" class="wire" />
+<rect x="44" y="620" width="678" height="105" rx="14" fill="#daf3eb" stroke="#d4dfeb"/>
+<text x="66" y="657" class="head">Motion control</text>
+<text x="66" y="687" class="">Track targets, feedback loops, shoulder phases and dome PID</text>
+<rect x="752" y="620" width="324" height="105" rx="14" fill="#fff2dc" stroke="#d4dfeb"/>
+<text x="772" y="657" class="head">Motor gates</text>
+<text x="772" y="687" class="">Zero selected magnitudes</text>
+<path d="M722 671 H749" class="wire" />
+<path d="M914 725 V752 H560 V773" class="wire" />
+<rect x="44" y="776" width="1032" height="105" rx="14" fill="#fff" stroke="#d4dfeb"/>
+<text x="66" y="807" class="tag">TIMER PAIRS    /    12-BIT LIMIT    /    COMPARE VALUES SWAP WITH DIRECTION</text>
+<text x="66" y="851" class="">0   Left track  ·  TIM3</text>
+<text x="321" y="851" class="">1   Right track  ·  TIM12</text>
+<text x="576" y="851" class="">2   Dome  ·  TIM19</text>
+<text x="831" y="851" class="">3   Shoulder  ·  TIM15</text>
+<text x="44" y="922" class="head">Reading the evidence</text>
+<text x="44" y="951" class="sub">The code binds motor roles to timers. The dashed link is inferred from both boards and the serial setup.</text>
+<text x="44" y="977" class="sub">The physical wire order, installed bootloaders, radio firmware and actual timing still need independent verification.</text>
+</svg>
