@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 
 // Mount at the same subpath as Pages. Never open a real Bluetooth chooser.
 const root=resolve('app')
-const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon'}
+const types={'.mp3':'audio/mpeg','.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon'}
 const server=createServer(async(req,res)=>{
   try {
     const url=new URL(req.url,'http://localhost')
@@ -356,6 +356,31 @@ try {
     assert.ok(await desktop.locator('#depotDome').isVisible())
     assert.ok(await desktop.locator('[data-page="tour"]').isVisible())
     console.log('PASS',viewport.width,'px: Depot group visibility, shared sound and fallback')
+    await desktop.click('[data-target="Q5"]')
+    await desktop.click('[data-tab="Sounds"]')
+    assert.equal(await desktop.locator('#q5Output,#pcTest').count(),0)
+    await desktop.evaluate(()=>{
+      const Original=window.Audio
+      window.Audio=class extends Original{
+        constructor(src){super(src);this.muted=true;window.lastClip=this}
+      }
+    })
+    for(const [model,count] of [['BB',245],['GB',33]]){
+      await desktop.click('[data-target="'+model+'"]')
+      await desktop.click('[data-sound="Hey"]')
+      await desktop.waitForFunction(()=>window.lastClip?.currentTime>0&&!window.lastClip.paused)
+      await desktop.click('#silence')
+      assert.ok(await desktop.evaluate(()=>window.lastClip.paused))
+      await desktop.click('#library')
+      assert.equal(await desktop.locator('[data-recording]').count(),count)
+      await desktop.selectOption('#bbFilter','Hey')
+      assert.equal(await desktop.locator('[data-recording]').count(),model==='BB'?13:2)
+      await desktop.locator('[data-recording]').first().click()
+      await desktop.waitForFunction(()=>window.lastClip.currentTime>0&&!window.lastClip.paused)
+      await desktop.click('#quiet')
+      await desktop.click('#close')
+    }
+    console.log('PASS',viewport.width,'px: BB playback, sound libraries and stop')
     await desktop.close()
   }
 } finally {

@@ -255,6 +255,12 @@ export class Robot {
           } else this.battery=batteryLabels[data[0]]||'Unknown'
           if (this.battery==='Critical' && this.moving) this.report('halt',this,'Critical battery')
           break
+        case 2607:
+          // BB-9E requests controller audio using a big-endian sector and mode.
+          // R2 play acknowledgements do not request local playback.
+          if(this.model==='GB' && this.active && !this.closing && data.length===3)
+            this.report('bbSector',this,number16(data))
+          continue
         case 2609: this.volume=data[0]??128; break
         case 2320: if(data.length===4) this.angle=Math.round(floats(data)[0]); break
         case 2337:
@@ -418,7 +424,7 @@ export class Robot {
       const track=this.model==='D2'?(panic?3797:2600):(panic?3864:3914)
       if(this.model==='Q5')this.playClip([track])
       else this.send(cmd.sound(track),{key:'sound'})
-    }
+    } else this.report('bbPattern',this,{name,id})
     let i=0
     const tick=()=>{
       if(!this.patternActive||this.closed)return

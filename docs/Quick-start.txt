@@ -94,7 +94,7 @@ Firmware   Compare installed versions with the Star Wars Droids archive.
            phone. Install only through the official app if offered. The PC
            does not flash the archived packages. Reconnect to check results.
 
-BB sounds are synthesized on the PC. BB-8 actions are light and turn
+BB sounds play on the controller. BB-8 actions are light and turn
 adaptations. Film recognition, original AR scenes and Force Band pairing
 are not included. Roam uses longer legs and needs a large clear floor.
 Droid Pub uses the device's existing firmware. This unofficial project is not
@@ -107,18 +107,20 @@ critical battery state blocks driving. If you have just unplugged the cable,
 wait for the next battery reading or retry. A low battery may cut a session
 short. Close any other app controlling the droid before reconnecting.
 
-Q5 AUDIO
-Select Q5 and open Sounds. Choose Q5 speaker for onboard clips. Acknowledged
-means the droid accepted a command, not that playback finished. Select PC
-speaker for synthesized alternatives to the individual Q5 sound buttons.
-This choice is saved on the PC. All-group commands and onboard animations
-continue to use the droid. The PC volume slider only affects local effects.
-PC audio starts at 60% on first use and remembers your chosen level.
-Test sound plays a short synthetic chirp without using Bluetooth.
-With Q5 speaker selected, Playback offers three device playback modes.
-Only when idle is the default. After current sound requests queued playback
-and Interrupt current sound requests immediate playback. Mode resets on
-reconnection. An acknowledgment does not confirm the clip finished.
+BB AUDIO
+Choose Sphero BB-8 or BB-9E and open Sounds. The recordings play on the
+device running Droid Pub. You can try them without a Bluetooth connection.
+Use View all for individual clips. Volume and Stop
+sound control BB playback separately from the R2 speaker.
+
+BB-8 reactions with sound cues play their clips automatically. BB-9E asks
+for specific clips during animations. A reaction without a cue can be silent.
+Stop all cancels playback. The Droid Depot BB uses its own onboard sounds.
+
+R2 AUDIO
+Select an R2-D2 or R2-Q5 and open Sounds. Choose a sound or use View all
+to browse the sound library. The volume slider and Stop sound control the
+droid's speaker. On Q5, wait for a clip to finish before playing another.
 
 R2 battery checks in 1.6.4
 Hover over the connection status to compare the last voltage sample, power state and voltage warning. During sustained driving the app requests the voltage warning when the queue is free, at most once per three seconds. Voltage in volts refreshes after braking and during idle polling. This cannot capture every short dip.

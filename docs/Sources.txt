@@ -1,6 +1,6 @@
 Droid Pub public edition
 
 Model names, command IDs and feature references
-See the README and SpheroV2-license.txt. Android CMS reference data supplied model-specific IDs, labels and firmware metadata. BB sounds are synthesized. The two-event sample timeline is original to this edition. See ARTWORK.md for the five droid photographs, original reaction sprites and user-supplied Droid Pub logo. Archived timelines, recorded audio, movies and firmware binaries are excluded.
+See the README and SpheroV2-license.txt. Android CMS reference data supplied model-specific IDs, labels and firmware metadata. The two-event sample timeline is original to this edition. See ARTWORK.md for the five droid photographs, original reaction sprites and user-supplied Droid Pub logo. Archived timelines, movies and firmware binaries are excluded.
 
 The QR codes link to public Sphero Edu app listings. Archive links and checksums are documented in Droid-firmware-sources.csv. Downloads require an explicit request and remain separate from this project.

@@ -17,6 +17,8 @@ Wake your droid, close other connected apps and select **Connect**. Start at low
 
 Connect two or more droids from the same family to reveal its **All** button. **Stop all** covers both families.
 
+Select **BB-8** or **BB-9E** and open **Sounds** to play recordings on your phone or computer. **View all** lets you browse by category. You can try the sounds without connecting a droid.
+
 ## Find a guide
 
 | I want to… | Start here |

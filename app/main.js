@@ -5,14 +5,14 @@ import { cmd, degrees, clamp } from './protocol.js'
 import { Robot } from './controller.js'
 import { WebBluetoothTransport } from './webble.js'
 import { WindowsTransport } from './transport.js'
-import { models,photo,bb9 } from './models.js'
+import { models,photo,bb9,isR2 } from './models.js'
 import { DepotUnit,depotPanel } from './depot.js'
 import { icon, padFace, scanChart } from './graphics.js'
 import { emotes, movie, other, sounds } from './catalog.js'
 import { installModes } from './modes.js'
 import {firmwarePanel} from './firmware.js'
 import {names,soundNames} from './tracks.js'
-import {voices,level,chirp,setChirpLevel,silence} from './chirps.js'
+import {bbPlayer} from './bb-audio.js'
 
 const $=id=>document.getElementById(id)
 const all=(selector,root=document)=>[...root.querySelectorAll(selector)]
@@ -23,9 +23,11 @@ let scanning=false, scanMessage='', target='D2', page='drive', tab='Reactions'
 let toastTimer, manualTimer, pointer, lastManual=0, angle=0, direction=null
 const modelName=model=>models[model]||'All'
 const round=()=>['BB','GB'].includes(target)
-let q5Output=localStorage.getItem('q5Output')==='pc'?'pc':'droid'
-const localSounds=()=>round()||(target==='Q5'&&q5Output==='pc')
 const forR2=()=>selected().filter(r=>r.r2)
+const bb=bbPlayer(toast)
+const localOnly=()=>round()||(target==='both'&&!forR2().length)
+const bbModels=()=>round()?[target]:target==='both'?selected().filter(r=>!r.r2).map(r=>r.model):[]
+const soundLevel=()=>localOnly()?bb.volume*2.55:forR2()[0]?.volume??128
 const quick=()=>round()? [22,'dance','panic',21,16,12]:[22,'dance','panic',15,21,14]
 const live=()=>[...robots.values()].filter(r=>r.active&&!r.closing)
 let d2Id=null
@@ -176,13 +178,14 @@ function refresh() {
   if(target==='both'&&spheros().length<2){
     target=spheros()[0]?.model||'D2'
     effects()
+  } else if(target==='both'&&tab==='Sounds'&&$('quick').dataset.local!==String(localOnly())){
+    effects()
   }
   if(depotAll()&&readyDepot().length<2){
     const remaining=readyDepot()[0]
     target=remaining?depotKey(remaining):'DD:'+lastChassis
   }
   refreshFirmware()
-  updateAudio()
   if(depot()&&!depotAll()&&!activeDepot()){
     const slot=profile()||lastChassis
     const match=depotUnits().find(r=>r.profile===slot)
@@ -220,7 +223,7 @@ function refresh() {
     el.classList.toggle('active',active)
     el.setAttribute('aria-pressed',active)
   }
-  if($('volume') && document.activeElement!==$('volume')) setVolumeUI(localSounds()?level:first?.volume??128)
+  if($('volume') && document.activeElement!==$('volume')) setVolumeUI(soundLevel())
   showDevices()
 }
 function choose(model,id=d2Id) {
@@ -231,16 +234,11 @@ function choose(model,id=d2Id) {
   refresh()
   if(!depot())effects()
 }
-function updateAudio(){
-  const q=forR2().find(r=>r.model==='Q5')
-  for(const el of all('[data-audio-status]')){
-    el.hidden=!q
-    el.textContent=(q?.audioState||'Q5 · Rapid taps are ignored.')
-  }
-}
 function report(type,r,message) {
   if(robots.get(r.id)!==r) return
-  if(type==='audio')return updateAudio()
+  if(type==='bbSector')return bb.sector(message)
+  if(type==='bbPattern')return bb.pattern(r.model,message)
+
   if(type==='position') return modes.position(r)
   if(type==='collision') return modes.collision(r)
   if(type==='state') return refresh()
@@ -402,7 +400,7 @@ function help() {
     <p>Face the droid away from you and press Set forward. Drag the pad or hold a direction. The third leg deploys before driving. Release to brake. Point down to turn around, or hold Shift while driving to back up.</p>
     <h3>Keyboard shortcuts</h3><div class="stack small">${[['W A S D / arrows','Drive'],['Q / E','Turn the dome'],['C','Center dome'],['1 – 6','Quick reactions'],['Space / Esc','Stop all']].map(([a,b])=>'<div class="row"><b>'+a+'</b>'+b+'</div>').join('')}</div>
     <p>Some reactions travel. Supervise automatic modes. Bluetooth stops are best effort and cannot reach a disconnected robot. Routes are timed and may drift.</p>
-    <p>R2 units play onboard audio. BB-8 uses custom light and turn reactions. BB-9E uses its own animation bank. Dance and Panic are custom routines. Cinema uses your local movie and cues. Explore uses an original virtual ship.</p>
+    <p>R2 units play onboard audio. BB-8 and BB-9E recordings play on this device. Open Sounds to adjust their volume or try a clip without connecting. BB-8 uses custom lights and turns. BB-9E uses its own animations. Dance and Panic are custom routines. Cinema uses your local movie and cues. Explore uses an original virtual ship.</p>
     <p>Select a Droid Depot tile for Galaxy’s Edge locations, sound tours and conversations.</p>
     <small>Independent remote for Sphero and Droid Depot · v1.8.4 · Galaxy’s Edge features inspired by Ruthsarian’s Droid Toolbox</small>`)
 }
@@ -498,7 +496,7 @@ function release() {
 }
 function stop(full=true) {
   park.stop()
-  silence()
+  bb.stop()
   release()
   live().forEach(r=>r.stop(full))
   modes.cancel()
@@ -595,7 +593,7 @@ function effectButton(id,name,kind='reaction') {
   const routine=kind==='reaction' && (id==='dance'||id==='panic')
   const src=routine ? 'routines/'+(round()?'bb':'r2')+'-'+id+'.svg' : sprite && 'emotes/'+sprite+'.png'
   if(src)return '<button class="emote" data-'+kind+'="'+id+'"><img alt="" src="'+src+'"><span>'+name+'</span></button>'
-  const [symbol,color]=(kind==='sound'||kind==='file')?['wave','#2263e9']:badges[id]||['droid','#3563cc']
+  const [symbol,color]=['sound','file','recording'].includes(kind)?['wave','#2263e9']:badges[id]||['droid','#3563cc']
   return `<button data-${kind}="${id}" style="--color:${color}">${icon(symbol,22)}${name}</button>`
 }
 function fire(id,raw=false) {
@@ -622,15 +620,12 @@ function fire(id,raw=false) {
   toast((raw?bb9[id]:reactionTitles()[id]||other[id]||'Motor'))
 }
 function quickSound(category) {
-  if(localSounds()){
-    if(!level)return toast('PC sound is at 0%. Raise the PC volume slider.')
-    chirp(target,category,Math.floor(Math.random()*voices[target][category]))
-    return toast(category+' · PC audio')
-  }
-  if(!need())return
-  if(!forR2().length)return toast('Sounds require an R2 model.')
+  if(!round()&&!need())return
+  const local=bbModels()
+  for(const model of local)bb.category(model,category)
   const sent=forR2().map(r=>r.playClip(sounds[r.model][category],category))
-  if(!sent.some(Boolean))return toast('Please wait before playing another sound.')
+  if(!sent.length&&!bb.volume)return toast('Raise the BB volume to hear this clip.')
+  if(!local.length&&!sent.some(Boolean))return toast('Please wait before playing another sound.')
   toast(category)
 }
 function setVolumeUI(value) {
@@ -649,45 +644,34 @@ function lighting() {
     <div class="row"><button id="defaultLights" class="link">Restore defaults</button></div>`
 }
 function effects() {
-  $('effectTabs').innerHTML=['Reactions','Sounds','Lights'].map(s=>'<button data-tab="'+s+'">'+s+'</button>').join('')
+  const tabs=['Reactions','Sounds','Lights']
+  $('effectTabs').innerHTML=tabs.map(s=>'<button data-tab="'+s+'">'+s+'</button>').join('')
   activate('effectTabs',tab,'tab')
   $('library').hidden=tab==='Lights'
   $('quick').innerHTML=tab==='Reactions'?reactionGrid():
     tab==='Sounds'?'<div class="tiles sounds">'+soundList.map(name=>effectButton(name,name,'sound')).join('')+'</div>'+volumeControls():lighting()
   if(tab==='Sounds') {
-    if(target==='Q5'){
-      $('quick').insertAdjacentHTML('afterbegin','<label class="inline">Output<select class="full" id="q5Output">'+choice({droid:'Q5 speaker',pc:'PC speaker · synthesized'},q5Output)+'</select></label>')
-      $('q5Output').onchange=e=>{
-        silence()
-        q5Output=e.target.value
-        localStorage.setItem('q5Output',q5Output)
-        effects()
-      }
+    const local=localOnly()
+    $('quick').dataset.local=String(local)
+    if(local){
+      $('volume').setAttribute('aria-label','BB volume on this device')
+      $('quick').insertAdjacentHTML('beforeend','<small>Plays on this device</small>')
     }
-    if(localSounds()){
-      setVolumeUI(level)
-      $('silence').onclick=silence
-      $('volume').oninput=e=>{setChirpLevel(+e.target.value*2.55);setVolumeUI(level)}
-      $('volume').setAttribute('aria-label','PC sound volume')
-      $('quick').insertAdjacentHTML('beforeend','<div class="row"><small>PC volume · saved separately</small><button class="link" id="pcTest">Test sound</button></div>')
-      $('pcTest').onclick=()=>quickSound('Chatty')
-      return
+    setVolumeUI(soundLevel())
+    $('volume').oninput=e=>{
+      if(local)bb.volume=+e.target.value
+      setVolumeUI(e.target.value*2.55)
     }
-    $('quick').insertAdjacentHTML('beforeend','<small data-audio-status role="status"></small>')
-    if(target==='Q5'){
-      $('quick').insertAdjacentHTML('beforeend','<label class="inline">Playback<select id="q5Playback" class="full">'+choice({0:'Interrupt current sound',1:'Only when idle',2:'After current sound'},primary()?.audioMode??1)+'</select></label>')
-      $('q5Playback').disabled=!primary()
-      $('q5Playback').onchange=e=>{const r=primary();if(r?.model==='Q5')r.audioMode=+e.target.value}
-    }
-    updateAudio()
-    setVolumeUI(primary()?.volume??128)
-    $('volume').oninput=e=>setVolumeUI(e.target.value*2.55)
     $('volume').onchange=e=>{
+      if(local){bb.volume=+e.target.value;return}
       if(!need())return
       forR2().forEach(r=>{r.volume=Math.round(e.target.value*2.55);r.send(cmd.setVolume(r.volume),{key:'volume'})})
       toast('Volume set to '+e.target.value+'%')
     }
-    $('silence').onclick=()=>{if(need())forR2().forEach(r=>r.stopSound())}
+    $('silence').onclick=()=>{
+      if(bbModels().length)bb.stop()
+      if(!local&&need())forR2().forEach(r=>r.stopSound())
+    }
   } else if(tab==='Lights') {
     if(round()){
       $('front').parentElement.firstChild.textContent='Body '
@@ -750,19 +734,46 @@ $('library').onclick=()=>{
       {'Custom routines':{dance:'Dance',panic:'Panic'},'Expressions':target==='D2'?{...emotes,9:'Annoyed',10:'Chatty',13:'Happy',14:'Fall · Ion Blast',17:'Sad',18:'Sassy',19:'Scared',20:'Spin',23:'Sleep pose',28:'Patrol alarm',29:'Patrol hit',30:'Patrolling'}:target==='both'?{...emotes,9:'Annoyed / Attention',10:'Chatty / Frustrated',13:'Happy / Search',14:'Fall',17:'Sad / Retreat',18:'Sassy / Fiery',19:'Scared / Understood'}:{...emotes,14:'Fall · Short circuit'},'Cinema reactions':movie,'Idle & charging':target==='D2'?{...other,55:'Motor'}:other}
     modal('All reactions',(target==='both'?'<p>Paired labels show R2-D2 first and R2-Q5 second. BB models use adapted reactions. Fall only applies to R2 models.</p>':'')+'<p>Reactions can include motion, lights and sound. Leave room around each droid. Press Space to stop.</p>'+
       Object.entries(groups).map(([title,items])=>'<h3>'+title+'</h3><div class="tiles">'+Object.entries(items).map(([id,name])=>effectButton(id,name)).join('')+'</div>').join(''),true)
-  } else {
-    if(localSounds()){
-      modal(models[target]+' · PC audio','<p>Original synthesized effects using the archived sound categories.</p><button id="quiet">Stop sound</button><div class="tiles" id="chirps">'+Object.entries(voices[target]).map(([name,n])=>Array.from({length:n},(_,i)=>'<button data-voice="'+name+'" data-index="'+i+'">'+name+(n>1?' '+(i+1):'')+'</button>').join('')).join('')+'</div>',true)
-      $('quiet').onclick=silence
-      $('chirps').onclick=e=>{const v=e.target.dataset;if(v.voice)chirp(target,v.voice,+v.index)}
-      return
+  } else if(tab==='Sounds'){
+    const bank=target==='both'?forR2()[0]?.model??bbModels()[0]:target
+    const banks=localOnly()?{}:{D2:'R2-D2 sounds',Q5:'R2-Q5 sounds'}
+    if(bbModels().length){
+      for(const model of ['BB','GB'])banks[model]=models[model]+' · This device'
     }
-    modal('Onboard sounds','<div class="row"><select id="bank" aria-label="Sound bank">'+choice({D2:'R2-D2 sounds',Q5:'R2-Q5 sounds'},target)+'</select><button id="quiet">Stop sound</button></div><div class="stack" id="files"></div>',true)
-    $('files').insertAdjacentHTML('beforebegin','<small data-audio-status role="status"></small>')
-    updateAudio()
-    $('quiet').onclick=()=>forR2().filter(r=>r.model===$('bank').value).forEach(r=>r.stopSound())
+    modal(localOnly()?'BB recordings':target==='both'?'Droid sounds':'Onboard sounds','<div class="row"><select id="bank" aria-label="Sound bank">'+choice(banks,bank)+'</select><button id="quiet">Stop sound</button></div><div class="stack" id="files"></div>',true)
+    $('quiet').onclick=()=>{
+      bb.stop()
+      forR2().filter(r=>r.model===$('bank').value).forEach(r=>r.stopSound())
+    }
     $('bank').onchange=()=>{
+      bb.stop()
+      $('bbFilter')?.remove()
+      const model=$('bank').value
+      if(!isR2(model)){
+        const groups=Object.entries(bb.library(model))
+        const filter=document.createElement('select')
+        filter.id='bbFilter'
+        filter.setAttribute('aria-label','Recording category')
+        filter.add(new Option('All recordings · '+groups.reduce((n,[,keys])=>n+keys.length,0),''))
+        for(const [title,keys] of groups)filter.add(new Option(title+' · '+keys.length,title))
+        $('files').before(filter)
+        filter.onchange=()=>{
+          $('files').innerHTML=groups.filter(([title])=>!filter.value||filter.value===title).map(([title,keys])=>
+            '<h3>'+title+'</h3><div class="tiles">'+keys.map(key=>{
+              const label=key.replace(/^BB(8|9E)_/i,'').replace(/^WWM_/,'').replaceAll('_',' ').trim()
+              return effectButton(key,label,'recording')
+            }).join('')+'</div>').join('')
+        }
+        filter.onchange()
+        return
+      }
       $('files').innerHTML=Object.entries(sounds[$('bank').value]).map(([category,ids])=>'<h3>'+category+'</h3><div class="tiles">'+ids.map((n,i)=>effectButton(n,soundNames[n]||category+' '+(i+1),'file')).join('')+'</div>').join('')
+    }
+    $('files').onclick=e=>{
+      const key=e.target.closest('[data-recording]')?.dataset.recording
+      if(!key)return
+      if(!bb.volume)return toast('Raise the BB volume to hear this clip.')
+      bb.play($('bank').value,key)
     }
     $('bank').onchange()
   }

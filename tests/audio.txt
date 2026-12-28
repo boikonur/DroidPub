@@ -2,18 +2,20 @@ remote window.el=id=>document.getElementById(id);window.sel=q=>document.querySel
 simulate void connectTestFleet()
 wait 2400
 wait 1400
-q5Sounds sel('[data-target=Q5]').click();sel('[data-tab=Sounds]').click();sel('[data-sound=Hey]').click()
+d2Sounds sel('[data-target=D2]').click();sel('[data-tab=Sounds]').click();window.soundHeight=sel('.effects').offsetHeight
+q5Sounds sel('[data-target=Q5]').click();sel('[data-sound=Hey]').click()
 wait 1800
-one [sel('[data-audio-status]').innerText,err]
+one [sel('.effects').offsetHeight===soundHeight,el('quick').children.length,err]
 two el('library').click();sel('[data-file="3896"]').click();sel('[data-file="3896"]').click()
 wait 1200
-q5Played [el('bank').value,sel('#content [data-audio-status]').innerText,err]
+q5Played [el('bank').value,el('files').childElementCount,err]
 closeBank el('close').click()
-pcAudio el('q5Output').value='pc';el('q5Output').dispatchEvent(new Event('change'));el('library').click();[document.querySelectorAll('[data-voice]').length,err]
-restore el('close').click();el('q5Output').value='droid';el('q5Output').dispatchEvent(new Event('change'));[sel('[data-audio-status]').innerText,err]
-
-mode el('q5Playback').value='2';el('q5Playback').dispatchEvent(new Event('change'));sel('[data-sound=Chatty]').click()
-trace [sel('[data-audio-status]').innerText,err]
-offline window.Offline=OfflineAudioContext;window.AudioContext=class extends Offline{constructor(){super(1,48000,48000)}resume(){return Promise.resolve()};createOscillator(){window.ctx=this;return super.createOscillator()}};el('q5Output').value='pc';el('q5Output').dispatchEvent(new Event('change'));el('pcTest').click();ctx.startRendering().then(b=>window.peak=Math.max(...b.getChannelData(0)));el('vol').innerText
-verify [window.peak,err]; 
-resetOutput el('q5Output').value='droid';el('q5Output').dispatchEvent(new Event('change'));err
+chatty sel('[data-sound=Chatty]').click()
+wait 1000
+trace [sel('.effects').offsetHeight===soundHeight,el('quick').innerText,err]
+bb8 sel('[data-target=BB]').click();[el('quick').innerText,sel('[data-tab].active').innerText,err]
+bb9e sel('[data-target=GB]').click();[el('quick').innerText,sel('[data-tab].active').innerText,err]
+mixed sel('[data-target=both]').click();sel('[data-tab=Sounds]').click();[el('effectTabs').innerText,err]
+loseR2 dropLink('D2');dropLink('Q5')
+wait 550
+bbgroup [sel('[data-target].active').dataset.target,el('effectTabs').innerText,sel('[data-tab].active').innerText,err]

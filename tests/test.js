@@ -11,9 +11,6 @@ import {films,names,offsets} from '../app/tracks.js'
 import {compareVersion,preflight} from '../app/firmware.js'
 import {trackBetween} from '../app/cinema.js'
 import {releases} from '../app/releases.js'
-import {pcGain} from '../app/chirps.js'
-assert.equal(pcGain(0),0)
-assert.ok(pcGain(153)>.25&&pcGain(255)<.5)
 import {DepotUnit,depotPacket as dd,traction} from '../app/depot.js'
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 const hex=s=>s.split(' ').map(b=>parseInt(b,16))
@@ -149,6 +146,14 @@ for(const b of bots)assert.deepEqual([b.firmware,b.boot,b.board],b.legacy?['4.63
 for(const b of bots)assert.equal(b.secondary,b.legacy?undefined:'7.1.86')
 assert.ok(bots.every(b=>b.active && b.battery==='Good' && b.voltage==='4.03 V'))
 const q5=bots.find(b=>b.model==='Q5')
+const bb9e=bots.find(b=>b.model==='GB')
+const cue=frame([26,7,5,49,0],255,8)
+for(const byte of cue)bb9e.receive([byte])
+bb9e.receive(frame([26,7,5,49],255,8))
+bb9e.receive(frame([26,7,0],42,1))
+q5.receive(cue)
+assert.deepEqual(reports.filter(([type])=>type==='bbSector'),[['bbSector','GB',1329]])
+console.log('PASS  BB-9E audio sector, fragmented delivery and R2 isolation')
 const plays=()=>writes.filter(w=>w.id==='Q5').flatMap(w=>new Decoder().push(w.packet)).filter(p=>p.did===26&&p.cid===7)
 assert.equal(q5.playClip([3896]),true)
 assert.equal(q5.playClip([3896]),false)
