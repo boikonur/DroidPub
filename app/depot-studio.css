@@ -3,31 +3,31 @@
 #ds .dsBar,#dsActions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 #ds .dsBar strong{margin-right:auto}
 #ds :is(button,input,select){border-radius:9px;font-size:14px;padding:8px 10px;min-height:38px}
-#ds :is(input,select){border:1px solid #cbd6e7;background:white;min-width:0}
+#ds :is(input,select){border:1px solid #557394;background:#0c1a2c;min-width:0}
 #dsKind{flex:1}
 #ds #dsExample:disabled{opacity:1;color:#136854;background:#e5f7f1;border-color:transparent}
-#dsTarget,#dsSummary,#dsStatus{font-size:13px;font-weight:600;color:#516584}
+#dsTarget,#dsSummary,#dsStatus{font-size:13px;font-weight:600;color:var(--muted)}
 .dsGrid{display:grid;grid-template-columns:minmax(0,1.48fr) minmax(0,1fr);gap:14px}
 #dsSteps{display:grid;gap:5px;margin-top:8px;max-height:clamp(170px,34vh,350px);overflow:auto;padding:2px}
-#dsSteps button{display:grid;grid-template-columns:52px 1fr auto;gap:4px;text-align:left;border-left:4px solid #3266dd;font-size:13px;white-space:normal}
-#dsSteps [data-kind=sound]{border-left-color:#9c4ac9}
-#dsSteps [data-kind=delay]{border-left-color:#bc7311}
-#dsSteps [data-kind=center]{border-left-color:#0a9981}
-#dsSteps [aria-pressed=true]{background:#eaf1ff;box-shadow:inset 0 0 0 1px #84a8f9}
-#dsSteps span:not(:nth-child(2)){font:12px/1.5 Consolas,monospace;color:#475c79}
-.dsInspector{align-content:start;background:#f2f6fc;padding:14px;border-radius:14px}
+#ds #dsSteps button{display:grid;grid-template-columns:52px 1fr auto;gap:4px;text-align:left;border-left:4px solid #69baff;font-size:13px;white-space:normal}
+#ds #dsSteps [data-kind=sound]{border-left-color:#db99ff}
+#ds #dsSteps [data-kind=delay]{border-left-color:#ffca68}
+#ds #dsSteps [data-kind=center]{border-left-color:#55dcc7}
+#ds #dsSteps [aria-pressed=true]{background:#204967;box-shadow:inset 0 0 0 1px #81d9ff}
+#dsSteps span:not(:nth-child(2)){font:12px/1.5 Consolas,monospace;color:#cbddf3}
+.dsInspector{align-content:start;background:#0c1a2c;padding:14px;border-radius:14px}
 #dsFields label{display:grid;grid-template-columns:1fr 84px;align-items:center;font-size:13px;gap:5px}
 #dsActions button{flex:1}
 #ds .dsTransport{border-top:1px solid var(--line);padding-top:12px;justify-content:space-between}
-#dsPlay,#dsAdd{background:var(--blue);color:white}
-#dsStop,#dsCommit{color:#aa3026}
-#dsConfirm{padding:14px;background:#fff2df;border-radius:12px}
-#dsConfirm p{margin-bottom:10px;color:#76431f}
-#ds input:invalid{border-color:#b82e35}
+#ds #dsPlay,#ds #dsAdd{background:#a2e3ff;color:#092038}
+#ds #dsStop,#ds #dsCommit{color:#ffb6aa}
+#dsConfirm{padding:14px;background:#49331d;border-radius:12px}
+#dsConfirm p{margin-bottom:10px;color:#ffe3b4}
+#ds input:invalid{border-color:#ff917e}
 @media(max-width:620px){
   .dsGrid{grid-template-columns:minmax(0,1fr)}
   #dsSteps{max-height:175px}
-  #dsSteps button{padding:7px 5px;grid-template-columns:44px 1fr auto}
+  #ds #dsSteps button{padding:7px 5px;grid-template-columns:44px 1fr auto}
   #dsSteps span:not(:nth-child(2)){font-size:11px}
   #ds .dsTransport>*{flex:1}
   #ds .dsTransport label{white-space:nowrap}
