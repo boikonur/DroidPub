@@ -26,6 +26,12 @@ sealed class StartupChart : Control
     {
         using(var file=typeof(StartupChart).Assembly.GetManifestResourceStream("DroidLogo"))
         using(var image=Image.FromStream(file))logo=new Bitmap(image);
+        // Clear only the baked-in bubbles on this private copy of the 512px mark.
+        if(animate)using(var g=Graphics.FromImage(logo)){
+            g.CompositingMode=CompositingMode.SourceCopy;
+            g.FillEllipse(Brushes.Transparent,55,70,52,52);
+            g.FillEllipse(Brushes.Transparent,121,42,34,34);
+        }
         Dock=DockStyle.Fill;
         DoubleBuffered=true;
         SetStyle(ControlStyles.Opaque,true);
@@ -100,7 +106,7 @@ sealed class StartupChart : Control
                     g.FillRectangle(star,random.Next(Width),random.Next(Height),size,size);
                 }
             }
-            // Only the chart moves. Keep the title and logo in the cached background.
+            // Cache the title and mug. The bubbles move with the chart timer.
             PositionChart(g);
             using(var center=new StringFormat { Alignment=StringAlignment.Center })
             using(var title=new Font("Segoe UI",22,FontStyle.Bold,GraphicsUnit.Pixel))
@@ -114,6 +120,29 @@ sealed class StartupChart : Control
         }
         float radius=OuterTick*ChartScale+2;
         chartBounds=Rectangle.Ceiling(new RectangleF(Width/2f-radius,Height*.43f-radius,2*radius,2*radius));
+        chartBounds.Height+=(int)Math.Ceiling(40*ChartScale);
+    }
+    // Match pub-rise in app/style.css. Offsets are fractions of bubble diameter.
+    static void Bubble(Graphics g,double seconds,float x,float y,float diameter,float startY)
+    {
+        float phase=(float)(seconds%2.2/2.2);
+        if(phase>=.88f)return;
+        float dx,dy,size;
+        if(phase<.42f){
+            float left=1-phase/.42f;
+            dx=.65f*left; dy=startY*left; size=1-.75f*left;
+        }else if(phase<.76f){
+            float f=(phase-.42f)/.34f;
+            dx=.12f*f; dy=-.9f*f; size=1+.05f*f;
+        }else{
+            float f=(phase-.76f)/.12f;
+            dx=.12f-.17f*f; dy=-.9f-.4f*f; size=1.05f-.85f*f;
+        }
+        float opacity=Math.Min(1f,Math.Min(phase/.14f,(.88f-phase)/.12f));
+        const float scale=68f/512;
+        float d=diameter*size*scale;
+        using(var brush=new SolidBrush(Color.FromArgb((int)(255*opacity),Color.White)))
+            g.FillEllipse(brush,-129+(x+dx*diameter)*scale-d/2,225+(y+dy*diameter)*scale-d/2,d,d);
     }
     static void Ring(Graphics g,Pen p,float r,float a=0,float arc=360)
     {
@@ -152,6 +181,11 @@ sealed class StartupChart : Control
         g.DrawImage(sky,e.ClipRectangle,e.ClipRectangle,GraphicsUnit.Pixel);
         float t=MotionSeconds();
         PositionChart(g);
+        if(animate){
+            double seconds=clock.Elapsed.TotalSeconds;
+            Bubble(g,seconds+.85,81,96,44,1.05f);
+            Bubble(g,seconds+1.95,138,59,26,1.85f);
+        }
         using(var grid=new Pen(Color.FromArgb(96,90,173,244),.8f)){
             var state=g.Save();
             g.RotateTransform(-t*15);

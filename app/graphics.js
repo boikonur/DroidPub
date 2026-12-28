@@ -54,27 +54,15 @@ export function icon(name,size=20) {
 }
 
 export function padFace() {
-  const ticks=Array.from({length:120},(_,i)=>'<path d="M180 6v'+(i%15===0?13:i%5===0?8:4)+'" transform="rotate('+3*i+' 180 180)" stroke="'+(i%15===0?'#84c1ff':i%5===0?'#7086a7':'#415374')+'" stroke-width="'+(i%5===0?2:1.2)+'"/>').join('')
-  return `<svg class="dial" viewBox="0 0 360 360" fill="none">${ticks}
-    <circle cx="180" cy="180" r="157" stroke="#85bbff" stroke-opacity=".3"/>
-    <circle cx="180" cy="180" r="101" stroke="#6d91bc" stroke-opacity=".38" stroke-dasharray="3 5"/>
-    <path d="M79 180h202M180 79v202" stroke="#7195c3" stroke-opacity=".28"/>
-    ${[0,90,180,270].map(a=>'<path d="m168 55 12-11 12 11" stroke="#c5d6ef" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" transform="rotate('+a+' 180 180)"/>').join('')}
+  return `<div class="driveRings" aria-hidden="true">
+    <i class="arc"></i><i class="beam"></i><i class="halo"></i><i class="sweep"></i><i class="pulse"></i>
+  </div>
+  <svg class="dial" viewBox="0 0 360 360" fill="none">
     <g id="bearing"><path d="M171 1h18l-9 11z" fill="#60b6ff"/></g></svg>
     <div id="stick"><div></div></div>`
 }
 
 // Compact counterpart of the Windows startup chart. CSS owns the animation.
-export function scanChart(){
-  const orbits=[[39,4,36,12],[29,7,154,-9.4],[19,4,258,6.4],[11,3,84,-5.2]]
-  return `<svg id="scanChart" viewBox="-50 -50 100 100" width="48" height="48" aria-hidden="true" hidden>
-    <circle r="46" opacity=".65" stroke-dasharray="1.5 4.52"/>
-    <circle r="42" stroke-width="1" opacity=".5"/>
-    ${orbits.map(([r,s,a,t])=>`<g transform="rotate(${a})"><g class="scanOrbit" style="animation-duration:${Math.abs(t)}s;animation-direction:${t<0?'reverse':'normal'}">
-      <circle r="${r}" stroke-dasharray="${2*Math.PI*r-9} 9" stroke-dashoffset="-5"/>
-      <path d="M0 0H${r}" stroke-width="1.3" opacity=".7"/>
-      <circle cx="${r}" r="${s}" fill="#123359"/><circle cx="${r}" r="1" fill="white"/>
-    </g></g>`).join('')}
-    <circle r="3" fill="white"/>
-  </svg>`
+export function scanChart(id='scanChart'){
+  return `<span id="${id}" class="chronometer" aria-hidden="true" ${id==='scanChart'?'hidden':''}><i></i><i></i><i></i></span>`
 }

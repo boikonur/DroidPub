@@ -7,6 +7,9 @@ import { Robot } from './controller.js'
 import { WebBluetoothTransport } from './webble.js'
 import { WindowsTransport } from './transport.js'
 import { models,photo,bb9,isR2 } from './models.js'
+import {showDepotStudio} from './depot-studio.js'
+import {showFactory} from './factory.js'
+import {showDiagnostics} from './diagnostics.js'
 import { DepotUnit,depotPanel } from './depot.js'
 import { icon, padFace, scanChart } from './graphics.js'
 import { emotes, movie, other, sounds } from './catalog.js'
@@ -14,6 +17,8 @@ import { installModes } from './modes.js'
 import { installSensors } from './sensors.js'
 import {installStudio} from './studio.js'
 import {firmwarePanel} from './firmware.js'
+import {applicationMode,modeLabel} from './firmware-plan.js'
+import {hasModeRead} from './mobile.js'
 import {names,soundNames} from './tracks.js'
 import {bbPlayer} from './bb-audio.js'
 
@@ -60,12 +65,12 @@ const primary=()=>selected()[0]
 const charged=r=>['Charged','Charging','Critical'].includes(r.battery)
 const dialog=$('modal')
 const choice=(obj,chosen)=>Object.entries(obj).map(([v,s])=>`<option value="${v}" ${String(chosen)===v?'selected':''}>${s}</option>`).join('')
-const modes=installModes({$,icon,selected,primary,need,stop,toast,choice,send,readSpeed:()=>Number($('speed').value)})
+const modes=installModes({detach,$,icon,selected,primary,need,stop,toast,choice,send,readSpeed:()=>Number($('speed').value)})
 const sensors=installSensors({$,icon,connections})
-const studio=installStudio({$,icon,choice,connections,sensors})
 const panel=depotPanel({$,icon,choice,need,toast,release,selected,profile})
 const park=galaxyPanel({$,native,modal,current:activeDepot,units:depotUnits,choice,sound:(r,bank,track)=>r.playTrack(bank,track)})
-const refreshFirmware=firmwarePanel({$,modal,live:()=>live().filter(r=>r.model!=='D2'||r.id===d2Id),detach,native,target:()=>target,connections})
+const firmware=firmwarePanel({$,modal,live:()=>live().filter(r=>r.model!=='D2'||r.id===d2Id),detach,native,target:()=>target,connections})
+const studio=installStudio({$,icon,choice,connections,sensors,openFirmware:firmware.open})
 
 function toast(text,ms=2600) {
   clearTimeout(toastTimer)
@@ -90,7 +95,7 @@ $('close').onclick=()=>dialog.close()
 dialog.onclose=()=>{activate('modes',page,'page');park.stop();endScan();$('content').replaceChildren()}
 dialog.onclick=e=>{
   const box=dialog.getBoundingClientRect()
-  if(e.target===dialog && (e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)) dialog.close()
+  if(!$('close').disabled && e.target===dialog && (e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)) dialog.close()
 }
 function need(move=false) {
   const group=selected()
@@ -116,8 +121,13 @@ function activate(id,value,attr) {
   for(const el of all('button',$(id))) {
     const active=el.dataset[attr]===value
     el.classList.toggle('active',active)
-    el.setAttribute('aria-pressed',active)
+    if(el.id!=='settings')el.setAttribute('aria-pressed',active)
   }
+}
+const fleetRenders={D2:'R2D2',BB:'BB8',GB:'BB9E'}
+function fleetImage(model){
+  const render=fleetRenders[model]
+  return render ? `<img class="photo" src="photos/UI_Render_${render}.png" alt="" draggable="false">` : photo(model)
 }
 function renderFleet(){
   const units=depotUnits()
@@ -140,14 +150,13 @@ function renderFleet(){
       const el=document.createElement('button')
       el.dataset.target=key
       el.classList.toggle('linked',online)
-      el.innerHTML=(image?photo(image):icon('both'))+'<span><small>'+family+'</small>'+title+'</span>'
+      el.innerHTML=(image?fleetImage(image):icon('both'))+'<span><small>'+family+'</small>'+title+'</span>'
       el.onclick=()=>key.startsWith('D2:')?choose('D2',key.slice(3)):choose(key)
       return el
     }))
   }
   activate('targets',target==='D2'&&d2.length>1?'D2:'+d2Id:target,'target')
   renderModes()
-  $('fwOpen').hidden=depot()
 }
 const typeDialog=$('depotType')
 let pendingDepot=null
@@ -190,7 +199,7 @@ function refresh() {
     const remaining=readyDepot()[0]
     target=remaining?depotKey(remaining):'DD:'+lastChassis
   }
-  refreshFirmware()
+  firmware.refresh()
   if(depot()&&!depotAll()&&!activeDepot()){
     const slot=profile()||lastChassis
     const match=depotUnits().find(r=>r.profile===slot)
@@ -204,6 +213,7 @@ function refresh() {
   studio.select(page==='studio',first,target)
 
   renderFleet()
+  $('steering').hidden=depot()
   $('depotControls').hidden=!depot()
   $('spheroControls').hidden=$('aim').hidden=depot()
   if(depot()){if(!depotAll())lastChassis=profile()||lastChassis;panel.update()}
@@ -215,24 +225,27 @@ function refresh() {
   }
   $('status').title=group.filter(r=>r.r2).map(r=>r.name+' · Power: '+(r.powerState||'pending')+' · Voltage state: '+(r.voltageState||'unavailable')+' · Last sample: '+(r.voltage||'pending')).join('\n')
   if(depot())$('status').textContent=first?(first.confirmed?'Connected':'GATT connected'):'Offline'
-  $('connect').innerHTML=icon('bluetooth')+(live().length?'Devices · '+live().length:'Connect')
   if(depotAll()){$('status').textContent=group.length+' connected';$('status').title=group.map(r=>r.name).join(' · ')}
   else if(first&&target!=='both')$('status').title||=first.name+' · Connected'
-  if(depot()){showDevices();return}
-  const groupArt=target==='both'?(group.length?group.map(r=>r.model):['D2','Q5']):[target]
-  if($('headArt').dataset.model!==groupArt.join()) {
-    $('headArt').innerHTML=groupArt.map(model=>photo(model)).join('')
-    $('headArt').dataset.model=groupArt.join()
-  }
-  $('hardware').textContent=round()?'Body & aiming':'Dome & stance'
-  for(const id of ['center','head','angle','headLeft','headRight','stances'])$(id).hidden=round()
+  const action=live().length?'Devices · '+live().length:'Connect'
+  $('connect').setAttribute('aria-label',action)
+  $('connect').title=[action,first&&$('status').textContent,$('status').title].filter(Boolean).join('\n')
+  for(const id of ['center','headLeft','headRight','stances'])$(id).hidden=round()
+  $('domeRail').hidden=$('head').hidden=$('angle').hidden=round()||depot()
   $('bbControls').hidden=!round()
-  $('gauge').classList.toggle('bb',round())
-  if(document.activeElement!==$('head')) showAngle(first?.angle||0)
+  $('gauge').hidden=round()
+  const dock=depot()?$('depotDome'):$('hardware').closest('article')
+  if($('gauge').parentElement!==dock){
+    if(depot())dock.prepend($('gauge'))
+    else dock.insertBefore($('gauge'),$('domeRail'))
+  }
+  if(depot()){showDevices();return}
+  $('hardware').textContent=round()?'Body & aiming':'Dome & stance'
+  showAngle(first?.angle||0)
   for(const el of all('[data-stance]')) {
     const active=group.length>0&&group.every(r=>r.stance===Number(el.dataset.stance))
     el.classList.toggle('active',active)
-    el.setAttribute('aria-pressed',active)
+    if(el.id!=='settings')el.setAttribute('aria-pressed',active)
   }
   if($('volume') && document.activeElement!==$('volume')) setVolumeUI(soundLevel())
   showDevices()
@@ -241,7 +254,10 @@ function choose(model,id=d2Id) {
   if(target!==model||model==='D2'&&id!==d2Id) stop(false)
   if(model==='D2')d2Id=id
   target=model
-  if(depot())switchPage('drive')
+  if(depot()){
+    if(aiming)setSteering(false)
+    switchPage('drive')
+  }
   refresh()
   if(!depot())effects()
 }
@@ -268,7 +284,9 @@ function receive(event) {
   if(kind==='beacon')return park.status(event)
   if(kind==='personality'){
     const personality=identify(data),device=devices.get(id),unit=robots.get(id)
-    if(!personality||!device?.name.startsWith('DD-')||device.personality?.label===personality.label)return
+    if(!personality||!device?.name.startsWith('DD-')||device.advertisement===data.join(" "))return
+    device.advertisement=data.join(" ")
+    if(unit)unit.advertisement=device.advertisement
     device.personality=personality
     if(unit)unit.personality=personality
     if(unit&&pendingDepot===unit)$('depotName').textContent=unit.name+' · '+personality.label
@@ -299,6 +317,8 @@ async function attach(transport,d) {
   try {
     await r.open()
     if(robots.get(d.id)!==r || r.closing || r.closed)return
+    if(r.r2)await modes.onConnect(r)
+    if(r.closed||r.closing||robots.get(d.id)!==r)return
     if(r.model==='DD') promptDepotType()
     else {
       pauseMotion()
@@ -355,9 +375,12 @@ function showDevices() {
     const personality=(r||devices.get(id)).personality
     const versions=dd&&personality?'<br><small>'+personality.label+'</small>':!dd && r?.active ?
       '<br><small>'+[r.firmware?'Firmware '+r.firmware:'Firmware unavailable',r.boot && 'Boot '+r.boot,r.board!=null && (r.legacy?'HW ':'Board ')+r.board].filter(Boolean).join(' · ')+'</small>':''
-    const busy=!available(id,name.slice(0,2))
+    const mode=devices.get(id)?.mode
+    const busy=!available(id,name.slice(0,2))||mode==='reading'||mode==='bootloader'
     const key=encodeURIComponent(id)
-    return `<div class="device${r?.active&&!r.closing?' linked':''}">${dd?icon('depot',52):photo(name.slice(0,2))}<div><b>${dd?'Droid Depot · ':''}${name}</b><br><small>${info}</small>${versions}</div>
+    const modeCheck=!r&&hasModeRead(name.slice(0,2))?
+      '<br><button class="link" data-mode="'+key+'" '+(mode==='reading'?'disabled':'')+' title="Briefly connect to read application mode. This can wake the droid.">'+(mode?'Check again':'Check mode')+'</button> <small role="status">'+modeLabel(mode)+'</small>':''
+    return `<div class="device${r?.active&&!r.closing?' linked':''}">${dd?icon('depot',52):photo(name.slice(0,2))}<div><b>${dd?'Droid Depot · ':''}${name}</b><br><small>${info}</small>${versions}${modeCheck}</div>
       ${r?.active?(dd?'':'<button title="Sleep and disconnect" aria-label="Sleep and disconnect" data-sleep="'+key+'" class="bare">'+icon('sleep')+'</button>')+'<button data-unlink="'+key+'">Disconnect</button>':'<button class="primary" data-link="'+key+'" '+(busy?'disabled':'')+'>Connect</button>'}</div>`
   }).join('')
 }
@@ -368,6 +391,17 @@ $('connectionHelp').onclick=()=>{
   $('connectionHelp').setAttribute('aria-expanded',String(!tips.hidden))
   if(!tips.hidden)dialog.scrollTop=0
 }
+async function checkMode(id){
+  const device=devices.get(id)
+  if(!device||robots.has(id)||device.mode==='reading')return
+  device.mode='reading'
+  showDevices()
+  try{
+    const bytes=await native.call('inspectMode',{id,model:device.name.slice(0,2)})
+    device.mode=applicationMode(bytes)
+  }catch{device.mode='unavailable'}
+  if(devices.get(id)===device)showDevices()
+}
 function connections() {
   modal('Bluetooth devices',`<p id="connectionTips" hidden>Wake the droid and close any connected apps. Sphero models start with <b>D2-, Q5-, BB-</b> or <b>GB-</b>. For Galaxy’s Edge, turn off the handheld remote and connect your <b>DD-</b> droid. Choose its type after it connects. Connecting can wake a droid.</p>
     ${native.browser&&!native.unavailable?'<p>Keep this tab visible while driving. Stop before switching apps or locking the screen. A suspended page cannot guarantee a stop.</p>':''}
@@ -377,10 +411,12 @@ function connections() {
   $('devices').onclick=e=>{
     const data=e.target.closest('button')?.dataset
     if(!data) return
+    if(data.mode)return checkMode(decodeURIComponent(data.mode))
     const id=decodeURIComponent(data.link||data.unlink||data.sleep)
     if(data.link) {
       const device=devices.get(id)
-      if(!device)return
+      if(!device||device.mode==='reading'||device.mode==='bootloader')return
+      delete device.mode
       attach(native,device)
     }
     else if(robots.has(id)) detach(robots.get(id),!!data.sleep)
@@ -417,21 +453,102 @@ function help() {
     <p>Select a Droid Depot tile for Galaxy’s Edge locations, sound tours and conversations.</p>
     <small>Independent remote for Sphero and Droid Depot · ${appVersion ? `v${appVersion} \u00b7 ` : ""}Galaxy’s Edge features inspired by Ruthsarian’s Droid Toolbox</small>`)
 }
-$('help').onclick=help
+function setRobotVolume(percent){
+  if(!need())return
+  for(const r of forR2()){
+    r.volume=Math.round(percent*2.55)
+    r.send(cmd.setVolume(r.volume),{key:'volume'})
+  }
+  toast('Volume set to '+percent+'%')
+}
+
+function settings(){
+  const isDepot=depot()
+  const showRobot=isDepot||isR2(target)||target==='both'
+  const unit=isDepot?primary():forR2()[0]
+  const onboard=isDepot?$('volumeDD').value:Math.round((unit?.volume??128)/2.55)
+  function slider(id,label,value,min=0,disabled=false){
+    return `<div class="settingLevel">
+      <div class="row"><label for="${id}">${label}</label><output for="${id}">${disabled?'Offline':value+'%'}</output></div>
+      <input id="${id}" type="range" min="${min}" max="100" value="${value}" ${disabled?'disabled':''}>
+    </div>`
+  }
+  modal('Settings',`<section class="settingsPanel">
+    <div class="settingLevels">
+      ${showRobot?slider('robotLevel',isDepot?'Depot volume':'R2 volume',onboard,0,!unit):''}
+      ${slider('appLevel','BB sounds on this device',bb.volume)}
+      ${slider('speedLevel','Drive speed limit',$('speed').value,10)}
+    </div>
+    <div class="settingActions">
+      <button id="settingsDevices">${icon('bluetooth')}Bluetooth devices</button>
+      ${isDepot?'':'<button id="settingsFirmware">Check firmware</button><button id="settingsSleep">'+icon('sleep')+'Sleep and disconnect</button>'}
+      <button id="settingsTips">Connection help</button>
+      <button id="settingsHelp">${icon('help')}Help and shortcuts</button>
+    </div>
+  </section>`,true)
+  for(const input of all('.settingLevel input',$('content'))){
+    range(input)
+    input.oninput=()=>{
+      range(input)
+      input.parentElement.querySelector('output').textContent=input.value+'%'
+      if(input.id==='speedLevel'){
+        $('speed').value=input.value
+        $('speed').oninput()
+      }
+      if(input.id==='appLevel'){
+        bb.volume=Number(input.value)
+        if(localOnly()&&$('volume'))setVolumeUI(soundLevel())
+      }
+    }
+  }
+  if(showRobot)$('robotLevel').onchange=e=>{
+    if(isDepot){
+      const volume=$('volumeDD')
+      volume.value=e.target.value
+      volume.dispatchEvent(new Event('input'))
+      volume.dispatchEvent(new Event('change'))
+    }else{
+      setRobotVolume(+e.target.value)
+      if($('volume'))setVolumeUI(soundLevel())
+    }
+  }
+  $('settingsDevices').onclick=connections
+  $('settingsHelp').onclick=help
+  $('settingsTips').onclick=()=>{
+    connections()
+    $('connectionHelp').click()
+  }
+  if(!isDepot){
+    $('settingsFirmware').onclick=firmware.open
+    $('settingsSleep').disabled=!selected().length
+    $('settingsSleep').onclick=async()=>{
+      const group=selected()
+      dialog.close()
+      await Promise.all(group.map(r=>detach(r,true)))
+    }
+  }
+}
+$('settings').onclick=settings
+
 function renderModes(){
   const nav=$('modes'),family=depotAll()?'Droid Depot group':depot()?'Droid Depot':'Sphero'
   const layout=depot()?family:target
   if(nav.dataset.layout===layout)return
   nav.dataset.layout=layout
+  document.body.dataset.droid=depot()?profile():target
   nav.setAttribute('aria-label',family+' modes')
-  const entries=depotAll()?{drive:'Drive'}:depot()?park.menu:{drive:'Drive',routes:'Routes',patrol:'Patrol',interact:'Interact',cinema:'Cinema',explore:'Explore'}
+  const entries=depotAll()?{drive:'Drive'}:depot()?{...park.menu,depotStudio:'Studio',factory:'Factory Animations',diagnostics:'Diagnostics'}:{drive:'Drive',routes:'Routes',patrol:'Patrol',interact:'Interact',cinema:'Cinema',explore:'Explore'}
   if(isR2(target))Object.assign(entries,{studio:'Studio'})
+  const settingsButton=$('settings')
   nav.innerHTML=Object.entries(entries).map(([id,label])=>
     `<button data-page="${id}" ${depot()&&id!=='drive'?'aria-haspopup="dialog"':''}>${modeIcon(target,id,icon)}${label}</button>`).join('')
   for(const el of all('[data-page]',nav))el.onclick=()=>{
     const id=el.dataset.page
     if(depot()&&id!=='drive'){
-      park.open(id)
+      if(id==='diagnostics')showDiagnostics(activeDepot(),modal,$,dialog)
+      else if(id==='depotStudio')showDepotStudio(activeDepot(),profile(),modal,$,dialog)
+      else if(id==='factory')showFactory(activeDepot(),profile(),modal,$,dialog)
+      else park.open(id)
       $('parkConnect').onclick=()=>{
         dialog.addEventListener('close',connections,{once:true})
         dialog.close()
@@ -439,12 +556,15 @@ function renderModes(){
       activate('modes',id,'page')
     }else switchPage(id)
   }
+  nav.append(settingsButton)
   activate('modes',page,'page')
 }
 function switchPage(next) {
   if(page===next) return
   pauseMotion()
   page=next
+  const stopHost=page==='drive'?$('padControls'):$('modes').parentElement
+  stopHost.append($('stop'))
   for(const view of all('.page')) view.hidden=view.id!==page
   activate('modes',page,'page')
   modes.enter(page)
@@ -461,6 +581,7 @@ function updatePad(x,y) {
   const strength=Math.min(Math.hypot(x,y),1)
   const a=Math.atan2(x,-y)
   const heading=strength>.08?degrees(a*180/Math.PI):0
+  $('pad').classList.toggle('driving',strength>=.09)
   $('stick').style.transform='translate('+Math.sin(a)*strength*81+'%,'+(-Math.cos(a)*strength*81)+'%)'
   $('bearing').setAttribute('transform','rotate('+heading+' 180 180)')
   $('heading').textContent=String(heading).padStart(3,'0')+'°'
@@ -484,13 +605,13 @@ function driveTick() {
   if(now-lastManual<110) return
   lastManual=now
   if(selected().some(charged)) return release()
-  const speed=Math.max(1,Math.round($('speed').value*2.55*direction.strength))
+  const speed=aiming?0:Math.max(1,Math.round($('speed').value*2.55*direction.strength))
   if(!depot()&&selected().map(r=>r.prepare()).some(ms=>ms>0)) {
     $('heading').textContent='Deploying…'
     return
   }
   $('heading').textContent=String(direction.heading).padStart(3,'0')+'°'
-  for(const r of selected()) r.drive(speed,direction.heading,keys.has('Shift'))
+  for(const r of selected()) r.drive(speed,direction.heading,!aiming&&keys.has('Shift'),aiming)
 }
 function release() {
   pointer=null
@@ -522,6 +643,18 @@ if(native.browser)window.addEventListener('pagehide',()=>{
   for(const r of live())void detach(r)
 })
 document.addEventListener('visibilitychange',()=>{if(document.hidden){sensors.pause();pauseMotion()}})
+let aiming=false
+function setSteering(aim){
+  release()
+  aiming=aim
+  $('driveMode').setAttribute('aria-pressed',!aim)
+  $('aimMode').setAttribute('aria-pressed',aim)
+  $('speed').disabled=aim
+  $('pad').classList.toggle('aiming',aim)
+  $('pad').setAttribute('aria-label',aim?'Turn in place':'Directional joystick')
+}
+$('driveMode').onclick=()=>setSteering(false)
+$('aimMode').onclick=()=>setSteering(true)
 const pad=$('pad')
 pad.onpointerdown=e=>{
   if(e.button!==0||pointer!=null||!need(true))return
@@ -543,22 +676,23 @@ $('aim').onclick=()=>{
   toast('Current direction set as forward')
 }
 function showAngle(value) {
-  angle=clamp(value,-160,180)
+  angle=clamp(Math.round(value),-160,180)
   $('head').value=angle
+  range($('head'))
   $('angle').textContent=angle+'°'
-  const a=angle/2
-  $('pin').setAttribute('transform','rotate('+a+' 150 150)')
-  $('arcFill').setAttribute('d','M150 12 A138 138 0 0 '+Number(a>=0)+' '+(150+138*Math.sin(a*Math.PI/180))+' '+(150-138*Math.cos(a*Math.PI/180)))
 }
-$('ticks').innerHTML=Array.from({length:37},(_,i)=>'<path d="M150 24v'+(i%3?4:8)+'" stroke="#adbbd1" stroke-width="1.5" transform="rotate('+(i*5-90)+' 150 150)"/>').join('')
 function head(value) {
-  if(round()||!need())return showAngle(angle)
+  if(depot()||round()||!need())return showAngle(angle)
   showAngle(value)
   forR2().forEach(r=>{r.angle=angle;r.send(cmd.head(angle),{key:'dome'})})
 }
 $('head').oninput=e=>head(+e.target.value)
-$('headLeft').onclick=()=>head(angle-15)
-$('headRight').onclick=()=>head(angle+15)
+function turn(sign){
+  if(depot())panel.head(-sign)
+  else head(angle+sign*15)
+}
+$('headLeft').onclick=()=>turn(-1)
+$('headRight').onclick=()=>turn(1)
 $('center').onclick=()=>head(0)
 for(const el of all('[data-stance]')) el.onclick=()=>{
   if(!need(true))return
@@ -683,9 +817,7 @@ function effects() {
     }
     $('volume').onchange=e=>{
       if(local){bb.volume=+e.target.value;return}
-      if(!need())return
-      forR2().forEach(r=>{r.volume=Math.round(e.target.value*2.55);r.send(cmd.setVolume(r.volume),{key:'volume'})})
-      toast('Volume set to '+e.target.value+'%')
+      setRobotVolume(+e.target.value)
     }
     $('silence').onclick=()=>{
       if(bbModels().length)bb.stop()
@@ -822,7 +954,10 @@ window.addEventListener('keydown',e=>{
     keys.add(key);steer()
   }
   if(depot()) {
-    if(['q','e','c'].includes(key)&&profile()==='wheels')panel.head(key==='c'?0:key==='q'?1:-1)
+    if(profile()==='wheels'){
+      if(key==='c')panel.head(0)
+      if(key==='q'||key==='e')turn(key==='q'?-1:1)
+    }
     return
   }
   if(key==='q'||key==='e'||key==='c')head(key==='c'?0:angle+(key==='q'?-15:15))

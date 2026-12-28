@@ -1,3 +1,4 @@
+import {compileDepot,playSlot} from './depot-script.js'
 import {banks} from './galaxy.js'
 // Galaxy's Edge Droid Depot. This is a separate GATT command format.
 // Drive is relative to the chassis, with separate packets for both motors.
@@ -10,6 +11,12 @@ const reg=(address,value)=>custom(0,address,value)
 const power=v=>[v<0?128:0,byte(v),1,44,0,0]
 export const depotPacket={
   init:[0x22,0x20,1],info:[0x23,0,1,0x40],heartbeat:[0x23,0,14,0x40],
+  factory(profile,id){
+    const first=profile==='wheels'?1:profile==='ball'?9:0
+    if(!first||!Number.isInteger(id)||id<first||id>=first+8)throw Error('Unsupported factory animation')
+    // robot_cmd.py script_run uses subcommand 0, action 2. Never open or save.
+    return [0x25,0,0x0c,0x42,id,2]
+  },
   motor(n,value){const [dir,...rest]=power(value);return command(5,dir|n,...rest)},
   center:custom(1,160,0),
   dome:value=>custom(2,...power(value)),
@@ -37,6 +44,7 @@ export class DepotUnit {
     this.report=report
   }
   write(packet,opts={}) {
+    if(this.programming||this.scriptFault)throw Error("Studio has locked this connection.")
     if(this.closed || (this.closing&&!this.active))throw Error('Connection closed')
     return this.transport.call('write',{id:this.id,packet,...opts})
   }
@@ -50,17 +58,70 @@ export class DepotUnit {
       if(!this.moving && !this.busy)this.enqueue('keep',[depotPacket.heartbeat])
     },9500)
   }
+  replies=[]
+  signals=[2,3,4].map(id=>({id,edges:[],changes:0}))
   receive(bytes) {
+    const packet={time:new Date().toISOString(),hex:Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join(' ').toUpperCase()}
+    // Observed six-byte notifications. Bit 7 is a level, with unknown polarity.
+    if(/^25 B2 80 45 41 [08][234]$/.test(packet.hex)){
+      const signal=this.signals[(bytes[5]&127)-2],level=bytes[5]>>7
+      if(signal.level!==level){
+        if(signal.level!==undefined)signal.changes++
+        signal.level=level
+        signal.edges.push({time:Date.parse(packet.time),level})
+        if(signal.edges.length>2048)signal.edges.shift()
+      }
+    }
+    this.replies.unshift(packet)
+    if(this.replies.length>300)this.replies.pop()
+    if(bytes[2]===129)this.idReply=packet
+    this.onReply?.()
     if(bytes[2]===129) {
       this.confirmed=true
       this.report('state',this)
     }
   }
+  checkStudio(){
+    if(this.profile!=='wheels'||!this.active||this.closed||this.closing)throw Error('Connect one R-Series droid.')
+    if(this.scriptFault)throw Error('Upload interrupted. Power-cycle the droid and reconnect.')
+    if(this.programming||this.moving||this.busy||this.queue.length||this.factoryUntil>Date.now())throw Error('Droid busy. Wait before trying again.')
+  }
+  async uploadStudio(steps,slot,progress=()=>{}){
+    const {packets}=compileDepot(steps,slot)
+    this.checkStudio()
+    this.programming=true
+    try{
+      // Do not interleave heartbeat, control writes or automatic retries with recording.
+      for(const [i,packet] of packets.entries()){
+        if(this.closed||this.closing||!this.active)throw Error('Connection lost.')
+        await this.transport.call('write',{id:this.id,packet})
+        progress(i+1,packets.length)
+        await wait(120)
+      }
+      await wait(500)
+    }catch(error){
+      this.scriptFault=true
+      throw Error('Upload incomplete. Power-cycle and reconnect before using the droid. '+error.message)
+    }finally{this.programming=false}
+  }
+  async playStudio(slot){
+    this.checkStudio()
+    const packet=playSlot(slot)
+    this.factoryUntil=Date.now()+10000
+    await this.write(packet)
+  }
+  async runFactory(id){
+    if(!this.active||this.closed||this.closing)throw Error('Reconnect the droid.')
+    if(this.busy||this.moving||this.factoryUntil>Date.now())throw Error('Droid busy. Wait before playing again.')
+    const packet=depotPacket.factory(this.profile,id)
+    this.factoryUntil=Date.now()+(id%8===0?22000:12000)
+    await this.write(packet)
+  }
   playTrack(bank,track){
     this.enqueue('Play sound',[depotPacket.bank(bank),depotPacket.play(track)])
   }
   enqueue(key,packets,opts={}) {
-    if(this.closed||!this.active)return
+    if(this.programming||this.scriptFault||this.closed||!this.active)return
     this.queue=this.queue.filter(b=>b.key!==key)
     const batch={key,packets,opts}
     if(key==='stop')this.queue.unshift(batch)
@@ -129,10 +190,10 @@ export class DepotUnit {
 export function depotPanel({$,icon,choice,need,toast,release,selected,profile:readProfile}) {
   const d=depotPacket
   $('depotControls').innerHTML=`<article class="card controls">
-    <div class="row"><h2 id="depotHeading">Droid controls</h2><span class="tag">Droid Depot</span></div>
+    <div class="row"><h2 id="depotHeading">Droid controls</h2><span class="tag" id="depotBadge">Droid Depot</span><button id="depotZero" class="link">${icon('reset')}Center</button></div>
     <p id="depotGuide"></p>
-    <div class="stances" id="depotDome">
-      <button id="depotLeft">${icon('left')}Dome</button><button id="depotZero">Center</button><button id="depotRight">Dome${icon('right')}</button>
+    <div id="depotDome">
+      <div class="domeRail"><input id="depotTurn" type="range" min="-1" max="1" value="0" aria-label="Turn dome" aria-valuetext="Neutral"></div>
     </div>
     <p id="depotTip"></p>
     </article>
@@ -151,9 +212,19 @@ export function depotPanel({$,icon,choice,need,toast,release,selected,profile:re
     for(const unit of group)unit.enqueue(key,packets)
     toast((group.length>1?'Droid Depot All':group[0].name)+' · '+key)
   }
-  function head(sign){if(!need(true))return;release();for(const unit of selected())unit.head(sign)}
-  $('depotLeft').onclick=()=>head(1)
-  $('depotRight').onclick=()=>head(-1)
+  function head(sign){
+    if(!need(true))return
+    release()
+    for(const unit of selected())unit.head(sign)
+  }
+  const turn=$('depotTurn')
+  turn.oninput=()=>turn.setAttribute('aria-valuetext',['Left','Neutral','Right'][Number(turn.value)+1])
+  turn.onchange=()=>{
+    const direction=Number(turn.value)
+    turn.value=0
+    turn.oninput()
+    if(direction)head(-direction)
+  }
   $('depotZero').onclick=()=>head(0)
   $('playDD').onclick=()=>{if(need())for(const unit of selected())unit.playTrack(+$('bankDD').value,+$('clipDD').value)}
   $('depotNext').onclick=()=>action('Next sound',[d.next])
@@ -169,7 +240,8 @@ export function depotPanel({$,icon,choice,need,toast,release,selected,profile:re
     $('depotHeading').textContent=group.length>1?'Group steering':profile==='wheels'?'Dome & steering':profile==='ball'?'Ball steering':'Choose chassis'
     $('depotSoundTitle').textContent=profile==='wheels'?'Sounds & lights':'Sounds'
     $('depotGuide').textContent=group.length>1?group.map(r=>r.name).join(' · '):unit?unit.name+' · '+(unit.personality?.label||'Personality unavailable'):'Turn off the handheld remote, restart your droid and choose Connect.'
-    $('lightsDD').hidden=$('depotDome').hidden=profile!=='wheels'
+    $('depotBadge').hidden=profile==='wheels'
+    $('depotZero').hidden=$('lightsDD').hidden=$('depotDome').hidden=profile!=='wheels'
     $('depotTip').textContent=profile==='mixed'?'Drive and sound controls apply to all Depot droids. Select an R / C droid for dome and lights.':profile==='wheels'?'Q / E nudges the dome. C requests center. C-series support may vary.':
       profile==='ball'?'Up and down roll the ball. Left and right rotate it.':'Choose wheels or ball to enable drive commands.'
   }}

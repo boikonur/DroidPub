@@ -206,10 +206,21 @@ sealed class Desktop : Form
         Link test;
         return links.TryGetValue(id,out test) && test==link;
     }
+    readonly HashSet<string> modeReads = new HashSet<string>();
+    async Task<byte[]> InspectMode(string id)
+    {
+        string name;
+        if(!discovered.TryGetValue(id,out name) ||
+            !(name.StartsWith("D2-") || name.StartsWith("Q5-") || name.StartsWith("GB-")))
+            throw new Exception("Select a scanned R2 or BB-9E.");
+        if(links.ContainsKey(id) || !modeReads.Add(id)) throw new Exception("Connection busy.");
+        try { return await Link.InspectMode(id); }
+        finally { modeReads.Remove(id); }
+    }
     async Task Connect(string id)
     {
         if(!discovered.ContainsKey(id)) throw new Exception("Scan for the droid first.");
-        if(links.ContainsKey(id)) throw new Exception("Already connected or connecting.");
+        if(links.ContainsKey(id) || modeReads.Contains(id)) throw new Exception("Already connected or connecting.");
         var link = links[id] = new Link();
         link.Incoming = data=>UI(()=>{
             if(Active(id,link)) Post(new {kind="rx",id,data});
@@ -242,7 +253,7 @@ sealed class Desktop : Form
     }
 
     // The WebView can select a file name only. The URL and digest are compiled in.
-    static async Task SaveFirmware(string name)
+    static async Task<string> SaveFirmware(string name)
     {
         Release item;
         using(var reader=new StreamReader(typeof(Desktop).Assembly.GetManifestResourceStream("Releases"))) {
@@ -255,7 +266,8 @@ sealed class Desktop : Form
         using(var sha=SHA256.Create()) {
             Func<byte[],bool> valid=b=>b.Length==item.Bytes && BitConverter.ToString(sha.ComputeHash(b)).Replace("-","")==item.SHA256;
             if(File.Exists(path)) {
-                if(valid(File.ReadAllBytes(path))) return;
+                var cached=new FileInfo(path).Length==item.Bytes ? File.ReadAllBytes(path) : new byte[0];
+                if(valid(cached)) return Convert.ToBase64String(cached);
                 throw new IOException("Cached file differs from the archive. Move it out of the Firmware folder first.");
             }
             using(var client=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false})) {
@@ -266,6 +278,7 @@ sealed class Desktop : Form
                 var temp=path+"."+Guid.NewGuid()+".tmp";
                 try { File.WriteAllBytes(temp,bytes); File.Move(temp,path); }
                 finally { if(File.Exists(temp))File.Delete(temp); }
+                return Convert.ToBase64String(bytes);
             }
         }
     }
@@ -317,7 +330,21 @@ sealed class Desktop : Form
         try {
             req=json.Deserialize<Request>(evt.WebMessageAsJson);
             switch(req.op) {
-                case "firmwareFile": await Task.Run(()=>SaveFirmware(req.id)); break;
+                case "inventory":
+                    Link selected;
+                    if(!links.TryGetValue(req.id,out selected) || !selected.Depot || !selected.Ready)
+                        throw new Exception("Connect a Depot droid first.");
+                    var inventory=await selected.Inventory();
+                    Post(new {n=req.n,inventory=inventory});
+                    return;
+                case "inspectMode":
+                    var state=await InspectMode(req.id);
+                    Post(new {n=req.n,modeBytes=state});
+                    return;
+                case "firmwareFile":
+                    var archive=await Task.Run(()=>SaveFirmware(req.id));
+                    Post(new {n=req.n,archive=archive});
+                    return;
                 case "beacon": StartBeacon(req); break;
                 case "endBeacon": StopBeacon(); break;
                 case "scan": await Scan(); break;

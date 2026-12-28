@@ -11,14 +11,14 @@ export function installExplore({$,need,selected,icon,toast}) {
   $('explore').innerHTML=`<article class="card night controls">
     <div class="row"><h2>Vesper cruiser</h2><button class="ghost" id="cameraBtn">Camera overlay</button></div>
     <div id="sky"><video id="camera" autoplay muted playsinline hidden></video><canvas id="ship" aria-label="Vesper cruiser hologram. Drag to rotate or choose a station using the deck buttons."></canvas></div>
-    <div class="row"><small>Drag to rotate the projection</small><button class="ghost" id="resetView">Reset view</button></div>
+    <div class="row"><button id="calibrateView" class="ghost"><img src="icons/UI_Icon_AR.png" width="32" alt="">Calibrate</button><small id="viewHint">Drag to rotate</small><button class="ghost" id="resetView">Reset view</button></div>
     </article><article class="card controls"><h2>Deck explorer</h2>
     <p>Select a station on the hologram or in the list. Your droid responds when you press Droid reaction.</p>
     <div class="tiles" id="decks">${decks.map(([name],i)=>'<button data-deck="'+i+'"><b>0'+(i+1)+'</b>'+name+'</button>').join('')}</div>
     <div class="block">${icon('explore',28)}<div><h3 id="room"></h3><p id="roomInfo"></p></div></div>
     <button class="primary" id="inspect">Droid reaction</button></article>`
   const screen=$('ship'),ctx=screen.getContext('2d')
-  const home=.82
+  let home=.82,homeTilt=.94
   let angle=home,tilt=.94,deck=0,pointer,stream,session=0,markers=[]
   function draw(){
     const w=screen.clientWidth,h=screen.clientHeight
@@ -196,7 +196,13 @@ export function installExplore({$,need,selected,icon,toast}) {
     if(i>=0)pick(i)
   }
   screen.onlostpointercapture=e=>{if(pointer?.id===e.pointerId)pointer=null}
-  $('resetView').onclick=()=>{angle=home;tilt=.94;draw()}
+  $('calibrateView').onclick=()=>{
+    home=angle
+    homeTilt=tilt
+    $('viewHint').textContent='View set'
+    toast('Current projection saved as the reset view for this session.')
+  }
+  $('resetView').onclick=()=>{angle=home;tilt=homeTilt;draw()}
   function cancel() {
     session++
     stream?.getTracks().forEach(t=>t.stop())

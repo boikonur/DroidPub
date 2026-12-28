@@ -4,6 +4,8 @@ const v1=suffix=>'22bb746f-'+suffix+'-7554-2d6f-726568705327'
 const v2=prefix=>prefix+'-574f-4f20-5370-6865726f2121'
 const view=bytes=>new DataView(Uint8Array.from(bytes).buffer)
 const ascii=text=>Array.from(new TextEncoder().encode(text))
+export const modeService=v2('00020001'),modeCharacteristic=v2('00020004')
+export const hasModeRead=model=>['D2','Q5','GB'].includes(model)
 export const profiles={
   depot:{service:'09b600a0-3e42-41fc-b474-e9c0c8f0c801',tx:'09b600b1-3e42-41fc-b474-e9c0c8f0c801',rx:'09b600b0-3e42-41fc-b474-e9c0c8f0c801',init:[]},
   classic:{service:v1('2ba0'),tx:v1('2ba1'),rx:v1('2ba6'),init:[
@@ -42,18 +44,26 @@ export class MobileTransport {
       await this.client.stopLEScan().catch(()=>{})
     }
   }
-  async connect(id,model) {
+  async connect(id,model,inspect=false) {
     if(this.scanning){await this.endScan();this.event({kind:'scanEnd'})}
+    if(this.devices.has(id))throw Error('Connection busy.')
     const profile=model==='DD'?profiles.depot:model==='BB'?profiles.classic:profiles.modern
-    const device={profile,id,chain:Promise.resolve()}
+    const device={profile,id,chain:Promise.resolve(),inspect}
     this.devices.set(id,device)
     try {
       await this.client.connect(id,()=>{
         if(this.devices.get(id)!==device)return
         clearTimeout(device.timer)
         this.devices.delete(id)
-        this.event({kind:'lost',id,reason:'Bluetooth connection lost.'})
+        if(!inspect)this.event({kind:'lost',id,reason:'Bluetooth connection lost.'})
       })
+      if(inspect){
+        try{
+          const value=await this.client.read(id,modeService,modeCharacteristic)
+          if(this.devices.get(id)!==device)throw Error('Bluetooth session ended.')
+          return Array.from(new Uint8Array(value.buffer,value.byteOffset,value.byteLength))
+        }finally{if(this.devices.get(id)===device)await this.close(id)}
+      }
       const services=await this.client.getServices(id)
       device.writable=new Set(services.flatMap(s=>s.characteristics.filter(c=>c.properties.write).map(c=>c.uuid.toLowerCase())))
       for(const [service,characteristic,bytes] of profile.init)await this.write(device,service,characteristic,bytes)
@@ -61,7 +71,7 @@ export class MobileTransport {
         if(this.devices.get(id)===device)
           this.event({kind:'rx',id,data:Array.from(new Uint8Array(data.buffer,data.byteOffset,data.byteLength))})
       })
-    } catch(e){await this.close(id);throw e}
+    } catch(e){if(this.devices.get(id)===device)await this.close(id);throw e}
   }
   write(device,service,characteristic,bytes) {
     const method=device.writable.has(characteristic)?'write':'writeWithoutResponse'
@@ -96,10 +106,14 @@ export class MobileTransport {
   async call(op,{id,model,packet,clear,fallback,duration}={}) {
     if(op==='scan')return this.scan()
     if(op==='endScan')return this.endScan()
+    if(op==='inspectMode'){
+      if(!hasModeRead(model))throw Error('Unsupported droid.')
+      return this.connect(id,model,true)
+    }
     if(op==='connect')return this.connect(id,model)
     if(op==='close')return this.close(id)
     const device=this.devices.get(id)
-    if(!device||op!=='write')throw Error('Connection closed.')
+    if(!device||device.inspect||op!=='write')throw Error('Connection closed.')
     if(fallback) {
       clearTimeout(device.timer)
       device.fallback=fallback

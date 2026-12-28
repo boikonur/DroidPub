@@ -37,7 +37,13 @@ try {
           throw Error('Unexpected Bluetooth configuration')
         if(this.tried){
           const characteristic=Object.assign(new EventTarget(),{
-            properties:{notify:true,write:true},async startNotifications(){},async writeValue(){}
+            properties:{notify:true,write:true},async startNotifications(){
+              window.ddWrites=0
+              window.ddNotify=bytes=>{
+                this.value=new DataView(Uint8Array.from(bytes).buffer)
+                this.dispatchEvent(new Event('characteristicvaluechanged'))
+              }
+            },async writeValue(bytes){window.ddWrites++;window.lastDepotWrite=Array.from(bytes)}
           })
           const gatt={
             async connect(){return this},disconnect(){},
@@ -61,10 +67,11 @@ try {
     const mark=page.locator('.brand img')
     assert.equal(await mark.getAttribute('src'),'DroidPub-mark.png')
     assert.ok(await mark.evaluate(img=>img.naturalWidth>0 && getComputedStyle(img).boxShadow==='none'))
-    assert.equal(await page.locator('#driveHint,#shortcuts,.foot').count(),0)
+    assert.equal(await page.locator('#driveHint,#shortcuts,.foot,#help,#fwOpen').count(),0)
     assert.equal(await page.locator('#connect + #status').innerText(),'Offline')
     assert.equal(await page.locator('.padkeys').isVisible(),viewport.width>960)
-    await page.click('#help')
+    await page.click('#settings')
+    await page.click('#settingsHelp')
     assert.ok(await page.locator('#connectionHelp').isHidden())
     assert.match(await page.locator('#content').innerText(),/Keyboard shortcuts/i)
     assert.equal(await page.locator('#content > :first-child').innerText(),'Connect and aim')
@@ -92,7 +99,7 @@ try {
       await Promise.all(images.map(i=>i.decode()))
       return images.map(i=>i.getAttribute('src'))
     })
-    assert.deepEqual(paths,['D2-full','Q5','BB','GB','Depot-RC','Depot-BB'].map(file=>'photos/'+file+'.png'))
+    assert.deepEqual(paths,['UI_Render_R2D2','Q5','UI_Render_BB8','UI_Render_BB9E','Depot-RC','Depot-BB'].map(file=>'photos/'+file+'.png'))
     assert.deepEqual(await page.locator('#targets [data-target^="DD:"] small').allTextContents(),['Droid Depot','Droid Depot'])
     const filters=()=>photos.evaluateAll(images=>images.map(i=>getComputedStyle(i).filter))
     assert.deepEqual(await filters(),Array(6).fill('grayscale(1)'))
@@ -136,10 +143,38 @@ try {
     assert.deepEqual(await filters(),[...Array(5).fill('grayscale(1)'),'none'])
     await page.click('#close')
     const modeIds=()=>page.locator('#modes button').evaluateAll(buttons=>buttons.map(b=>b.dataset.page))
-    assert.deepEqual(await modeIds(),['drive','location','tour','duet'])
-    assert.ok(await page.locator('#fwOpen').isHidden())
+    assert.deepEqual(await modeIds(),['drive','location','tour','duet','depotStudio','factory','diagnostics','settings'])
+    const writes=await page.evaluate(()=>{ddNotify([35,0,129,64]);return ddWrites})
+    await page.click('[data-page="diagnostics"]')
+    assert.match(await page.innerText('#ddInfo'),/23 00 81 40/)
+    assert.equal(await page.innerText('#ddBit2'),'?')
+    await page.evaluate(()=>{for(const n of [2,130,130,3,132])ddNotify([37,178,128,69,65,n])})
+    await page.waitForFunction(()=>document.querySelector('#ddBit2').textContent==='1')
+    assert.equal(await page.innerText('#ddEdges2'),'1 change')
+    assert.match(await page.getAttribute('#ddPath2','d'),/V9H600/)
+    await page.selectOption('#ddSpan','10')
+    await page.click('#ddPause')
+    await page.evaluate(()=>{ddNotify([37,178,128,69,65,2]);ddNotify([42,9])})
+    assert.equal(await page.innerText('#ddBit2'),'1')
+    assert.doesNotMatch(await page.innerText('#ddLog'),/2A 09/)
+    await page.click('#ddPause')
+    assert.equal(await page.innerText('#ddEdges2'),'2 changes')
+    assert.match(await page.innerText('#ddLog'),/2A 09/)
+    assert.equal(await page.evaluate(()=>ddWrites),writes)
+    await page.click('#close')
+    await page.click('[data-page="factory"]')
+    assert.equal(await page.locator('#factoryChoice option').count(),8)
+    assert.equal(await page.inputValue('#factoryChoice'),'9')
+    assert.equal(await page.evaluate(()=>ddWrites),writes)
+    await page.click('#factoryPlay')
+    await page.waitForFunction(()=>window.lastDepotWrite?.[2]===12)
+    assert.deepEqual(await page.evaluate(()=>lastDepotWrite),[37,0,12,66,9,2])
+    assert.ok(await page.isDisabled('#factoryPlay'))
+    await page.click('#close')
     await checkMenuOrder()
-    await page.click('#help')
+    await page.click('#settings')
+    assert.ok(await page.locator('#settingsFirmware').isHidden())
+    await page.click('#settingsHelp')
     assert.equal(await page.locator('#content > :first-child').innerText(),'Drive')
     await page.click('#close')
     await page.click('[data-page="tour"]')
@@ -184,8 +219,24 @@ try {
     const interactIcon=await page.locator('[data-page="interact"] img').getAttribute('src')
     for(const [id,rolling] of [['wheels',false],['ball',true]]){
       await page.click('[data-target="DD:'+id+'"]')
-      assert.deepEqual(await modeIds(),['drive','location','tour','duet'])
+      assert.deepEqual(await modeIds(),['drive','location','tour','duet','depotStudio','factory','diagnostics','settings'])
       assert.equal(await page.locator('[data-page="duet"] img').getAttribute('src'),interactIcon)
+      await page.click('[data-page="depotStudio"]')
+      assert.ok(await page.isDisabled('#dsUpload'))
+      assert.ok(await page.isDisabled('#dsPlay'))
+      assert.equal(await page.locator('#dsSteps button').count(),6)
+      assert.ok(await page.locator('#ds').evaluate(e=>e.scrollWidth<=e.clientWidth+1))
+      await page.selectOption('#dsKind','delay')
+      await page.click('#dsAdd')
+      await page.fill('#dsFields input','1250')
+      await page.click('#dsUp')
+      assert.match(await page.textContent('#dsSummary'),/8.97/)
+      await page.click('#dsExample')
+      await page.click('#close')
+      await page.click('[data-page="factory"]')
+      assert.equal(await page.textContent('#factoryVerification'),rolling?'BB · Hardware verification pending':'R-Series · All 8 hardware verified')
+      assert.equal(await page.locator('#factoryChoice option').last().textContent(),rolling?'16 · Activation sequence':'8 · Activation Ceremony')
+      await page.click('#close')
       assert.equal(await page.locator('#chassis').count(),0)
       for(const selector of ['#depotDome','#lightsDD'])
         assert.equal(await page.locator(selector).isVisible(),!rolling)
@@ -195,9 +246,11 @@ try {
     await page.locator('#devices').waitFor({state:'attached'})
     await page.click('#close')
     await page.click('[data-target="D2"]')
-    assert.deepEqual(await modeIds(),['drive','routes','patrol','interact','cinema','explore','studio'])
-    assert.ok(await page.locator('#fwOpen').isVisible())
-    for(const mode of await page.locator('#modes button').all()){
+    assert.deepEqual(await modeIds(),['drive','routes','patrol','interact','cinema','explore','studio','settings'])
+    await page.click('#settings')
+    assert.ok(await page.locator('#settingsFirmware').isVisible())
+    await page.click('#close')
+    for(const mode of await page.locator('#modes button:not(#settings)').all()){
       await mode.click()
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),await mode.innerText())
     }
@@ -250,6 +303,7 @@ try {
       window.reactions=[]
       window.depotSounds=[]
       window.r2Sounds=[]
+      window.scriptWrites=[]
       window.drives=[]
       window.sensorWrites=[]
       window.droidTransport={bridge:{},async call(action,{id,packet}={}){
@@ -261,6 +315,7 @@ try {
           this.event({kind:'scanEnd'})
         }
         if(action!=='write')return
+        if(id==='WHEEL'&&packet[2]===12)window.scriptWrites.push(packet)
         if(packet[1]===66&&((packet[2]===5&&packet[5])||(packet[5]===5&&packet[7])))window.drives.push(id)
         if(packet[1]===66&&packet[2]===15&&packet[6]===28)window.depotSounds.push(id)
         const [,,did,cid,seq]=packet
@@ -312,7 +367,7 @@ try {
     assert.deepEqual(await desktop.evaluate(()=>window.reactions),[])
     const modeIcons=()=>desktop.locator('#modes img').evaluateAll(images=>images.map(img=>img.getAttribute('src')))
     const r2Icons=await modeIcons()
-    assert.equal(r2Icons.length,6)
+    assert.equal(r2Icons.length,7)
     await desktop.click('[data-page="studio"]')
     await desktop.click('[data-tool="sensors"]')
     await desktop.locator('#sensorState.receiving').waitFor()
@@ -378,6 +433,11 @@ try {
     assert.equal(await desktop.locator('#sensorState').innerText(),'Paused')
     await desktop.click('[data-page="drive"]')
     console.log('PASS',viewport.width,'px: sensor readings, local zero, pause, resume, target and stop')
+    await desktop.click('[data-target="D2:ONE"]')
+    await desktop.locator('#head').fill('37')
+    assert.equal(await desktop.innerText('#angle'),'37°')
+    await desktop.click('#center')
+    assert.equal(await desktop.inputValue('#head'),'0')
     for(const [key,expected] of [['D2:ONE',['ONE']],['D2:TWO',['TWO']],['both',['ONE','TWO']]]){
       await desktop.click('[data-target="'+key+'"]')
       assert.deepEqual(await modeIcons(),r2Icons,'R2-D2 toolbar icons for '+key)
@@ -427,6 +487,18 @@ try {
     }
     await desktop.click('#close')
     assert.equal(await desktop.locator('[data-target="both"]').count(),0)
+    await desktop.click('[data-target="DD:WHEEL"]')
+    await desktop.click('[data-page="depotStudio"]')
+    await desktop.selectOption('#dsSlot','21')
+    await desktop.click('#dsUpload')
+    assert.deepEqual(await desktop.evaluate(()=>window.scriptWrites),[])
+    await desktop.click('#dsCancel')
+    await desktop.click('#dsUpload')
+    await desktop.click('#dsCommit')
+    await desktop.waitForFunction(()=>document.querySelector('#dsStatus').textContent.includes('Slot 21 sent'))
+    await desktop.click('#dsPlay')
+    assert.deepEqual(await desktop.evaluate(()=>window.scriptWrites),[[37,0,12,66,21,0],[37,0,12,66,0,1],[37,0,12,66,21,2]])
+    await desktop.click('#close')
     await desktop.click('[data-target="depotAll"]')
     assert.equal(await desktop.locator('#status').innerText(),'2 connected')
     assert.ok(await desktop.locator('#depotDome').isHidden())
@@ -440,6 +512,10 @@ try {
     await desktop.evaluate(()=>window.droidTransport.event({kind:'lost',id:'BALL',reason:'Test'}))
     await desktop.locator('[data-target="DD:WHEEL"].active').waitFor()
     assert.equal(await desktop.locator('[data-target="depotAll"]').count(),0)
+    assert.ok(await desktop.locator('#head').isHidden())
+    assert.equal(await desktop.locator('#gauge img').count(),0)
+    assert.equal(await desktop.locator('#gauge input, #gauge canvas').count(),0)
+    for(const id of ['headLeft','headRight','depotZero'])await desktop.click('#'+id)
     assert.ok(await desktop.locator('#depotDome').isVisible())
     assert.ok(await desktop.locator('[data-page="tour"]').isVisible())
     console.log('PASS',viewport.width,'px: Depot group visibility, shared sound and fallback')

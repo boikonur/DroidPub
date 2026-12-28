@@ -6,6 +6,32 @@ import {recoverTrophy} from './studio-control.js'
 
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 const packetKey=(d,c,s)=>[d,c,s].join('/')
+// Enabled build 808 profile durations in milliseconds, indexed by native ID.
+const reactionTimes={
+  D2:[
+    2000,2000,2000,2000,2000,2000,2000,5630,5910,3810,
+    4520,11400,2230,2520,8420,3280,3440,3700,5510,6330,
+    7010,1170,8600,3210,3890,2000,2000,2000,2000,2000,
+    2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,
+    2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,
+    2000,2000,2000,2000,2000,
+  ],
+  Q5:[
+    2000,2000,2000,2000,2000,2000,2000,2240,3820,1090,
+    2250,8910,1850,19560,11040,1990,1680,11600,2740,1800,
+    null,1080,6310,null,5720,2000,2000,2000,null,null,
+    null,2000,2000,2000,2000,1890,2000,2000,2000,2000,
+    2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,
+    2000,2000,2040,2000,2000,
+  ],
+  GB:[
+    2450,1520,3600,1460,1560,1770,5000,5000,2970,5000,
+    2250,5000,5000,4980,4990,5000,1870,2000,2000,2000,
+    2000,2000,2000,2000,2000,2000,2000,2000,2000,2000,
+    2000,2000,2000,2000,2000,2000,5010,2000,2000,2000,
+    2000,2000,2000,2000,
+  ],
+}
 const motionKey='move'
 // Only remember unfinished leg actions within this process, never in logs or storage.
 const interruptedWaddles=new Set()
@@ -58,8 +84,8 @@ export class Robot {
     await this.send(cmd.wake,{ack:true})
     if(this.closed) throw Error('Connection lost')
     this.active=true
+    void recoverTrophy(this)
     if(this.r2){
-      void recoverTrophy(this)
       if(interruptedWaddles.has(this.id))this.endWaddle()
       else this.send(cmd.queryLegs,{recovery:true,silent:true,cleanup:true})
     }
@@ -229,6 +255,9 @@ export class Robot {
         if(job.opts.ack) job.resolve(job.opts.readData?data:job.opts.legState?data[0]:true)
       }
       if(error) continue
+      const reaction=this.reaction
+      if(!response&&did===23&&cid===17&&seq===255&&data.length===2&&
+        reaction?.accepted&&reaction.id===number16(data))this.finishReaction(true)
       if(!response)this.studio?.receive(did,cid,seq,data)
       switch(did*100+cid) {
         case 2913:
@@ -388,13 +417,15 @@ export class Robot {
     if(this.stance!==1) this.setLegs(1)
     return Math.max(0,this.readyAt-performance.now())
   }
-  drive(speed,heading,reverse=false) {
+  drive(speed,heading,reverse=false,aiming=false) {
     if(this.prepare()>0) return false
     this.heading=degrees(heading)
     this.moving=true
     // One state read per three seconds. Queue behind motion and never ahead of a brake.
     const check=this.r2 && !this.queue.length && performance.now()-this.lastPowerCheck>=3000
-    this.send(cmd.roll(speed,this.heading,reverse),{
+    const packet=cmd.roll(aiming?0:speed,this.heading,reverse)
+    if(aiming&&this.legacy)packet.push(2)
+    this.send(packet,{
       key:motionKey, fallback:[cmd.roll(0,this.heading)]
     })
     if(check)this.checkVoltageState()
@@ -414,8 +445,24 @@ export class Robot {
       }
     }
   }
-  react(id,raw=false) {
-    if(this.legacy) return this.pattern([7,8,16,31,45,47,48].includes(id)?'alarm':'pulse',id)
+  // Resolve the current waiter even when a stop, replacement or disconnect wins.
+  finishReaction(completed){
+    const reaction=this.reaction
+    if(!reaction)return
+    this.reaction=null
+    clearTimeout(this.actionTimer)
+    this.performing=false
+    reaction.resolve(completed)
+    if(completed)this.send(this.r2?cmd.queryLegs:cmd.battery,{silent:true,clear:true})
+    this.report('state',this)
+  }
+  react(id,raw=false,patternName) {
+    if(this.closed||this.closing)return Promise.resolve(false)
+    if(this.legacy){
+      const pattern=patternName??([7,8,16,31,45,47,48].includes(id)?'alarm':'pulse')
+      this.pattern(pattern,id)
+      return new Promise(resolve=>{this.patternDone=resolve})
+    }
     if(!this.r2 && !raw)id=toGB[id]??2
     if(this.performing)this.cancelReaction()
     this.brake()
@@ -423,14 +470,28 @@ export class Robot {
     this.stance=0
     this.performing=true
     clearTimeout(this.actionTimer)
-    this.send(cmd.reaction(id),{key:'reaction',fallback:[cmd.stopAnimation],duration:20000})
-    this.actionTimer=setTimeout(()=>{
-      this.performing=false
-      this.send(this.r2?cmd.queryLegs:cmd.battery,{silent:true,clear:true})
-    },12500)
+    const reaction={id,accepted:false}
+    this.reaction=reaction
+    const done=new Promise(resolve=>{reaction.resolve=resolve})
+    this.send(cmd.reaction(id),{key:'reaction',fallback:[cmd.stopAnimation],duration:22000,
+      ack:true,onReply:()=>{reaction.accepted=true}}).then(ok=>{
+      if(this.reaction!==reaction)return
+      if(!ok)return this.finishReaction(false)
+      // Allow for firmware without completion reports and placeholder timings.
+      const ms=reactionTimes[this.model]?.[id]
+      this.actionTimer=setTimeout(()=>this.finishReaction(true),ms?Math.max(4500,ms+900):12500)
+    }).catch(error=>{
+      if(this.reaction!==reaction)return
+      this.cancelReaction()
+      this.report('error',this,error.message)
+    })
     this.report('state',this)
+    return done
   }
   cancelReaction() {
+    this.finishReaction(false)
+    this.patternDone?.(false)
+    this.patternDone=null
     this.performing=false
     clearTimeout(this.actionTimer)
     this.drop(j=>['reaction','pattern'].includes(j.opts.key))
@@ -461,7 +522,7 @@ export class Robot {
     let i=0
     const tick=()=>{
       if(!this.patternActive||this.closed)return
-      if(i===count) {this.cancelReaction();this.report('state',this);return}
+      if(i===count) {this.patternDone?.(true);this.patternDone=null;this.cancelReaction();this.report('state',this);return}
       const rgb=panic?(i%2?[255,135,0]:[255,0,15]):warm?(i%2?[255,195,30]:[80,255,75]):slow?(i%2?[15,25,90]:[90,140,225]):(i%2?[32,104,255]:[0,255,170])
       const sign=left&&!right?-1:right&&!left?1:i%2?1:-1
       const motion=this.r2?cmd.head(sign*(panic?78:45)):cmd.roll(0,this.heading+sign*(dance?65:left||right?45:slow?15:20+id%4*10))
@@ -501,6 +562,8 @@ export class Robot {
       await Promise.race([this.send(sleep?cmd.sleep:cmd.stream(false),{silent:true}),delay(850)])
     }
     this.closed=true
+    this.finishReaction(false)
+    this.patternDone?.(false)
     clearTimeout(this.actionTimer)
     clearTimeout(this.waddleTimer)
     this.drop(()=>true)

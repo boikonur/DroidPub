@@ -135,8 +135,63 @@ sealed class Link : IDisposable
         return c;
     }
 
+    public async Task<string> Inventory()
+    {
+        CheckOpen();
+        var result=await device.GetGattServicesAsync(BluetoothCacheMode.Cached);
+        Check(result.Status,"Service discovery");
+        var lines=new StringBuilder();
+        try {
+            foreach(var service in result.Services) {
+                CheckOpen();
+                lines.AppendLine(service.Uuid.ToString());
+                try {
+                    var chars=await service.GetCharacteristicsAsync(BluetoothCacheMode.Cached);
+                    if(chars.Status!=GattCommunicationStatus.Success)
+                        lines.AppendLine("  "+chars.Status);
+                    foreach(var c in chars.Characteristics)
+                        lines.AppendLine("  "+c.Uuid+"  "+c.CharacteristicProperties);
+                } catch(UnauthorizedAccessException) { lines.AppendLine("  Access denied"); }
+            }
+        } finally {
+            foreach(var service in result.Services)
+                if(!services.Any(s=>Object.ReferenceEquals(s,service))) BleErrors.Guard(service.Dispose);
+        }
+        return lines.ToString();
+    }
+
     public bool Depot {get; private set;}
     Task opening=Task.CompletedTask;
+    // A separate diagnostic connection. Never initialize the command channel,
+    // subscribe to notifications, wake the robot or request a mode change.
+    public static async Task<byte[]> InspectMode(string address)
+    {
+        using(var probe=new Link()) {
+            var read=Task.Run(()=>probe.ReadMode(address));
+            probe.opening=read;
+            if(await Task.WhenAny(read,Task.Delay(12000))!=read)
+                throw new TimeoutException("Application mode read timed out.");
+            return await read;
+        }
+    }
+    async Task<byte[]> ReadMode(string address)
+    {
+        var found=await BluetoothLEDevice.FromBluetoothAddressAsync(Convert.ToUInt64(address,16));
+        if(found==null) throw new Exception("Droid unavailable.");
+        device=found;
+        CheckOpen();
+        var c=await Characteristic("00020001","00020004");
+        if(!c.CharacteristicProperties.HasFlag(GattCharacteristicProperties.Read))
+            throw new Exception("Application mode is not readable.");
+        var result=await c.ReadValueAsync(BluetoothCacheMode.Uncached);
+        CheckOpen();
+        Check(result.Status,"Application mode read");
+        if(result.Value==null || result.Value.Length>32) throw new Exception("Unrecognized application status.");
+        var data=new byte[result.Value.Length];
+        using(var reader=DataReader.FromBuffer(result.Value)) reader.ReadBytes(data);
+        return data;
+    }
+
     public Task Open(string address, bool legacy=false, bool depot=false)
     {
         return opening=Task.Run(()=>OpenWorker(address,legacy,depot));

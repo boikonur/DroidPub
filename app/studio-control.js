@@ -7,19 +7,23 @@ export const stancePosition=[23,22]
 const events=on=>[[23,42,Number(on)],[23,57,Number(on)]]
 const park=[22,8,0,0,0]
 // Remember only sessions this process started. Retry a stop after a link loss.
-const interrupted=new Set()
+// The original three-way selector uses two mutually exclusive onboard flags.
+const peer=on=>[23,47,Number(on)]
+const peerState=[23,48]
+const interrupted=new Map()
 export async function recoverTrophy(robot){
-  if(!robot.r2||!interrupted.has(robot.id))return
+  const session=interrupted.get(robot.id)
+  if(!session)return
   const opts={cleanup:true,ack:true,timeout:1400}
   try{
-    await robot.send(trophy(false),opts)
+    await robot.send(session.set(false),opts)
     if(!robot.active||robot.closing)return
     await robot.send(cmd.stopAnimation,opts)
-    const data=await robot.send(trophyState,{...opts,readData:true})
+    const data=await robot.send(session.get,{...opts,readData:true})
     if(data?.length!==1||data[0]!==0)throw Error()
-    interrupted.delete(robot.id)
+    if(interrupted.get(robot.id)===session)interrupted.delete(robot.id)
   }catch{
-    if(robot.active&&!robot.closing)robot.report('error',robot,'Trophy Mode stop unconfirmed. Open Studio and disable it.')
+    if(robot.active&&!robot.closing)robot.report('error',robot,'Interaction stop unconfirmed. Reconnect and check the droid.')
   }
 }
 const standardOff=cmd.stream(false)
@@ -65,7 +69,7 @@ const diagnostics=[
 // One owner for a selected R2. Never retain a motion job across a mode change.
 export class StudioControl {
   constructor(robot,emit=()=>{}){
-    if(!robot.r2||robot.studio)fail('Select a single R2 droid.')
+    if((!robot.r2&&robot.model!=='GB')||robot.studio)fail('Select a single R2 droid.')
     this.robot=robot
     robot.studio=this
     this.emit=emit
@@ -84,6 +88,7 @@ export class StudioControl {
     if(job.motion)this.requireMotion()
   }
   async run(kind,task,motion=true){
+    if(!this.robot.r2&&kind!=='living')fail('Select an R2 droid for this control.')
     if(this.job)fail('Stop the current action first.')
     if(motion&&(this.trophyOn||this.stopping||interrupted.has(this.robot.id)))
       fail('Confirm that Trophy Mode is disabled before moving.')
@@ -186,50 +191,90 @@ export class StudioControl {
       const data=await this.ask(job,trophyState)
       if(data.length!==1||data[0]>1)fail('Trophy status unavailable.')
       this.trophyOn=!!data[0]
-      if(!this.trophyOn)interrupted.delete(this.robot.id)
+      if(!this.trophyOn&&interrupted.get(this.robot.id)?.set===trophy)interrupted.delete(this.robot.id)
       this.emit('trophy',this.trophyOn)
     },false)
   }
   turnOff(){
     const r=this.robot
     if(!r.active||r.closed||this.stopping)return
+    const session=interrupted.get(r.id)??{set:trophy,get:trophyState}
     this.stopping=true
     this.trophyOn=null
     this.emit('trophy',null)
     this.cleanup(cmd.stopAnimation)
-    r.send(trophy(false),{ack:true,now:true,cleanup:true,clear:true,timeout:1100})
-      .then(ok=>ok&&r.active&&!r.closed&&r.send(trophyState,{ack:true,readData:true,cleanup:true,timeout:1100}))
+    r.send(session.set(false),{ack:true,now:true,cleanup:true,clear:true,timeout:1100})
+      .then(ok=>ok&&r.active&&!r.closed&&r.send(session.get,{ack:true,readData:true,cleanup:true,timeout:1100}))
       .then(data=>{
         if(data?.length!==1||data[0]!==0)fail('Trophy stop not confirmed.')
-        interrupted.delete(r.id)
+        if(interrupted.get(r.id)===session)interrupted.delete(r.id)
         if(r.studio!==this||this.job?.trophy)return
         this.trophyOn=false
         this.emit('trophy',false)
-      }).catch(()=>{if(r.studio===this)this.emit('warning','Trophy stop unconfirmed. Reconnect and check mode.')})
+      }).catch(()=>{r.report('error',r,'Interaction stop unconfirmed. Reconnect and check mode.')})
       .finally(()=>{this.stopping=false})
   }
-  living(seconds){
+  onboardMode(mode){
+    return this.living(null,mode==='off'?'human':mode,mode!=='off')
+  }
+  living(seconds,mode='human',charging){
+    const persistent=charging!==undefined
+    if(persistent&&(!this.robot.r2||typeof charging!=='boolean'))
+      fail('Select an R2 droid for charging interactions.')
     return this.run('living',async job=>{
-      if(![30,60,120].includes(seconds))fail('Choose a session duration.')
+      if(!persistent&&![30,60,120].includes(seconds))fail('Choose a session duration.')
+      if(!['human','droid'].includes(mode))fail('Choose an interaction mode.')
+      const session=mode==='human'?{set:trophy,get:trophyState}:{set:peer,get:peerState}
+      const other=mode==='human'?{set:peer,get:peerState}:{set:trophy,get:trophyState}
+      // Check support before making any change. Never leave both behaviors enabled.
+      const prior=await this.ask(job,session.get)
+      if(prior.length!==1||prior[0]>1)fail('Interaction status unavailable.')
+      const opposite=await this.ask(job,other.get)
+      if(opposite.length!==1||opposite[0]>1)fail('Interaction status unavailable.')
+      if(opposite[0]===1){
+        await this.ask(job,other.set(false))
+        const off=await this.ask(job,other.get)
+        if(off.length!==1||off[0]!==0)fail('The previous interaction mode is still active.')
+      }
+      if(charging===false){
+        if(prior[0])await this.ask(job,trophy(false))
+        const state=await this.ask(job,trophyState)
+        if(state.length!==1||state[0]!==0)fail('Could not confirm interactions are off.')
+        interrupted.delete(this.robot.id)
+        this.trophyOn=false
+        this.emit('trophy',false)
+        return
+      }
+      if(persistent&&prior[0]===1){
+        interrupted.delete(this.robot.id)
+        return
+      }
       job.trophy=true
-      interrupted.add(this.robot.id)
-      await this.ask(job,trophy(true),{fallback:[trophy(false),cmd.stopAnimation],duration:8000})
-      const state=await this.ask(job,trophyState)
-      if(state.length!==1||state[0]!==1)fail('This droid did not confirm Trophy Mode.')
+      interrupted.set(this.robot.id,session)
+      const guard={fallback:[session.set(false),cmd.stopAnimation],duration:8000}
+      await this.ask(job,session.set(true),persistent?{}:guard)
+      const state=await this.ask(job,session.get)
+      if(state.length!==1||state[0]!==1)fail('This droid did not confirm interaction mode.')
       this.trophyOn=true
       this.emit('trophy',true)
+      if(persistent){
+        // The droid owns Human interactions after disconnect. Only timed jobs need cleanup.
+        job.trophy=false
+        interrupted.delete(this.robot.id)
+        return
+      }
       const end=performance.now()+seconds*1000
       let renew=performance.now()+4000
       while(performance.now()<end){
         this.emit('remaining',Math.ceil((end-performance.now())/1000))
         await this.pause(job,Math.min(1000,end-performance.now()))
         if(performance.now()>=renew&&performance.now()<end){
-          const state=await this.ask(job,trophyState,{fallback:[trophy(false),cmd.stopAnimation],duration:8000})
-          if(state.length!==1||state[0]!==1)fail('Trophy Mode ended.')
+          const state=await this.ask(job,session.get,guard)
+          if(state.length!==1||state[0]!==1)fail('Interaction mode ended.')
           renew=performance.now()+4000
         }
       }
-    })
+    },!persistent)
   }
   async stance(job,value){
     const r=this.robot

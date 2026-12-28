@@ -23,7 +23,9 @@ export class WindowsTransport {
       this.pending.delete(msg.n)
       clearTimeout(pending.timer)
       if (msg.error) pending.reject(Error(msg.error))
-      else pending.resolve()
+      else if(pending.op==='inventory')pending.resolve(msg.inventory)
+      else if(pending.op==='inspectMode')pending.resolve(msg.modeBytes)
+      else pending.resolve(pending.op==='firmwareFile'?msg.archive:undefined)
     })
   }
   call(op, params={}) {
@@ -32,8 +34,8 @@ export class WindowsTransport {
       const n=++this.serial
       const timer=setTimeout(()=>{
         this.pending.delete(n)
-        reject(Error('Bluetooth operation timed out. Reconnect the droid.'))
-      },op==='connect'?23000:op==='firmwareFile'?30000:5000)
+        reject(Error(op==='firmwareFile'?'Firmware download timed out.':'Bluetooth operation timed out. Reconnect the droid.'))
+      },op==='connect'?23000:op==='firmwareFile'?30000:op==='inspectMode'?15000:5000)
       this.pending.set(n,{resolve,reject,timer,id:params.id,op})
       try { this.bridge.postMessage({n,op,...params}) }
       catch(e){clearTimeout(timer);this.pending.delete(n);reject(e)}

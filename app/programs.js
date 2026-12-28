@@ -28,6 +28,21 @@ export function trajectory(points,scale) {
   }
   return steps
 }
+// Build 808 records turns at 24 fps. Keep the user's calibrated straight-line
+// timing and extend the approach when reducing speed from 0.8 to 0.3.
+export function cornerPlan(steps) {
+  const plan=steps.map(s=>({...s}))
+  for(let i=1;i<plan.length;i++){
+    const step=plan[i], previous=plan[i-1]
+    const angle=Math.abs((step.heading-previous.heading+540)%360-180)
+    if(angle<75)continue
+    step.stopMs=Math.round(21*1000/24)
+    step.turnMs=Math.round(Math.floor(angle/7)*1000/24)
+    previous.slow=true
+    previous.ms=Math.round(previous.ms*8/3)
+  }
+  return plan
+}
 export function patrolPlan(pattern,seconds) {
   if(pattern==='roam'){
     const steps=[]

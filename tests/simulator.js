@@ -14,6 +14,7 @@ export class SimulatedTransport {
     if (!r) return
     if (op==='close') {
       clearInterval(r.stream)
+      clearTimeout(r.animation)
       this.robots.delete(id)
       return
     }
@@ -55,6 +56,15 @@ export class SimulatedTransport {
       case 1903: out=[1,147]; break
       case 2609: out=[r.volume]; break
       case 2608: r.volume=data[0]; break
+      case 2305:
+        clearTimeout(r.animation)
+        r.animation=setTimeout(()=>reply(frame([23,17,...data],255,8)),900)
+        break
+      case 2343: clearTimeout(r.animation); break
+      case 2345: r.trophy=data[0]; break
+      case 2346: out=[r.trophy??0]; break
+      case 2347: r.peer=data[0]; break
+      case 2348: out=[r.peer??0]; break
       case 2320: out=floatBytes(r.head); break
       case 2337: out=[r.stance]; break
       case 2313: r.stance=data[0]||2; break // Simulate a return to two legs after STOP.

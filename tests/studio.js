@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
+import {cornerPlan} from '../app/programs.js'
 import {Robot} from '../app/controller.js'
 import {cmd,Decoder,frame,floatBytes} from '../app/protocol.js'
 import {StudioControl,tracks,trophy,validateTimeline} from '../app/studio-control.js'
 import {inspectPackages,recoveryInfo} from '../app/firmware.js'
+import './firmware.js'
 import {webcrypto} from 'node:crypto'
 
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
@@ -24,6 +26,8 @@ function setup(model='D2'){
       if(this.silent===id)return
       if(id===2345)this.mode=data[0]
       if(id===2346)reply=[this.mode]
+      if(id===2347)this.peer=data[0]
+      if(id===2348)reply=[this.peer??0]
       if(id===2337)reply=[this.stance]
       if(id===2313)this.stance=data[0]||2
       if(id===2321)this.angle=new DataView(Uint8Array.from(data).buffer).getFloat32(0)
@@ -47,6 +51,69 @@ function setup(model='D2'){
   return {robot,control,transport,events,log,failures}
 }
 
+const corners=cornerPlan([{heading:359,ms:600},{heading:1,ms:600,effect:22},{heading:76,ms:600}])
+assert.equal(corners[1].stopMs,undefined)
+assert.equal(corners[1].effect,22)
+assert.equal(corners[1].ms,1600)
+assert.equal(corners[2].stopMs,875)
+assert.equal(corners[2].turnMs,417)
+{
+  const {robot,transport,control}=setup()
+  transport.finish=false
+  const playing=robot.react(22)
+  await until(()=>robot.reaction?.accepted)
+  robot.receive(frame([23,17,0,15],255,8))
+  assert.ok(robot.performing)
+  robot.receive(frame([23,17,0,22],255,8))
+  assert.equal(await playing,true)
+  const pending=robot.react(12)
+  robot.stop()
+  assert.equal(await pending,false)
+  control.dispose()
+  await robot.close()
+}
+{
+  const {robot,control,transport,log}=setup()
+  robot.battery='Charging'
+  transport.peer=1
+  assert.equal(await control.onboardMode('human'),true)
+  assert.equal(transport.peer,0)
+  assert.ok(!log.find(entry=>entry.id===2345).fallback?.length)
+  control.dispose()
+  assert.equal(transport.mode,1)
+  const next=new StudioControl(robot)
+  assert.equal(await next.onboardMode('off'),true)
+  assert.equal(transport.mode,0)
+  assert.equal(await next.onboardMode('droid'),true)
+  assert.equal(transport.peer,1)
+  assert.equal(await next.onboardMode('off'),true)
+  assert.equal(transport.peer,0)
+  next.dispose()
+  await robot.close()
+}
+{
+  const {robot,control,transport,log}=setup('GB')
+  transport.mode=1
+  const running=control.living(30,'droid')
+  await until(()=>control.trophyOn)
+  assert.equal(transport.mode,0)
+  assert.equal(transport.peer,1)
+  const [off]=new Decoder().push(log.find(r=>r.id===2347).fallback[0])
+  assert.deepEqual([off.did,off.cid,...off.data],[23,47,0])
+  control.dispose()
+  assert.equal(await running,false)
+  await until(()=>transport.peer===0)
+  await robot.close()
+}
+{
+  const {robot,control,transport,log}=setup('Q5')
+  transport.reject=2348
+  await assert.rejects(control.living(30,'droid'))
+  assert.ok(!log.some(r=>[2345,2347].includes(r.id)))
+  control.dispose()
+  await robot.close()
+}
+console.log('PASS Corner timing, matching completion, cancellation and BB-9E onboard interactions')
 assert.deepEqual(tracks(-40,20),[22,8,102,51,8])
 assert.deepEqual(tracks(0,-10),[22,8,0,26,16])
 assert.throws(()=>tracks(41,0))
@@ -72,7 +139,7 @@ console.log('PASS Studio bounds, Fall exclusion, pending flags and offline file 
   assert.equal(await session,false)
   await until(()=>events.some(([k,v])=>k==='trophy'&&v===false))
   assert.equal(transport.mode,0)
-  assert.ok(log[0].fallback.length===2)
+  assert.ok(log.find(r=>r.id===2345&&r.data[0]===1).fallback.length===2)
   assert.ok(log.some(r=>r.id===2345&&r.clear))
   await robot.close()
 }

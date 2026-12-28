@@ -1,4 +1,4 @@
-import {MobileTransport,profiles} from './mobile.js'
+import {MobileTransport,profiles,modeService,modeCharacteristic} from './mobile.js'
 
 // The chooser grants origin-scoped access. Keep device handles in this tab only.
 const prefixes=['D2-','Q5-','BB-','GB-','DD-']
@@ -93,18 +93,18 @@ export class WebBluetoothTransport extends MobileTransport {
     d.rx?.removeEventListener('characteristicvaluechanged',d.notify)
     if(disconnect)try{d.device.gatt.disconnect()}catch{}
   }
-  async connect(id,model){
+  async connect(id,model,inspect=false){
     const grant=this.grants.get(id)
     if(!grant||grant.name.slice(0,2)!==model)throw Error('Select this droid in the Bluetooth chooser first.')
     if(this.devices.has(id))throw Error('Already connecting.')
     const {device}=grant
     const profile=model==='DD'?profiles.depot:model==='BB'?profiles.classic:profiles.modern
-    const d={id,device,profile,chain:Promise.resolve()}
+    const d={id,device,profile,chain:Promise.resolve(),inspect}
     this.devices.set(id,d)
     d.lost=()=>{
       if(this.devices.get(id)!==d)return
       this.release(d,false)
-      this.event({kind:'lost',id,reason:'Bluetooth connection lost. Reconnect when the droid is nearby.'})
+      if(!inspect)this.event({kind:'lost',id,reason:'Bluetooth connection lost. Reconnect when the droid is nearby.'})
     }
     device.addEventListener('gattserverdisconnected',d.lost)
     try{
@@ -116,6 +116,12 @@ export class WebBluetoothTransport extends MobileTransport {
       const characteristic=async(service,uuid)=>{
         if(!services.has(service))services.set(service,await this.bounded(d,()=>server.getPrimaryService(service)))
         return this.bounded(d,()=>services.get(service).getCharacteristic(uuid))
+      }
+      if(inspect){
+        const c=await characteristic(modeService,modeCharacteristic)
+        const value=await this.bounded(d,()=>c.readValue())
+        this.release(d)
+        return Array.from(new Uint8Array(value.buffer,value.byteOffset,value.byteLength))
       }
       for(const [service,uuid,bytes] of profile.init){
         const c=await characteristic(service,uuid)

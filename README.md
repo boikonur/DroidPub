@@ -26,7 +26,7 @@ Select **BB-8** or **BB-9E** and open **Sounds** to import your own BB-sounds.js
 - Check firmware files locally and review pending updates without flashing the droid.
 - In **Cinema**, select Episodes I–VIII or Rogue One and sync the droid with your own video.
 
-[Download Droid Pub 1.9.1 for Windows x64](https://github.com/boikonur/DroidPub/releases/download/v1.9.1/DroidPub-1.9.1-Windows-x64.zip)
+[Download Droid Pub 1.9.2 for Windows x64](https://github.com/boikonur/DroidPub/releases/download/v1.9.2/DroidPub-1.9.2-Windows-x64.zip)
 
 ## Find a guide
 

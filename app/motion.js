@@ -1,5 +1,6 @@
+import {scanChart} from './graphics.js'
 import {cmd,clamp} from './protocol.js'
-import {length,simplify,trajectory,patrolPlan} from './programs.js'
+import {length,simplify,trajectory,cornerPlan,patrolPlan} from './programs.js'
 import {emotes} from './catalog.js'
 
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))
@@ -8,23 +9,31 @@ export function installMotion({$,selected,need,stop,toast,choice,send,readSpeed,
   const hint='<p>Use a clear floor away from drops. Set forward on the Drive screen first. Keep watch and press Space to stop. Collision reports can arrive late.</p>'
   const actions={12:'Excited',15:'Laugh',16:'No',21:'Yes',22:'Scan',24:'Surprised'}
   $('routes').innerHTML=`<article class="card night controls">
-    <div class="row"><h2>Draw &amp; drive</h2><button class="ghost" id="clearPath">Clear</button></div>
+    <div class="row"><h2>Draw &amp; drive</h2><button id="routeTool" class="ghost" aria-pressed="false" title="Switch between freehand and point drawing"><img src="icons/UI_Icon_DrawAndDrive_R2D2.png" width="32" alt=""><span>Freehand</span></button></div>
     <svg id="map" viewBox="0 0 550 400">
-      <defs><pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" stroke="#698aba" stroke-width="1" fill="none"/></pattern></defs>
+      <defs><pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" stroke="#93c6f099" stroke-width="1.5" fill="none"/></pattern></defs>
       <rect width="550" height="400" fill="url(#grid)" />
       <g id="line"></g><g id="marker"></g>
     </svg>
     <div class="row"><span id="routeInfo"></span><button id="undo" class="ghost">Undo</button></div>
+    <div class="row"><button id="clearPath" class="ghost">${icon('reset')}Reset</button><button class="primary" id="runRoute"></button></div>
     </article>
     <article class="card controls"><h2>Route controls</h2>
       <p>Drag on the grid or click to place points. Add a reaction at the last point, then continue drawing. Timed routes may drift.</p>
       <div class="inline"><select id="waypoint" aria-label="Waypoint reaction" class="full">${choice(actions,22)}</select><button id="mark">${icon('tag',17)}Add here</button></div>
       <label class="stack">Travel time per square<select id="scale">${choice({350:'0.35 seconds',600:'0.6 seconds',900:'0.9 seconds'},600)}</select></label>
+      <label class="inline"><input type="checkbox" id="cornerStops"> Slow down and stop before turns of 75° or more</label>
       <div class="split"><button id="saveRoute">Save route</button><button id="loadRoute">Load saved</button></div>
-      ${hint}<button class="primary" id="runRoute"></button>
+      ${hint}
     </article>`
   $('patrol').innerHTML=`<article class="card night controls">
     <div class="row"><h2>Patrol monitor</h2><span id="eta">Standby</span></div>
+    <div class="patrolInstruments">
+      <div id="patrolClock">${scanChart('clockFace')}<output id="elapsed">00:00</output></div>
+      <div class="acceleration"><small>Estimated acceleration · m/s²</small>
+        <svg viewBox="0 0 240 64" aria-label="Change in reported speed over time"><path d="M0 32H240" stroke="#88a4cb"/><g id="speedTrace"></g></svg>
+      </div>
+    </div>
     <svg viewBox="0 0 500 355" id="radar">
       <g stroke="#6688bd" stroke-width="1" fill="none" opacity=".55"><path d="M0 178h500M250 0v355"/>
       ${[40,80,120,160].map(r=>'<circle cx="250" cy="178" r="'+r+'"/>').join('')}</g>
@@ -42,16 +51,21 @@ export function installMotion({$,selected,need,stop,toast,choice,send,readSpeed,
   let points=[],history=[],drawing=null,job=null,trails=new Map()
   $('pattern').onchange=()=>$('roamHint').hidden=$('pattern').value!=='roam'
   const map=$('map')
-  const steps=()=>trajectory(points,+$('scale').value)
+  const steps=()=>{
+    const plan=trajectory(points,+$('scale').value)
+    return $('cornerStops').checked?cornerPlan(plan):plan
+  }
   const speed=()=>Math.min(readSpeed(),40)
   function draw() {
     const list=simplify(points)
     $('line').innerHTML=points.length?
-      '<polyline fill="none" stroke="#5aadff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" points="'+list.map(p=>p.x+','+p.y).join(' ')+'"/>'+
+      '<polyline fill="none" stroke="#8adfff" stroke-dasharray="10 9" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" points="'+list.map(p=>p.x+','+p.y).join(' ')+'"/>'+
       list.map((p,i)=>`<circle cx="${p.x}" cy="${p.y}" r="${p.effect?10:6}" fill="${p.effect?'#ffbf6b':i?'#76c7ff':'#55e4b7'}" stroke="#153659" stroke-width="2"/>${p.effect?'<text x="'+clamp(p.x,45,505)+'" y="'+(p.y>30?p.y-16:p.y+23)+'" fill="white" text-anchor="middle" font-size="15">'+actions[p.effect]+'</text>':''}`).join(''):
       '<text x="275" y="200" fill="#c6d9fc" font-size="19" text-anchor="middle">Draw your path here</text>'
-    const time=steps().reduce((n,s)=>n+s.ms,0)
-    $('routeInfo').textContent=(time/1000).toFixed(1)+' s driving · '+points.filter(p=>p.effect).length+' reactions'
+    const plan=steps()
+    const time=plan.reduce((n,s)=>n+s.ms,0)
+    const turns=plan.reduce((n,s)=>n+(s.stopMs||0)+(s.turnMs||0),0)
+    $('routeInfo').textContent=(time/1000).toFixed(1)+' s driving · '+points.filter(p=>p.effect).length+' reactions'+(turns?' · '+(turns/1000).toFixed(1)+' s turning':'')
     $('runRoute').disabled=!time||!!job
     $('runPatrol').disabled=!!job
     for(const id of ['runRoute','runPatrol'])$(id).innerHTML=icon('play',16)+'Start '+(id==='runRoute'?'route':'patrol')+' · '+speed()+'%'
@@ -65,6 +79,12 @@ export function installMotion({$,selected,need,stop,toast,choice,send,readSpeed,
     draw()
   }
   const snapshot=()=>{history.push(points.map(p=>({...p})));if(history.length>50)history.shift()}
+  let pointMode=false
+  $('routeTool').onclick=()=>{
+    pointMode=!pointMode
+    $('routeTool').setAttribute('aria-pressed',pointMode)
+    $('routeTool').querySelector('span').textContent=pointMode?'Point by point':'Freehand'
+  }
   map.onpointerdown=e=>{
     if(job||drawing!==null)return
     drawing=e.pointerId
@@ -72,11 +92,11 @@ export function installMotion({$,selected,need,stop,toast,choice,send,readSpeed,
     snapshot()
     addPoint(e,4)
   }
-  map.onpointermove=e=>{if(e.pointerId===drawing)addPoint(e,12)}
+  map.onpointermove=e=>{if(!pointMode&&e.pointerId===drawing)addPoint(e,12)}
   map.onlostpointercapture=map.onpointerup=map.onpointercancel=e=>{if(e.pointerId===drawing)drawing=null}
   $('clearPath').onclick=()=>{if(!job){snapshot();points=[];draw()}}
   $('undo').onclick=()=>{if(!job&&history.length){points=history.pop();draw()}}
-  $('scale').onchange=draw
+  $('scale').onchange=$('cornerStops').onchange=draw
   $('mark').onclick=()=>{
     if(job)return
     if(points.length<2)return toast('Draw a path first.')
@@ -86,7 +106,7 @@ export function installMotion({$,selected,need,stop,toast,choice,send,readSpeed,
   }
   $('saveRoute').onclick=()=>{
     if(points.length<2)return toast('Draw a path first.')
-    localStorage.setItem('route',JSON.stringify({points,scale:$('scale').value}))
+    localStorage.setItem('route',JSON.stringify({points,scale:$('scale').value,corners:$('cornerStops').checked}))
     toast('Route saved on this device')
   }
   $('loadRoute').onclick=()=>{
@@ -96,12 +116,17 @@ export function installMotion({$,selected,need,stop,toast,choice,send,readSpeed,
     snapshot()
     points=saved.points
     $('scale').value=saved.scale
+    $('cornerStops').checked=saved.corners===true
     draw()
   }
   function cancel() {
     if(!job)return
     const current=job
     job=null
+    if(current.patrol){
+      clearInterval(current.timer)
+      $('patrolClock').classList.remove('running')
+    }
     for(const r of current.group) {
       r.brake()
       r.send(cmd.collisions(false),{silent:true,cleanup:true})
@@ -124,6 +149,14 @@ export function installMotion({$,selected,need,stop,toast,choice,send,readSpeed,
     status('Preparing droids…')
     if(patrol) {
       $('tracks').replaceChildren()
+      $('speedTrace').replaceChildren()
+      $('elapsed').textContent='00:00'
+      $('patrolClock').classList.add('running')
+      const started=performance.now()
+      run.timer=setInterval(()=>{
+        const seconds=Math.floor((performance.now()-started)/1000)
+        $('elapsed').textContent=[Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':')
+      },250)
       $('metrics').textContent='Waiting for sensor data…'
       send(cmd.resetLocator)
       send(cmd.stream(true))
@@ -140,11 +173,22 @@ export function installMotion({$,selected,need,stop,toast,choice,send,readSpeed,
         await delay(80)
         if(!current())return
       }
+      if(step.stopMs){
+        status('Turning · '+step.heading+'°')
+        group.forEach(r=>r.brake())
+        await delay(step.stopMs)
+        if(!current())return
+        group.forEach(r=>r.drive(0,step.heading))
+        await delay(step.turnMs)
+        if(!current())return
+        if(group.some(r=>['Charged','Charging','Critical'].includes(r.battery)))return stop(false)
+      }
+      const driveSpeed=step.slow?Math.round(velocity*3/8):velocity
       const start=performance.now()
       while(current()) {
         const elapsed=performance.now()-start
         if(elapsed>=step.ms)break
-        const v=step.ramp?Math.round(Math.min(velocity,step.limit*2.55)*Math.min(1,(elapsed+100)/1000,(step.ms-elapsed)/1000)):velocity
+        const v=step.ramp?Math.round(Math.min(velocity,step.limit*2.55)*Math.min(1,(elapsed+100)/1000,(step.ms-elapsed)/1000)):driveSpeed
         group.forEach(r=>r.drive(v,step.heading))
         status(Math.ceil((remaining-elapsed)/1000)+' s left · '+step.heading+'°')
         if(!patrol) {
@@ -156,9 +200,13 @@ export function installMotion({$,selected,need,stop,toast,choice,send,readSpeed,
       if(!current())return
       remaining-=step.ms
       if(step.effect) {
-        group.forEach(r=>r.react(step.effect))
         status(emotes[step.effect])
-        await delay(4500)
+        const finished=await Promise.all(group.map(r=>r.react(step.effect)))
+        if(!current())return
+        if(!finished.every(Boolean)){
+          stop(false)
+          return toast('Waypoint reaction interrupted. Route stopped.')
+        }
       }
     }
     if(!current())return
@@ -172,7 +220,23 @@ export function installMotion({$,selected,need,stop,toast,choice,send,readSpeed,
     if(!job?.patrol || !job.group.includes(r))return
     if(!trails.has(r))trails.set(r,[])
     const track=trails.get(r)
-    track.push(r.odometry)
+    const now=performance.now()
+    const previous=track.at(-1)
+    const dt=previous?(now-previous.time)/1000:0
+    const acceleration=dt>=.05&&dt<1.5?(r.odometry.v-previous.v)/dt:null
+    track.push({...r.odometry,time:now,acceleration})
+    $('speedTrace').innerHTML=[...trails].map(([unit,path])=>{
+      let start=true
+      const trace=path.slice(-60).map(sample=>{
+        if(sample.acceleration===null){start=true;return ''}
+        const x=240-(now-sample.time)/50
+        const y=32-clamp(sample.acceleration,-3,3)*10
+        const command=start?'M':'L'
+        start=false
+        return command+x+','+y
+      }).join('')
+      return `<path d="${trace}" fill="none" stroke="${palette[unit.model]}" stroke-width="2"/>`
+    }).join('')
     const size=Math.max(1,...[...trails.values()].flat().map(p=>Math.max(Math.abs(p.x),Math.abs(p.y))))
     const xy=p=>[250+156*p.x/size,178-156*p.y/size]
     $('tracks').innerHTML=[...trails].map(([unit,path])=>{

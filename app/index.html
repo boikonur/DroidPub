@@ -9,25 +9,32 @@
   <title>Droid Pub</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="console.css">
+  <link rel="stylesheet" href="drive-motion.css">
   <link rel="stylesheet" href="sensors.css">
   <link rel="stylesheet" href="studio.css">
+  <link rel="stylesheet" href="depot-studio.css">
   <script type="module" src="main.js"></script>
 </head>
 <body>
 <header><div class="wrap bar">
-  <div class="brand"><img src="DroidPub-mark.png" alt="" width="37" height="37">Droid Pub</div>
+  <div class="brand"><span class="pub-mark" aria-hidden="true"><img src="DroidPub-mark.png" alt="" width="37" height="37"></span>Droid Pub</div>
   <div id="targets" class="switch" role="group" aria-label="Choose a droid"></div>
-  <div class="tools"><button id="help" class="bare" aria-label="Help and keyboard shortcuts" title="Help and keyboard shortcuts" data-icon="help"></button><div class="deviceLink"><button id="connect" class="primary" data-icon="bluetooth">Connect</button><span id="status" role="status"></span></div></div>
+  <div class="tools"><div class="deviceLink"><button id="connect" class="primary" data-icon="bluetooth" aria-label="Connect" aria-describedby="status"></button><span id="status" role="status"></span></div></div>
 </div></header>
 <main class="wrap">
   <div class="fleet">
-    <nav id="modes" aria-label="Modes"></nav>
-    <div class="connection"><button class="link" id="fwOpen">Firmware</button></div>
-    <button id="stop" data-icon="stop">Stop all <kbd>Space</kbd></button>
+    <nav id="modes" aria-label="Modes">
+      <button id="settings" data-page="settings" aria-haspopup="dialog"><img class="modeGlyph" src="icons/UI_Button_Settings.png" alt="">Settings</button>
+    </nav>
   </div>
   <section id="drive" class="page">
     <article class="card padcard">
-      <div class="row"><div class="padTitle"><h2>Drive pad</h2></div><button class="ghost" id="aim" data-icon="aim" title="Set the current facing direction as forward">Set forward</button></div>
+      <div class="row" id="padControls"><div id="steering" role="group" aria-label="Joystick mode">
+        <button id="driveMode" aria-pressed="true"><img src="icons/UI_Icon_Drive_R2D2.png" alt="">Drive</button>
+        <button id="aimMode" aria-pressed="false"><img src="icons/UI_Icon_Aim.png" alt="">Aim</button>
+      </div><button class="ghost" id="aim" data-icon="aim" title="Set the current facing direction as forward">Set forward</button>
+      <button id="stop" data-icon="stop">Stop all <kbd>Space</kbd></button>
+      </div>
       <div class="padspace">
         <div id="pad" aria-label="Directional joystick" tabindex="0"></div>
         <div class="padkeys" aria-label="Keyboard controls"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div>
@@ -44,18 +51,11 @@
         <div id="gauge">
           <button id="headLeft" class="round" data-icon="left" title="Turn dome left (Q)" aria-label="Dome left"></button>
           <div class="dialbody">
-            <svg id="arc" viewBox="0 0 300 160" fill="none" stroke-linecap="round">
-              <path d="M12 150a138 138 0 0 1 276 0" stroke="#e1e8f4" stroke-width="6"/>
-              <path id="arcFill" stroke="var(--blue)" stroke-width="6"/>
-              <g id="ticks"></g>
-              <circle id="pin" cx="150" cy="12" r="8" fill="var(--blue)" stroke="#fff" stroke-width="3"/>
-            </svg>
-            <div id="headArt"></div>
             <output id="angle">0°</output>
-            <input id="head" type="range" min="-160" max="180" value="0" aria-label="Dome angle">
           </div>
           <button id="headRight" class="round" data-icon="right" title="Turn dome right (E)" aria-label="Dome right"></button>
         </div>
+        <div id="domeRail" class="domeRail"><input id="head" type="range" min="-160" max="180" step="1" value="0" aria-label="Dome angle"></div>
         <div id="bbControls" class="stances" hidden><button id="beacon">Aim light</button><button id="bbCenter">Set forward</button><button id="bbScan">Scan</button></div><div id="stances" class="stances">
           <button data-stance="2" title="Stand on two legs"><img src="emotes/UI_DrawDrive_R2.png" width="26" height="26" alt="">Stand</button>
           <button data-stance="1" title="Lower the third leg for driving"><img src="emotes/UI_Icon_AimToDrive_R2D2.png" width="26" height="26" alt="">Tripod</button>

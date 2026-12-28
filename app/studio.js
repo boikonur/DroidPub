@@ -23,7 +23,7 @@ function summary(model,{kind,value}){
   return 'Pause'
 }
 
-export function installStudio({$,icon,choice,connections,sensors}){
+export function installStudio({$,icon,choice,connections,sensors,openFirmware}){
   const root=$('studioTools')
   let model,robot,control,mode='living',list,edit=-1,hold=null
   const drafts=new Map()
@@ -271,7 +271,7 @@ export function installStudio({$,icon,choice,connections,sensors}){
       for(let i=0;i<6;i++)$('reading'+i).textContent='—'
       act(c=>c.sample(),'Sample received')
     }
-    $('studioFirmware').onclick=()=>$('fwOpen').click()
+    $('studioFirmware').onclick=openFirmware
   }
   function render(){
     root.innerHTML=`<div class="studioHeader"><div class="studioTabs" role="group" aria-label="Studio tools">

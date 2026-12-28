@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {WebBluetoothTransport,chooserOptions} from '../app/webble.js'
 import {cmd,frame} from '../app/protocol.js'
-import {profiles} from '../app/mobile.js'
+import {profiles,MobileTransport,modeService,modeCharacteristic} from '../app/mobile.js'
 
 const delay=ms=>new Promise(r=>setTimeout(r,ms))
 function fakeDevice(name,withResponse=true){
@@ -30,6 +30,43 @@ function fakeDevice(name,withResponse=true){
   return device
 }
 assert.equal(chooserOptions.optionalServices.length,5)
+{
+  const raw=new DataView(Uint8Array.from([9,19,0,0,0,4,0,2,2,8]).buffer,1,8)
+  const expected=[19,0,0,0,4,0,2,2]
+  const device=fakeDevice('Q5-TEST')
+  const args={id:device.id,model:'Q5'}
+  const host=new WebBluetoothTransport({requestDevice:async()=>device},true)
+  let deny=false,reads=0
+  device.gatt.getPrimaryService=async service=>{
+    assert.equal(service,modeService)
+    return {getCharacteristic:async uuid=>{
+      assert.equal(uuid,modeCharacteristic)
+      return {async readValue(){reads++;if(deny)throw Error('Read denied');return raw}}
+    }}
+  }
+  await assert.rejects(host.call('inspectMode',args),/chooser/)
+  await host.call('scan')
+  for(const model of ['BB','DD','GB'])await assert.rejects(host.call('inspectMode',{...args,model}))
+  assert.equal(reads,0)
+  assert.deepEqual(await host.call('inspectMode',args),expected)
+  assert.equal(device.gatt.connected,false)
+  deny=true
+  await assert.rejects(host.call('inspectMode',args),/Read denied/)
+  assert.equal(reads,2)
+  assert.equal(device.gatt.connected,false)
+  assert.equal(host.devices.size,0)
+  assert.deepEqual(device.writes,[])
+  const actions=[]
+  const client=new MobileTransport({
+    async connect(id){actions.push('connect')},
+    async read(id,s,c){assert.equal(s,modeService);assert.equal(c,modeCharacteristic);actions.push('read');return raw},
+    async disconnect(id){actions.push('disconnect')}
+  })
+  await assert.rejects(client.call('inspectMode',{...args,model:'BB'}))
+  assert.deepEqual(await client.call('inspectMode',args),expected)
+  assert.deepEqual(actions,['connect','read','disconnect'])
+  console.log('PASS isolated application mode checks, denied read, no wake, writes or notifications')
+}
 for(const [model,profile] of Object.entries({D2:profiles.modern,Q5:profiles.modern,GB:profiles.modern,BB:profiles.classic,DD:profiles.depot})){
   const device=fakeDevice(model==='DD'?'DROID':model+'-TEST',model!=='BB'&&model!=='DD')
   const {id}=device

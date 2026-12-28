@@ -4,7 +4,7 @@
 
 ## Run the app
 
-Open `dist/DroidPub-1.9.1/DroidPub.exe` with its neighboring files or extract the whole Windows ZIP. Use Windows 10 version 1903 or later on x64, .NET Framework 4.8, a Bluetooth Low Energy central adapter and Microsoft Edge WebView2 Runtime. Windows 11 is the tested platform. No Node installation is needed for normal use.
+Open `dist/DroidPub-1.9.2/DroidPub.exe` with its neighboring files or extract the whole Windows ZIP. Use Windows 10 version 1903 or later on x64, .NET Framework 4.8, a Bluetooth Low Energy central adapter and Microsoft Edge WebView2 Runtime. Windows 11 is the tested platform. No Node installation is needed for normal use.
 
 ## Build from source
 

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import './depot-script.js'
 import {cmd,frame,Decoder,floatBytes,floats} from '../app/protocol.js'
 import {v1frame,legacyReply,V1Decoder} from '../app/legacy.js'
 import {Robot} from '../app/controller.js'
@@ -306,6 +307,25 @@ assert.deepEqual(traction('ball',0,120)[1],hex('2b 42 0f 48 44 04 00 78 01 2c 00
 assert.throws(()=>traction('',100,120))
 const depotWrites=[]
 const fake={call:async(op,args)=>{if(op==='write'){depotWrites.push(args);await wait(5)}}}
+// Consecutive R/C signal bytes, grouped by observation. First sample sets a baseline.
+const monitor=new DepotUnit(fake,{},()=>{})
+const observed=[
+  '02 84 04 82 02 84 04 82 02 84 04 82 02 83 03 82',
+  '02 83 82 02 03 82 83 02 03 82 02 84 04 82 02 83 03 82 02 84 04 82 02 83 03 82 02 84 04 82 02 83 03 82 02 83 82 02 03 82 83 02 82 03 02 84 82',
+  '02 04 82','02 83 82 02 03','82 83 02 03 82 02 84 82','02 82 02 82 02'
+].join(' ').split(' ')
+for(const code of observed)monitor.receive([37,178,128,69,65,parseInt(code,16)])
+assert.equal(monitor.replies.length,84)
+assert.deepEqual(monitor.signals.map(s=>s.level),[0,0,1])
+assert.equal(monitor.signals.reduce((sum,s)=>sum+s.changes,0),81)
+for(let i=0;i<310;i++)monitor.receive([37,178,128,69,65,2])
+monitor.receive([37,178,128,69,66,130])
+assert.equal(monitor.replies.length,300)
+assert.equal(monitor.signals.reduce((sum,s)=>sum+s.changes,0),81)
+assert.deepEqual(dd.factory('wheels',1),[37,0,12,66,1,2])
+for(const id of [0,9,17,18,19,20,1.5])assert.throws(()=>dd.factory('wheels',id))
+assert.throws(()=>dd.factory('ball',1))
+assert.throws(()=>dd.factory('',1))
 const depotBots=['wheels','ball'].map(id=>new DepotUnit(fake,{id,name:'DD-'+id},()=>{}))
 await Promise.all(depotBots.map(r=>r.open()))
 for(const r of depotBots){
