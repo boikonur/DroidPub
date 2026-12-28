@@ -17,6 +17,50 @@ import {trackBetween} from '../app/cinema.js'
 import {releases} from '../app/releases.js'
 import {DepotUnit,depotPacket as dd,traction} from '../app/depot.js'
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+{
+  const writes=[]
+  const transport={async call(op,{packet}){
+    if(op!=='write')return
+    const [p]=new Decoder().push(packet)
+    writes.push([p.did,p.cid,...p.data])
+  }}
+  const other=new Robot(transport,{id:'q',name:'Q5-TEST'},()=>{})
+  other.active=true
+  await assert.rejects(other.close('deep'),/R2-D2/)
+  assert.equal(writes.length,0)
+  const r2=new Robot(transport,{id:'d',name:'D2-TEST'},()=>{})
+  r2.active=true
+  assert.equal(await r2.close('deep'),false)
+  assert.deepEqual(writes.filter(([did])=>did===19),[[19,0]])
+  assert.ok(r2.closed&&!r2.pending.size)
+  console.log('PASS Unconfirmed deep sleep, no retries and model guard')
+}
+{
+  const writes=[],messages=[]
+  const robot=new Robot({async call(op,{packet}){writes.push(new Decoder().push(packet)[0])}},
+    {name:'D2-TEST',id:'dome'},(kind,r,msg)=>{if(kind==='error')messages.push(msg)})
+  robot.active=true
+  for(const stale of [false,true]){
+    robot.angle=51
+    robot.nextWrite=0
+    await robot.send(cmd.head(51),{key:'dome'})
+    robot.nextWrite=0
+    robot.receive(frame([23,15,1],writes.at(-1).seq,1))
+    assert.match(messages.at(-1),/Dome command rejected .*23\/15/)
+    const read=writes.at(-1)
+    assert.deepEqual([read.did,read.cid],[23,20])
+    if(stale){
+      robot.nextWrite=0
+      robot.angle=70
+      await robot.send(cmd.head(70),{key:'dome'})
+      robot.receive(frame([23,15,0],writes.at(-1).seq,1))
+    }
+    robot.receive(frame([23,20,0,...floatBytes(12)],read.seq,1))
+    assert.equal(robot.angle,stale?70:12)
+  }
+  assert.deepEqual(writes.map(p=>p.cid),[15,20,15,20,15])
+  console.log('PASS R2 dome rejection readback, no repeated movement and stale angle protection')
+}
 const hex=s=>s.split(' ').map(b=>parseInt(b,16))
 assert.equal(releases.length,7)
 assert.equal(compareVersion('7.0.101','7.0.99'),'Above archive')

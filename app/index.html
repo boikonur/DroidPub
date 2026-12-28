@@ -51,11 +51,14 @@
         <div id="gauge">
           <button id="headLeft" class="round" data-icon="left" title="Turn dome left (Q)" aria-label="Dome left"></button>
           <div class="dialbody">
+            <canvas id="domeView" width="280" height="190" aria-hidden="true" title="Drag to turn the dome"></canvas>
             <output id="angle">0°</output>
           </div>
           <button id="headRight" class="round" data-icon="right" title="Turn dome right (E)" aria-label="Dome right"></button>
         </div>
-        <div id="domeRail" class="domeRail"><input id="head" type="range" min="-160" max="180" step="1" value="0" aria-label="Dome angle"></div>
+        <div id="domeRail"><input id="head" type="range" min="-160" max="180" step="1" value="0" aria-label="Dome angle">
+          <div aria-hidden="true"><span>−160°</span><span>0°</span><span>+180°</span></div>
+        </div>
         <div id="bbControls" class="stances" hidden><button id="beacon">Aim light</button><button id="bbCenter">Set forward</button><button id="bbScan">Scan</button></div><div id="stances" class="stances">
           <button data-stance="2" title="Stand on two legs"><img src="emotes/UI_DrawDrive_R2.png" width="26" height="26" alt="">Stand</button>
           <button data-stance="1" title="Lower the third leg for driving"><img src="emotes/UI_Icon_AimToDrive_R2D2.png" width="26" height="26" alt="">Tripod</button>

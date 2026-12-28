@@ -28,6 +28,7 @@ const devices=new Map(), robots=new Map(), keys=new Set()
 const native=globalThis.droidTransport??(globalThis.chrome?.webview?new WindowsTransport():new WebBluetoothTransport())
 let lastChassis='wheels'
 let scanning=false, scanMessage='', target='D2', page='drive', tab='Reactions'
+let drawDome
 let toastTimer, manualTimer, pointer, lastManual=0, angle=0, direction=null
 const modelName=model=>models[model]||'All'
 const round=()=>['BB','GB'].includes(target)
@@ -303,7 +304,7 @@ function receive(event) {
   if(kind==='blur') pauseMotion()
   if(kind==='timeout') {stop(false);toast('Movement timed out. Controls stopped.')}
   const r=robots.get(id)
-  if(!r || r.closed || r.closing) return
+  if(!r || r.closed || (r.closing&&!r.deepSleeping)) return
   if(kind==='rx') r.receive(data)
   if(kind==='lost') report('lost',r,reason)
 }
@@ -339,12 +340,12 @@ async function attach(transport,d) {
 }
 async function detach(r,sleep=false) {
   if(r.closing || robots.get(r.id)!==r)return
-  stop(false)
+  if(sleep!=='deep')stop(false)
   if(pendingDepot===r)typeDialog.close()
   park.disconnect(r)
   const task=r.close(sleep)
   refresh()
-  try { await task }
+  try { return await task }
   finally {
     if(robots.get(r.id)===r)robots.delete(r.id)
     refresh()
@@ -462,6 +463,43 @@ function setRobotVolume(percent){
   toast('Volume set to '+percent+'%')
 }
 
+function deepSleepRecovery(unit){
+  modal('Deep Sleep / Recovery',`
+    <section class="stack" id="r2Recovery">
+      <strong id="recoveryTarget"></strong>
+      <p>Use this if R2 connects but the dome and legs do not respond. Unplug USB first and keep a powered micro-USB cable ready.</p>
+      <p id="recoveryState" role="status">Deep sleep disconnects this droid. Bluetooth alone may not wake it.</p>
+      <div id="recoveryActions" class="row">
+        <button id="cancelRecovery">Cancel</button>
+        <button id="confirmRecovery" class="primary">Enter deep sleep</button>
+      </div>
+      <strong>Wake R2 with USB</strong>
+      <ol>
+        <li>After disconnection, plug micro-USB into R2 and a powered USB port. Wait for the lights.</li>
+        <li>Unplug USB, then scan and reconnect to this R2. If the app is still starting, wait a few seconds and scan again.</li>
+        <li>Open Settings → Check firmware. Look for an installed ST version alongside Nordic.</li>
+      </ol>
+      <button id="recoveryScan" hidden>Scan for R2</button>
+    </section>`)
+  $('recoveryTarget').textContent=unit.name
+  const state=$('recoveryState'),actions=$('recoveryActions'),scanButton=$('recoveryScan')
+  $('cancelRecovery').onclick=settings
+  scanButton.onclick=connections
+  $('confirmRecovery').onclick=async()=>{
+    if(actions.hidden)return
+    actions.hidden=true
+    if(target!=='D2'||primary()!==unit||!unit.active||unit.closing||robots.get(unit.id)!==unit){
+      state.textContent='Selection changed or R2 disconnected. No deep sleep request sent.'
+    }else{
+      state.textContent='Requesting deep sleep… Wait before connecting USB.'
+      const confirmed=await detach(unit,'deep')
+      state.textContent=confirmed?'Deep sleep acknowledged. Connect USB now.':
+        'Deep sleep unconfirmed. The connection closed without a successful reply. Use USB to wake R2 before reconnecting.'
+    }
+    scanButton.hidden=false
+  }
+}
+
 function settings(){
   const isDepot=depot()
   const showRobot=isDepot||isR2(target)||target==='both'
@@ -482,6 +520,7 @@ function settings(){
     <div class="settingActions">
       <button id="settingsDevices">${icon('bluetooth')}Bluetooth devices</button>
       ${isDepot?'':'<button id="settingsFirmware">Check firmware</button><button id="settingsSleep">'+icon('sleep')+'Sleep and disconnect</button>'}
+      ${target==='D2'?'<button id="settingsRecovery">Deep Sleep / Recovery</button>':''}
       <button id="settingsTips">Connection help</button>
       <button id="settingsHelp">${icon('help')}Help and shortcuts</button>
     </div>
@@ -513,6 +552,10 @@ function settings(){
     }
   }
   $('settingsDevices').onclick=connections
+  if($('settingsRecovery')){
+    $('settingsRecovery').disabled=!unit
+    $('settingsRecovery').onclick=()=>deepSleepRecovery(unit)
+  }
   $('settingsHelp').onclick=help
   $('settingsTips').onclick=()=>{
     connections()
@@ -680,6 +723,7 @@ function showAngle(value) {
   $('head').value=angle
   range($('head'))
   $('angle').textContent=angle+'°'
+  drawDome?.(angle)
 }
 function head(value) {
   if(depot()||round()||!need())return showAngle(angle)
@@ -687,6 +731,35 @@ function head(value) {
   forR2().forEach(r=>{r.angle=angle;r.send(cmd.head(angle),{key:'dome'})})
 }
 $('head').oninput=e=>head(+e.target.value)
+const domeCanvas=$('domeView')
+async function loadDome(){
+  try{
+    const {domeView}=await import('./dome-view.js')
+    drawDome=domeView(domeCanvas)
+    drawDome(angle)
+    domeCanvas.hidden=false
+  }catch(error){
+    drawDome=undefined
+    domeCanvas.hidden=true
+    console.warn('Dome preview unavailable',error)
+  }
+}
+domeCanvas.onwebglcontextlost=e=>{e.preventDefault();drawDome=undefined}
+domeCanvas.onwebglcontextrestored=loadDome
+loadDome()
+let domeDrag
+domeCanvas.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0||depot()||round()||!need())return
+  domeCanvas.setPointerCapture(e.pointerId)
+  domeDrag={id:e.pointerId,x:e.clientX,angle,target,d2Id}
+}
+domeCanvas.onpointermove=e=>{
+  if(domeDrag?.id!==e.pointerId||!domeCanvas.hasPointerCapture(e.pointerId))return
+  if(target!==domeDrag.target||d2Id!==domeDrag.d2Id||depot()||round())return
+  const next=clamp(Math.round(domeDrag.angle+(e.clientX-domeDrag.x)*340/domeCanvas.clientWidth),-160,180)
+  if(next!==angle)head(next)
+}
+domeCanvas.onlostpointercapture=()=>{domeDrag=undefined}
 function turn(sign){
   if(depot())panel.head(-sign)
   else head(angle+sign*15)

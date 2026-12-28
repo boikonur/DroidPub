@@ -14,13 +14,14 @@ const detail=s=>s.type==='sound'?'#'+s.sound:s.type==='center'?'3 s':s.type==='d
 
 export function showDepotStudio(unit,profile,modal,$,dialog){
   let {steps,slot}=readDraft()
+  const history=[]
   let selected=0,plan,writing=false,confirming=false
   const ball=profile==='ball'
   modal('Droid Depot Studio',`
     <section id="ds">
       <div class="dsBar"><strong id="dsTarget"></strong><button id="parkConnect" ${unit&&!ball?'hidden':''}>Connect R-Series</button></div>
       <fieldset id="dsEdit">
-        <div class="dsBar"><strong>Timeline</strong><button id="dsExample">Load Curious Greeting</button><button id="dsClear">Clear</button></div>
+        <div class="dsBar"><strong>Timeline</strong><button id="dsExample">Load Curious Greeting</button><button id="dsUndo">Undo</button><button id="dsClear">Clear</button></div>
         <div class="dsGrid">
           <div>
             <div class="dsBar"><select aria-label="New step" id="dsKind">${Object.entries(labels).map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select><button id="dsAdd">+ Add step</button></div>
@@ -50,6 +51,7 @@ export function showDepotStudio(unit,profile,modal,$,dialog){
   function confirmUpload(value){
     confirming=value
     $('dsConfirm').hidden=!value
+    refresh()
     if(value){
       $('dsWarning').textContent='Replace slot '+slot+' on '+unit.name+' with these '+steps.length+' steps? Existing contents cannot be backed up. Keep power and Bluetooth on until finished.'
       $('dsCommit').textContent='Replace slot '+slot
@@ -58,6 +60,7 @@ export function showDepotStudio(unit,profile,modal,$,dialog){
   }
   function refresh(){
     const offline=!unit?.active||unit.closed||unit.closing
+    $('parkConnect').hidden=!offline&&!ball
     const blocked=offline||ball||unit?.scriptFault
     const wait=Math.ceil(((unit?.factoryUntil||0)-Date.now())/1000)
     target.textContent=ball?'R-Series editor · BB unsupported':offline?'R-Series · Offline editor':unit.name+' · R/C'
@@ -81,6 +84,7 @@ export function showDepotStudio(unit,profile,modal,$,dialog){
       $('dsSummary').textContent=error.message
       status.textContent='Draft not saved.'
     }
+    $('dsUndo').disabled=!history.length
     const example=JSON.stringify(steps)===JSON.stringify(greeting())
     $('dsExample').textContent=example?'Curious Greeting ✓':'Load Curious Greeting'
     $('dsExample').disabled=example
@@ -99,6 +103,17 @@ export function showDepotStudio(unit,profile,modal,$,dialog){
     })
     refresh()
   }
+  function remember(){
+    history.push({steps:steps.map(s=>({...s})),selected})
+    if(history.length>50)history.shift()
+  }
+  $('dsUndo').onclick=()=>{
+    if(!history.length)return
+    const saved=history.pop()
+    steps=saved.steps
+    selected=saved.selected
+    render()
+  }
   function render(){
     const s=steps[selected]
     fields.replaceChildren()
@@ -116,7 +131,14 @@ export function showDepotStudio(unit,profile,modal,$,dialog){
       input.min=min
       input.max=max
       input.value=s[name]??''
-      input.oninput=()=>{s[name]=input.valueAsNumber;update()}
+      let changed=false
+      input.onfocus=()=>{changed=false}
+      input.oninput=()=>{
+        if(!changed)remember()
+        changed=true
+        s[name]=input.valueAsNumber
+        update()
+      }
       wrap.append(input)
       fields.append(wrap)
     }
@@ -134,26 +156,28 @@ export function showDepotStudio(unit,profile,modal,$,dialog){
   $('dsAdd').onclick=()=>{
     const type=$('dsKind').value
     const step=type==='sound'?{type,sound:4}:type==='center'?{type}:type==='delay'?{type,ms:500}:{type,speed:145,ms:350,pause:320}
+    remember()
     selected=steps.push(step)-1
     render()
   }
   function move(delta){
     const next=selected+delta
     if(!steps[next])return
+    remember()
     steps.splice(next,0,steps.splice(selected,1)[0])
     selected=next
     render()
   }
   $('dsUp').onclick=()=>move(-1)
   $('dsDown').onclick=()=>move(1)
-  $('dsRemove').onclick=()=>{steps.splice(selected,1);selected=Math.max(0,selected-1);render()}
-  $('dsClear').onclick=()=>{steps=[];selected=0;render()}
-  $('dsExample').onclick=()=>{steps=greeting();selected=0;render()}
+  $('dsRemove').onclick=()=>{remember();steps.splice(selected,1);selected=Math.max(0,selected-1);render()}
+  $('dsClear').onclick=()=>{remember();steps=[];selected=0;render()}
+  $('dsExample').onclick=()=>{remember();steps=greeting();selected=0;render()}
   $('dsSlot').onchange=e=>{slot=Number(e.target.value);update()}
   $('dsUpload').onclick=()=>confirmUpload(true)
   $('dsCancel').onclick=()=>{confirmUpload(false);refresh()}
   $('dsCommit').onclick=async()=>{
-    if(!confirming||writing)return
+    if(!confirming||writing||!plan)return
     confirmUpload(false)
     writing=edit.disabled=close.disabled=true
     try{
@@ -163,9 +187,10 @@ export function showDepotStudio(unit,profile,modal,$,dialog){
     finally{writing=edit.disabled=close.disabled=false;refresh()}
   }
   $('dsPlay').onclick=async()=>{
+    const requested=slot
     try{
-      await unit.playStudio(slot)
-      status.textContent='Playback requested for slot '+slot+'.'
+      await unit.playStudio(requested)
+      status.textContent='Playback requested for slot '+requested+'.'
     }catch(e){status.textContent=e.message}
     refresh()
   }

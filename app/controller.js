@@ -45,6 +45,7 @@ export class Robot {
   seq=0
   heading=0
   angle=0
+  domeRequest=0
   stance=0
   // A delayed stance report must never disarm the Waddle stop.
   waddling=false
@@ -144,6 +145,10 @@ export class Robot {
   }
   send(command,opts={}) {
     if(this.closed) return Promise.resolve(false)
+    if(this.r2&&command[0]===23&&command[1]===15){
+      opts={...opts,domeRequest:++this.domeRequest}
+      this.drop(j=>j.opts.key==='domeReadback')
+    }
     return new Promise((resolve,reject)=>{
       const job={command,opts,resolve,reject}
       if(opts.key) this.drop(j=>j.opts.key===opts.key)
@@ -241,11 +246,18 @@ export class Robot {
     for(const {did,cid,seq,error,response,data} of this.decoder.push(bytes)) {
       const key=packetKey(did,cid,seq)
       const job=response && this.pending.get(key)
+      if(this.deepSleeping&&!job?.opts.deepSleep)continue
       if(job) {
         clearTimeout(job.timer)
         this.pending.delete(key)
         if (error) {
-          const message=(this.legacy?'BB-8 error '+error:errors[error]||'Device error')+' ('+did+'/'+cid+')'
+          const rejected=this.r2&&did===23&&cid===15&&error===1
+          if(rejected&&job.opts.key==='dome'&&job.opts.domeRequest===this.domeRequest&&this.active&&!this.closing){
+            // Read the angle once without replaying the rejected movement.
+            this.send(cmd.queryHead,{key:'domeReadback',silent:true,domeRequest:this.domeRequest})
+          }
+          const message=rejected?'Dome command rejected (23/15). If it repeats, reconnect R2.':
+            (this.legacy?'BB-8 error '+error:errors[error]||'Device error')+' ('+did+'/'+cid+')'
           job.finishError(message)
           if(job.opts.key===motionKey || job.opts.key==='pattern') this.report('halt',this,message)
           continue
@@ -313,7 +325,14 @@ export class Robot {
             this.report('bbSector',this,number16(data))
           continue
         case 2609: this.volume=data[0]??128; break
-        case 2320: if(data.length===4) this.angle=Math.round(floats(data)[0]); break
+        case 2320: {
+          if(data.length!==4)continue
+          if(job?.opts.key==='domeReadback'&&job.opts.domeRequest!==this.domeRequest)continue
+          const measured=floats(data)[0]
+          if(!Number.isFinite(measured))continue
+          this.angle=Math.round(measured)
+          break
+        }
         case 2337:
           if(!job||!data.length||this.waddling||this.waddleStop||this.performing||this.readyAt===Infinity)continue
           this.stance=data[0]
@@ -549,6 +568,9 @@ export class Robot {
   }
   async close(sleep=false) {
     if(this.closed || this.closing) return
+    const deep=sleep==='deep'
+    if(deep&&(!this.active||this.model!=='D2'))throw Error('Select a connected R2-D2.')
+    let confirmed=false
     this.closing=true
     this.studio?.stop()
     clearTimeout(this.afterBrake)
@@ -559,7 +581,15 @@ export class Robot {
         if(result===undefined)this.report('error',this,'Disconnecting without Waddle confirmation. Reconnect if still moving.')
       }
       this.active=false
-      await Promise.race([this.send(sleep?cmd.sleep:cmd.stream(false),{silent:true}),delay(850)])
+      if(deep){
+        this.deepSleeping=true
+        try{
+          confirmed=await Promise.race([
+            this.send(cmd.deepSleep,{ack:true,deepSleep:true,timeout:2200}),
+            delay(3500).then(()=>false)
+          ])
+        }catch{confirmed=false}
+      }else await Promise.race([this.send(sleep?cmd.sleep:cmd.stream(false),{silent:true}),delay(850)])
     }
     this.closed=true
     this.finishReaction(false)
@@ -573,5 +603,6 @@ export class Robot {
     }
     this.pending.clear()
     await this.transport.call('close',{id:this.id}).catch(()=>{})
+    if(deep)return confirmed
   }
 }
