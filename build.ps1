@@ -23,7 +23,7 @@ if (!(Test-Path $file)) {
 if ((Get-FileHash $file -Algorithm SHA256).Hash -ne 'CE932A5FC2E49A050839434EEC3D31F8FF0B7CB8E2FFCC79CB541B256F4B1F2B') {throw 'Invalid WebView2 download'}
 $wv = "$build\WebView2"
 Expand-Archive $file -DestinationPath $wv -Force
-$dir = if ($TestUI) { "$build\preview" } else { "$PSScriptRoot\dist\DroidPub-1.8.4" }
+$dir = if ($TestUI) { "$build\preview" } else { "$PSScriptRoot\dist\DroidPub-1.9.0" }
 New-Item -ItemType Directory -Force $dir,"$dir\app" | Out-Null
 foreach ($component in 'Core','WinForms') {
     $lib = "Microsoft.Web.WebView2.$component.dll"
@@ -53,5 +53,5 @@ Copy-Item "$build\app.ico" "$dir\app\droiddeck.ico" -Force
 $options += "/win32icon:$build\app.ico"
 & $compiler @options @references windows\Bluetooth.cs windows\Desktop.cs windows\StartupChart.cs
 if ($LASTEXITCODE) { throw 'Droid Pub compilation failed' }
-if (!$TestUI) { Compress-Archive -Path $dir -DestinationPath dist\DroidPub-1.8.4-Windows-x64.zip -Force }
+if (!$TestUI) { Compress-Archive -Path $dir -DestinationPath dist\DroidPub-1.9.0-Windows-x64.zip -Force }
 Write-Host "Built $dir\DroidPub.exe"

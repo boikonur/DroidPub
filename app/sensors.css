@@ -1,0 +1,78 @@
+/* Keep the seventh mode visible next to Firmware and Stop all. */
+.fleet #modes:has([data-page="sensors"]){justify-content:space-between;gap:6px}
+@media(min-width:941px) and (max-width:1260px){
+  #modes:has([data-page="sensors"]) button{flex-direction:column;gap:3px;font-size:12px}
+}
+@media(max-width:520px){
+  #modes:has([data-page="sensors"]) button{font-size:clamp(9px,2.7vw,12px);padding-inline:0;min-width:0;letter-spacing:0}
+  #modes:has([data-page="sensors"]) :is(.modeGlyph,svg){display:none}
+}
+#sensors{
+  grid-template-rows:auto minmax(430px,1fr) auto auto;
+  min-height:clamp(625px,calc(100dvh - 196px),785px);
+  row-gap:14px;font-variant-numeric:tabular-nums
+}
+.sensorBar,.sensorSource,.axisValues,.angles,.sensorFacts{display:flex;align-items:center}
+.sensorBar{grid-column:1/-1;justify-content:space-between;gap:10px}
+.sensorSource{flex-wrap:wrap;gap:4px 16px}
+#sensorName{font-size:17px;letter-spacing:.04em}
+#sensorState,#sensorRate,.sensorNote,.scopeUnit{font-size:13px;color:var(--muted)}
+#sensorState.receiving{color:#75efbd}
+#sensorState:before{display:inline-block;content:"";width:7px;height:7px;border-radius:50%;margin:0 7px 1px 0;background:currentColor}
+#sensorState.receiving:before{box-shadow:0 0 11px #5effc3}
+#sensorToggle{min-width:105px;border-color:#94c8ed8c;font-size:14px;padding:8px 13px}
+#zeroYaw{padding:5px;border:none}
+.attitude,.scope{display:flex;flex-direction:column;gap:12px}
+.attitude .row{flex-wrap:wrap}
+.sensorScopes{display:grid;grid-template-rows:1fr 1fr;gap:14px;min-width:0}
+.scope{padding:clamp(15px,1.5vw,24px)}
+.scopeUnit{font-weight:600;font-size:15px}
+.pose,.plot{position:relative;flex:1}
+#sensors canvas{position:absolute;inset:0;width:100%;height:100%}
+.plot{min-height:88px}
+.pose{min-height:248px}
+.poseSpeed{position:absolute;bottom:0;left:0;display:grid;gap:4px;color:var(--muted);font-size:12px}
+#poseSpeed{padding:4px 6px;font-size:13px;cursor:pointer}
+.axisValues,.angles,.sensorFacts{justify-content:space-between}
+.axisValues>div,.angles>div,.sensorFacts>div{flex:1;text-align:center;min-width:0}
+.angles,.sensorFacts{gap:4px}
+.angles{border-top:1px solid var(--line);padding-top:13px}
+.angles>div+div,.sensorFacts>div+div{border-left:1px solid var(--line)}
+.axisValues>div{display:flex;gap:8px;align-items:baseline;color:#73d9ff}
+.axisValues>div:nth-child(2){color:#ffbf71;justify-content:center}
+.axisValues>div:last-child{color:#75efbd;justify-content:flex-end}
+.axisValues span,.angles span,.sensorFacts span{font-size:12px;font-weight:600;letter-spacing:.065em;text-transform:uppercase}
+.angles span,.sensorFacts span{color:var(--muted)}
+#sensors b{font-weight:500;display:block}
+.axisValues b{font-size:clamp(16px,1.6vw,22px)}
+.angles b{font-size:clamp(21px,2vw,29px)}
+.sensorFacts{grid-column:1/-1;padding:16px 10px}
+.sensorFacts>div:last-child{flex:1.55}
+.sensorFacts b{overflow-wrap:anywhere;font-size:clamp(15px,1.36vw,19px)}
+.sensorWarning{color:var(--gold)}
+.sensorNote{grid-column:1/-1;line-height:1.45}
+@media(max-width:1000px){
+  .sensorFacts span{letter-spacing:.02em;font-size:11px}
+}
+@media(max-width:800px){
+  #sensors{grid-template-rows:auto auto auto auto auto;min-height:0;row-gap:12px}
+  .sensorScopes{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto;gap:12px}
+  .pose{min-height:clamp(200px,54vw,308px)}
+  .attitude,.scope{gap:8px}
+  .axisValues>div{gap:4px}
+  .sensorFacts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:14px}
+  .sensorFacts>div:nth-child(4){border:none}
+}
+@media(max-width:630px){
+  .sensorScopes{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
+  .sensorSource{column-gap:9px}
+  .sensorFacts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sensorFacts>div:nth-child(odd){border:none}
+  .sensorFacts>div:nth-child(4){border-left:1px solid var(--line)}
+  #sensorName{font-size:15px}
+  #sensorToggle{min-width:89px;padding-inline:9px}
+  #sensorState,#sensorRate{font-size:12px}
+  .angles{padding-top:8px}
+  .angles b{font-size:18px}
+  #zeroYaw{font-size:12px}
+}

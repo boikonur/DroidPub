@@ -19,6 +19,15 @@ Connect two or more droids from the same family to reveal its **All** button. **
 
 Select **BB-8** or **BB-9E** and open **Sounds** to play recordings on your phone or computer. **View all** lets you browse by category. You can try the sounds without connecting a droid.
 
+## New in 1.9.0
+
+- Select an individual R2-D2 or R2-Q5 to open **Sensors** for live readings and a 3D view.
+- Open **Studio** for timed Trophy Mode, saved sequences, independent track controls, stance and diagnostics. Keep the droid on a clear, level surface.
+- Check firmware files locally and review pending updates without flashing the droid.
+- In **Cinema**, select Episodes I–VIII or Rogue One and sync the droid with your own video.
+
+[Download Droid Pub 1.9.0 for Windows x64](https://github.com/boikonur/DroidPub/releases/download/v1.9.0/DroidPub-1.9.0-Windows-x64.zip)
+
 ## Find a guide
 
 | I want to… | Start here |

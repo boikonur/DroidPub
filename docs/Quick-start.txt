@@ -1,4 +1,4 @@
-Droid Pub 1.8.4   /   Windows x64
+Droid Pub 1.9.0   /   Windows x64
 Independent Bluetooth remote for Sphero and Galaxy's Edge Droid Depot
 
 GALAXY'S EDGE EXPERIENCES
@@ -84,7 +84,16 @@ Patrol     Watch an estimated sensor trail. Routes and patrols limit speed to
            a stop when supported. These droids cannot detect edges.
 Interact   Prompt a droid, use a tap to get a response, or let a group take
            turns. Tap responses depend on the robot reporting an impact.
-Cinema     Add your own cues or try the short example alongside a local video.
+Cinema     Choose Episodes I through VIII or Rogue One and sync the droid
+           with your own local video. You can also add your own cues.
+Sensors    Select one R2-D2 or R2-Q5 to see orientation, acceleration and
+           rotation on a 3D model. Zero yaw changes only the display.
+Studio     Select one R2 for timed Trophy Mode, saved sequences, track
+           controls, stance adjustments and diagnostics. Use a clear, level
+           floor. Release the drive control to brake. If the link drops,
+           reconnect and confirm Trophy Mode is off before moving.
+Firmware   Check local files against known package sizes and checksums.
+           Checking files does not install firmware.
 Explore    Rotate a virtual ship and select decks to trigger reactions.
            The optional camera overlay is local. Stop all closes the feed.
 

@@ -1,4 +1,5 @@
 import { chromium } from 'playwright-core'
+import {testStudio} from './studio-browser.js'
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname,resolve,sep } from 'node:path'
@@ -23,6 +24,7 @@ let browser
 try {
   browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||'chrome',headless:true})
   for(const viewport of [{width:1366,height:850},{width:390,height:844}]){
+    await testStudio(browser,'http://127.0.0.1:'+server.address().port+'/DroidPub/',viewport)
     const page=await browser.newPage({viewport})
     page.setDefaultTimeout(7500)
     const errors=[]
@@ -65,6 +67,8 @@ try {
     await page.click('#help')
     assert.ok(await page.locator('#connectionHelp').isHidden())
     assert.match(await page.locator('#content').innerText(),/Keyboard shortcuts/i)
+    assert.equal(await page.locator('#content > :first-child').innerText(),'Connect and aim')
+    assert.ok(await page.locator('#modal').evaluate(d=>d.scrollWidth<=d.clientWidth+1))
     await page.click('#artLibrary')
     const artwork=page.locator('#artResults img')
     assert.equal(await artwork.count(),194)
@@ -146,6 +150,9 @@ try {
     assert.deepEqual(await modeIds(),['drive','location','tour','duet'])
     assert.ok(await page.locator('#fwOpen').isHidden())
     await checkMenuOrder()
+    await page.click('#help')
+    assert.equal(await page.locator('#content > :first-child').innerText(),'Drive')
+    await page.click('#close')
     await page.click('[data-page="tour"]')
     assert.match(await page.locator('.parkIntro').innerText(),/Blue · Resistance/)
     assert.equal(await page.locator('#bankDD option').count(),12)
@@ -168,6 +175,7 @@ try {
       await page.click('[data-target="'+model+'"]')
       const icons=page.locator('#quick .emote img')
       const r2=['D2','Q5'].includes(model)
+      assert.deepEqual(await page.locator('#effectTabs button').allTextContents(),['Reactions','Sounds','Lights'])
       assert.equal(await icons.count(),r2?20:11)
       if(r2){
         const labels=await page.locator('#quick .emote span').allTextContents()
@@ -198,13 +206,18 @@ try {
     await page.locator('#devices').waitFor({state:'attached'})
     await page.click('#close')
     await page.click('[data-target="D2"]')
-    assert.deepEqual(await modeIds(),['drive','routes','patrol','interact','cinema','explore'])
+    assert.deepEqual(await modeIds(),['drive','routes','patrol','interact','cinema','explore','sensors','studio'])
     assert.ok(await page.locator('#fwOpen').isVisible())
     for(const mode of await page.locator('#modes button').all()){
       await mode.click()
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),await mode.innerText())
     }
     const ship=page.locator('#ship')
+    assert.equal(await page.locator('#sensorToggle').innerText(),'Connect')
+    assert.equal(await page.locator('#accel b').first().innerText(),'—')
+    await page.click('[data-target="BB"]')
+    assert.ok(await page.locator('#drive').isVisible())
+    assert.equal(await page.locator('[data-page="sensors"]').count(),0)
     await page.click('[data-page="explore"]')
     // Record the projected marker centers as the canvas draws them.
     await page.evaluate(()=>{
@@ -243,12 +256,16 @@ try {
     const desktop=await browser.newPage({viewport})
     desktop.setDefaultTimeout(6000)
     await desktop.addInitScript(()=>{
+      localStorage.setItem('q5Output','pc') // Preference saved by earlier versions.
       window.reactions=[]
       window.depotSounds=[]
+      window.r2Sounds=[]
       window.drives=[]
+      window.sensorWrites=[]
       window.droidTransport={bridge:{},async call(action,{id,packet}={}){
         if(action==='scan'){
           for(const tag of ['ONE','TWO'])this.event({kind:'found',id:tag,name:'D2-'+tag})
+          this.event({kind:'found',id:'Q5',name:'Q5-TEST'})
           for(const tag of ['WHEEL','BALL'])this.event({kind:'found',id:tag,name:'DD-'+tag})
           await new Promise(resolve=>window.finishScan=resolve)
           this.event({kind:'scanEnd'})
@@ -257,8 +274,23 @@ try {
         if(packet[1]===66&&((packet[2]===5&&packet[5])||(packet[5]===5&&packet[7])))window.drives.push(id)
         if(packet[1]===66&&packet[2]===15&&packet[6]===28)window.depotSounds.push(id)
         const [,,did,cid,seq]=packet
-        if(did===19&&cid===13){
-          const {frame}=await import('./protocol.js')
+        if(did===24){
+          const {frame,Decoder,floatBytes}=await import('./protocol.js')
+          const [{data}]=new Decoder().push(packet)
+          window.sensorWrites.push([id,cid,...data])
+          this.event({kind:'rx',id,data:frame([did,cid,0],seq,1)})
+          if(cid===0&&data[1]===100){
+            const sample=[-4.9,-.9,22,.03,.09,.96,.12,-.2,.03,.04,4.5,.1,-.2,.3]
+            for(const b of frame([24,2,...sample.flatMap(floatBytes)],255,0))
+              this.event({kind:'rx',id,data:[b]})
+          }
+        }
+        if((did===19&&cid===13)||(did===26&&cid===7)){
+          const {frame,Decoder,number16}=await import('./protocol.js')
+          if(did===26){
+            const [{data}]=new Decoder().push(packet)
+            window.r2Sounds.push([id,number16(data),data[2]])
+          }
           this.event({kind:'rx',id,data:frame([did,cid,0],seq,1)})
         }
         if(did===26&&cid===14&&window.lightWrites)window.lightWrites.push([id,...packet.slice(5,15)])
@@ -291,6 +323,70 @@ try {
     const modeIcons=()=>desktop.locator('#modes img').evaluateAll(images=>images.map(img=>img.getAttribute('src')))
     const r2Icons=await modeIcons()
     assert.equal(r2Icons.length,6)
+    await desktop.click('[data-page="sensors"]')
+    await desktop.locator('#sensorState.receiving').waitFor()
+    await desktop.waitForFunction(()=>document.querySelector('.angles b:last-of-type').innerText!=='—')
+    assert.equal(await desktop.locator('#sensorName').innerText(),'D2-TWO')
+    assert.equal(await desktop.locator('#accel b').last().innerText(),'0.960')
+    assert.equal(await desktop.locator('#gyro b').last().innerText(),'0.30')
+    assert.equal(await desktop.locator('.sensorFacts b').nth(4).innerText(),'5.0 cm/s')
+    assert.equal(await desktop.locator('.angles b').last().innerText(),'22.0°')
+    assert.equal(await desktop.locator('#poseSpeed').inputValue(),'240')
+    await desktop.selectOption('#poseSpeed','480')
+    const motion=await desktop.evaluate(async()=>{
+      const {frame,floatBytes}=await import('./protocol.js')
+      const canvas=document.getElementById('attitude')
+      const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve))
+      await nextFrame()
+      // Send two packets together, then let the display animate without more data.
+      for(const yaw of [22,92]){
+        const values=[-4.9,-.9,yaw,.03,.09,.96,.12,-.2,.03,.04,4.5,.1,-.2,.3]
+        window.droidTransport.event({kind:'rx',id:'TWO',data:frame([24,2,...values.flatMap(floatBytes)],255,0)})
+      }
+      await nextFrame()
+      const yaw=document.querySelector('.angles div:last-child b').innerText
+      const images=new Set([canvas.toDataURL()])
+      for(let i=0;i<4;i++){
+        await nextFrame()
+        images.add(canvas.toDataURL())
+      }
+      return {yaw,frames:images.size}
+    })
+    assert.equal(motion.yaw,'92.0°')
+    assert.ok(motion.frames>=3,'3D view should animate between packets')
+    await desktop.click('#zeroYaw')
+    await desktop.waitForFunction(()=>document.querySelector('.angles div:last-child b').innerText==='0.0°')
+    await desktop.selectOption('#poseSpeed','0')
+    const domeMotion=await desktop.evaluate(async()=>{
+      const {frame,floatBytes}=await import('./protocol.js')
+      const canvas=document.getElementById('attitude'),ctx=canvas.getContext('2d')
+      const sample=()=>ctx.getImageData(0,0,canvas.width,canvas.height).data
+      await new Promise(resolve=>requestAnimationFrame(resolve))
+      const before=sample()
+      const values=[-4.9,-.9,92,.03,.09,.96,.12,-.2,.03,.04,94.5,.1,-.2,.3]
+      window.droidTransport.event({kind:'rx',id:'TWO',data:frame([24,2,...values.flatMap(floatBytes)],255,0)})
+      await new Promise(resolve=>requestAnimationFrame(resolve))
+      const after=sample(),mid=4*canvas.width*Math.floor(canvas.height/2)
+      // Canvas readback can dither stationary pixels by one channel level.
+      return [before.subarray(0,mid).some((n,i)=>Math.abs(n-after[i])>32),
+        before.subarray(mid).every((n,i)=>Math.abs(n-after[mid+i])<=1)]
+    })
+    assert.deepEqual(domeMotion,[true,true],'dome turns while chassis and compass remain fixed')
+    assert.equal(await desktop.locator('.sensorFacts b').nth(3).innerText(),'94.5°')
+    await desktop.click('#sensorToggle')
+    await desktop.waitForFunction(()=>window.sensorWrites.length===5)
+    assert.deepEqual(await desktop.evaluate(()=>window.sensorWrites),[
+      ['TWO',0,0,0,0,0,0,0,0],['TWO',12,7,128,0,0],['TWO',0,0,100,0,0,7,224,120],
+      ['TWO',0,0,0,0,0,0,0,0],['TWO',12,0,0,0,0]])
+    await desktop.click('#sensorToggle')
+    await desktop.locator('#sensorState.receiving').waitFor()
+    await desktop.click('[data-target="D2:ONE"]')
+    await desktop.waitForFunction(()=>window.sensorWrites.some(([id,cid,...data])=>id==='ONE'&&cid===0&&data[1]===100))
+    assert.equal(await desktop.locator('#sensorName').innerText(),'D2-ONE')
+    await desktop.click('#stop')
+    assert.equal(await desktop.locator('#sensorState').innerText(),'Paused')
+    await desktop.click('[data-page="drive"]')
+    console.log('PASS',viewport.width,'px: sensor readings, local zero, pause, resume, target and stop')
     for(const [key,expected] of [['D2:ONE',['ONE']],['D2:TWO',['TWO']],['both',['ONE','TWO']]]){
       await desktop.click('[data-target="'+key+'"]')
       assert.deepEqual(await modeIcons(),r2Icons,'R2-D2 toolbar icons for '+key)
@@ -356,9 +452,34 @@ try {
     assert.ok(await desktop.locator('#depotDome').isVisible())
     assert.ok(await desktop.locator('[data-page="tour"]').isVisible())
     console.log('PASS',viewport.width,'px: Depot group visibility, shared sound and fallback')
-    await desktop.click('[data-target="Q5"]')
+    await desktop.click('#connect')
+    await desktop.evaluate(()=>window.finishScan())
+    await desktop.click('[data-link="Q5"]')
+    await desktop.locator('[data-target="Q5"].active.linked').waitFor()
+    await desktop.click('#close')
     await desktop.click('[data-tab="Sounds"]')
-    assert.equal(await desktop.locator('#q5Output,#pcTest').count(),0)
+    const soundLayout=()=>desktop.evaluate(()=>{
+      const top=document.querySelector('.effects').getBoundingClientRect().top
+      return [...document.querySelectorAll('.effects,#quick,#quick>*,#volume,#silence')].map(el=>{
+        const rect=el.getBoundingClientRect()
+        return [el.id,rect.top-top,rect.height]
+      })
+    })
+    assert.equal(await desktop.locator('#q5Output,#pcTest,#q5Playback,[data-audio-status]').count(),0)
+    await desktop.click('[data-target="D2"]')
+    const standardLayout=await soundLayout()
+    await desktop.click('[data-target="Q5"]')
+    assert.deepEqual(await soundLayout(),standardLayout)
+    await desktop.click('[data-sound="Hey"]')
+    await desktop.waitForFunction(()=>window.r2Sounds.some(([id,clip,mode])=>id==='Q5'&&[3896,3901].includes(clip)&&mode===1))
+    assert.deepEqual(await soundLayout(),standardLayout)
+    await desktop.click('#silence')
+    await desktop.click('#library')
+    assert.equal(await desktop.locator('#bank').inputValue(),'Q5')
+    await desktop.click('[data-file="3929"]')
+    await desktop.waitForFunction(()=>window.r2Sounds.some(([id,clip,mode])=>id==='Q5'&&clip===3929&&mode===1))
+    assert.equal(await desktop.locator('#content [data-audio-status]').count(),0)
+    await desktop.click('#close')
     await desktop.evaluate(()=>{
       const Original=window.Audio
       window.Audio=class extends Original{

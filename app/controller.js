@@ -1,3 +1,4 @@
+import {recoverTrophy} from './studio-control.js'
 import {cmd, frame, Decoder, errors, number16, floats, degrees, batteryLabels} from './protocol.js'
 import {v1frame, V1Decoder} from './legacy.js'
 import {isR2,toGB} from './models.js'
@@ -41,6 +42,8 @@ export class Robot {
   closed=false
   readyAt=0
   odometry=null
+  sensorSession=null
+  sensorTimes={}
   constructor(transport,device,report) {
     this.transport=transport
     Object.assign(this,device)
@@ -59,6 +62,7 @@ export class Robot {
     if(this.closed) throw Error('Connection lost')
     this.active=true
     if(this.r2){
+      void recoverTrophy(this)
       if(interruptedWaddles.has(this.id))this.endWaddle()
       else this.send(cmd.queryLegs,{recovery:true,silent:true,cleanup:true})
     }
@@ -194,6 +198,31 @@ export class Robot {
     }
     this.running=false
   }
+  async startSensors() {
+    if(!this.r2||!this.active||this.closed||this.closing||this.sensorSession)return false
+    const session=this.sensorSession={}
+    try {
+      // One shared stream, so disable it before changing the extended mask.
+      for(const command of [cmd.stream(false),cmd.inertialExtra(true),cmd.inertial]){
+        if(session!==this.sensorSession)return false
+        if(!await this.send(command,{ack:true,key:'sensorSetup'}))return false
+      }
+      return this.sensorSession===session
+    } catch(error) {
+      if(this.sensorSession!==session)return false
+      this.stopSensors()
+      throw error
+    }
+  }
+  stopSensors() {
+    if(!this.sensorSession)return
+    this.sensorSession=null
+    this.drop(j=>j.opts.key==='sensorSetup'||j.opts.sensorFact)
+    if(this.closed||!this.active)return
+    // Keep both writes ahead of any subsequent Patrol or dashboard session.
+    for(const command of [cmd.stream(false),cmd.inertialExtra(false)])
+      this.send(command,{cleanup:true})
+  }
   receive(bytes) {
     for(const {did,cid,seq,error,response,data} of this.decoder.push(bytes)) {
       const key=packetKey(did,cid,seq)
@@ -209,9 +238,11 @@ export class Robot {
         }
         if(job.opts.key===motionKey) this.lastDriveReply=performance.now()
         job.audioStatus('Acknowledged')
-        if(job.opts.ack) job.resolve(job.opts.legState?data[0]:true)
+        job.opts.onReply?.()
+        if(job.opts.ack) job.resolve(job.opts.readData?data:job.opts.legState?data[0]:true)
       }
       if(error) continue
+      if(!response)this.studio?.receive(did,cid,seq,data)
       switch(did*100+cid) {
         case 2913:
           if(!this.legacy && response && data.length>0 && data.length<=4)
@@ -241,11 +272,15 @@ export class Robot {
           if(response && data.length===1)this.board=data[0]
           break
         case 1903:
-          if(data.length===2) this.voltage=(number16(data)/100).toFixed(2)+' V'
+          if(data.length===2) {
+            this.voltage=(number16(data)/100).toFixed(2)+' V'
+            this.sensorTimes.voltage=performance.now()
+          }
           break
         case 1923:
           if(!this.r2||!response||data.length!==1||![1,2,3].includes(data[0]))continue
           this.voltageState=['','OK','Low','Critical'][data[0]]
+          this.sensorTimes.warning=performance.now()
           if(this.voltageState==='Critical' && this.moving)this.report('halt',this,'Critical battery')
           break
         case 1904: case 1906:
@@ -266,9 +301,20 @@ export class Robot {
         case 2337:
           if(!job||!data.length||this.waddling||this.waddleStop||this.performing||this.readyAt===Infinity)continue
           this.stance=data[0]
+          this.sensorTimes.stance=performance.now()
           if(this.stance===3&&job.opts.recovery)this.endWaddle()
           break
         case 2402: {
+          if(this.sensorSession) {
+            if(response||seq!==255||data.length!==56)continue
+            const values=floats(data)
+            if(values.every(Number.isFinite))this.report('sensors',this,{
+              time:performance.now(),angles:values.slice(0,3),
+              accel:values.slice(3,6),position:values.slice(6,8),velocity:values.slice(8,10),
+              dome:values[10],gyro:values.slice(11,14)
+            })
+            continue
+          }
           if(data.length!==20) continue
           const [yaw,x,y,vx,vy]=floats(data)
           if([yaw,x,y,vx,vy].every(Number.isFinite)) {
@@ -443,7 +489,9 @@ export class Robot {
     this.report('state',this)
   }
   stop(all=false) {
+    this.stopSensors()
     this.drop(j=>!j.opts.clear && !j.opts.cleanup && (!j.opts.ack || j.opts.key==='legs' || j.opts.key==='sound'))
+    this.studio?.stop()
     if(this.readyAt===Infinity) {this.stance=0;this.readyAt=0}
     if(this.waddling||this.stance===3) this.endWaddle()
     if(this.performing) this.cancelReaction()
@@ -454,6 +502,7 @@ export class Robot {
   async close(sleep=false) {
     if(this.closed || this.closing) return
     this.closing=true
+    this.studio?.stop()
     clearTimeout(this.afterBrake)
     if(this.active) {
       this.stop(true)

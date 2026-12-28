@@ -62,8 +62,20 @@ export class SimulatedTransport {
       case 2206: r.yaw=0; break
       case 2207: r.speed=data[0]/380*(data[3]?-1:1); r.yaw=data[1]*256+data[2]; break
       case 2419: r.x=0; r.y=0; break
+      case 2412: r.extra=data[0]===7&&data[1]===128; break
       case 2400:
         clearInterval(r.stream)
+        if(data[4]===7&&data[5]===0xe0&&data[6]===0x78&&r.extra){
+          let i=0
+          r.stream=setInterval(()=>{
+            const t=++i/10
+            const sample=[12*Math.sin(t),8*Math.sin(2*t),25*Math.cos(t),
+              .14*Math.sin(2*t),-.21*Math.sin(t),.98, .28,.67,0,0,r.head,
+              12*Math.cos(t),16*Math.cos(2*t),-25*Math.sin(t)]
+            reply(frame([24,2,...sample.flatMap(floatBytes)],255,0))
+          },data[1])
+          break
+        }
         if(data[1]) r.stream=setInterval(()=>{
           const vx=Math.sin(r.yaw*Math.PI/180)*r.speed, vy=Math.cos(r.yaw*Math.PI/180)*r.speed
           r.x+=vx/5; r.y+=vy/5

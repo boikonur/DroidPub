@@ -1,11 +1,11 @@
 {
   "name": "droid-pub",
-  "version": "1.8.4",
+  "version": "1.9.0",
   "private": true,
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "test": "node tests/test.js && node tests/webble.js",
+    "test": "node tests/test.js && node tests/webble.js && node tests/studio.js",
     "test:browser": "node tests/browser.js"
   },
   "devDependencies": {

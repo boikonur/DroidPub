@@ -10,6 +10,8 @@ import { DepotUnit,depotPanel } from './depot.js'
 import { icon, padFace, scanChart } from './graphics.js'
 import { emotes, movie, other, sounds } from './catalog.js'
 import { installModes } from './modes.js'
+import { installSensors } from './sensors.js'
+import {installStudio} from './studio.js'
 import {firmwarePanel} from './firmware.js'
 import {names,soundNames} from './tracks.js'
 import {bbPlayer} from './bb-audio.js'
@@ -58,6 +60,8 @@ const charged=r=>['Charged','Charging','Critical'].includes(r.battery)
 const dialog=$('modal')
 const choice=(obj,chosen)=>Object.entries(obj).map(([v,s])=>`<option value="${v}" ${String(chosen)===v?'selected':''}>${s}</option>`).join('')
 const modes=installModes({$,icon,selected,primary,need,stop,toast,choice,send,readSpeed:()=>Number($('speed').value)})
+const sensors=installSensors({$,icon,connections})
+const studio=installStudio({$,icon,choice,connections})
 const panel=depotPanel({$,icon,choice,need,toast,release,selected,profile})
 const park=galaxyPanel({$,native,modal,current:activeDepot,units:depotUnits,choice,sound:(r,bank,track)=>r.playTrack(bank,track)})
 const refreshFirmware=firmwarePanel({$,modal,live:()=>live().filter(r=>r.model!=='D2'||r.id===d2Id),detach,native,target:()=>target,connections})
@@ -192,6 +196,12 @@ function refresh() {
     target=match?depotKey(match):'DD:'+slot
   }
   const group=selected(), first=group[0], count=live().length-depotUnits().length
+  if((page==='sensors'||page==='studio')&&!isR2(target)) {
+    switchPage('drive')
+    return
+  }
+  studio.select(page==='studio',first,target)
+  sensors.select(page==='sensors',first)
   renderFleet()
   $('depotControls').hidden=!depot()
   $('spheroControls').hidden=$('aim').hidden=depot()
@@ -238,8 +248,8 @@ function report(type,r,message) {
   if(robots.get(r.id)!==r) return
   if(type==='bbSector')return bb.sector(message)
   if(type==='bbPattern')return bb.pattern(r.model,message)
-
   if(type==='position') return modes.position(r)
+  if(type==='sensors') return sensors.sample(r,message)
   if(type==='collision') return modes.collision(r)
   if(type==='state') return refresh()
   if(type==='lost') {
@@ -394,15 +404,17 @@ function help() {
     <h3>Group control</h3><p>Droid Depot All appears after two Depot droids are connected and configured. Drive and sounds apply to the whole group. Choose one droid for Galaxy’s Edge modes.</p>
     <h3>Galaxy’s Edge</h3><p>Locations plays a single reaction. Sound tour cycles through six locations. Conversation plays a call and reply between two connected Depot droids. Clips can move your droid, so keep the area clear.</p>
     ${native.bridge?'<p>Droid beacon broadcasts a visiting personality to nearby droids. Leave them awake and disconnected.</p>':''}
+    <p>Choose an individual R2-D2 or R2-Q5 and open Sensors to see orientation, acceleration and rotation. Zero yaw changes only the display.</p>
     <p>Routes, Patrol, Interact, Cinema, Explore and firmware checks are available when you select a Sphero droid.</p>`)
   modal('Using Droid Pub',`<h3>Connect and aim</h3>
     <p>Enable Bluetooth. ${native.browser?'Use Choose droid to grant access, then press Connect. Keep this tab visible.':''} Place each unplugged droid on clear, level flooring away from stairs. Choose Connect, then select the advertised name. For multiple R2-D2s, connect each separately and select its named tile. Sphero All appears when two or more Sphero droids are connected and controls them together. Aim each separately and leave space between them.</p>
     <p>Face the droid away from you and press Set forward. Drag the pad or hold a direction. The third leg deploys before driving. Release to brake. Point down to turn around, or hold Shift while driving to back up.</p>
     <h3>Keyboard shortcuts</h3><div class="stack small">${[['W A S D / arrows','Drive'],['Q / E','Turn the dome'],['C','Center dome'],['1 – 6','Quick reactions'],['Space / Esc','Stop all']].map(([a,b])=>'<div class="row"><b>'+a+'</b>'+b+'</div>').join('')}</div>
+    <h3>R2 Studio</h3><p>Select one R2-D2 or R2-Q5. Studio includes timed Trophy Mode sessions, a sequence editor, independent tracks, fine stance and diagnostic readings. Release Hold to drive to brake. Keep the droid on clear, level flooring and stay nearby. Reconnect and use Disable mode if the link drops during Trophy Mode.</p>
     <p>Some reactions travel. Supervise automatic modes. Bluetooth stops are best effort and cannot reach a disconnected robot. Routes are timed and may drift.</p>
     <p>R2 units play onboard audio. BB-8 and BB-9E recordings play on this device. Open Sounds to adjust their volume or try a clip without connecting. BB-8 uses custom lights and turns. BB-9E uses its own animations. Dance and Panic are custom routines. Cinema uses your local movie and cues. Explore uses an original virtual ship.</p>
     <p>Select a Droid Depot tile for Galaxy’s Edge locations, sound tours and conversations.</p>
-    <small>Independent remote for Sphero and Droid Depot · v1.8.4 · Galaxy’s Edge features inspired by Ruthsarian’s Droid Toolbox</small>`)
+    <small>Independent remote for Sphero and Droid Depot · v1.9.0 · Galaxy’s Edge features inspired by Ruthsarian’s Droid Toolbox</small>`)
 }
 function openHelp(){
   help()
@@ -411,7 +423,7 @@ function openHelp(){
   browse.className='ghost'
   browse.textContent='Browse Sphero icons'
   browse.onclick=()=>showLibrary($,modal,openHelp)
-  $('content').prepend(browse)
+  $('content').append(browse)
 }
 $('help').onclick=openHelp
 function renderModes(){
@@ -421,6 +433,7 @@ function renderModes(){
   nav.dataset.layout=layout
   nav.setAttribute('aria-label',family+' modes')
   const entries=depotAll()?{drive:'Drive'}:depot()?park.menu:{drive:'Drive',routes:'Routes',patrol:'Patrol',interact:'Interact',cinema:'Cinema',explore:'Explore'}
+  if(isR2(target))Object.assign(entries,{sensors:'Sensors',studio:'Studio'})
   nav.innerHTML=Object.entries(entries).map(([id,label])=>
     `<button data-page="${id}" ${depot()&&id!=='drive'?'aria-haspopup="dialog"':''}>${modeIcon(target,id,icon)}${label}</button>`).join('')
   for(const el of all('[data-page]',nav))el.onclick=()=>{
@@ -495,14 +508,16 @@ function release() {
   updatePad(0,0)
 }
 function stop(full=true) {
-  park.stop()
   bb.stop()
+  sensors.pause()
+  park.stop()
   release()
   live().forEach(r=>r.stop(full))
   modes.cancel()
   if(full) toast('All controls stopped')
 }
 function pauseMotion() {
+  studio.cancel()
   park.stop()
   if(direction||modes.running()||live().some(r=>r.moving||r.performing||r.waddling||r.stance===3)) stop(false)
   else release()
@@ -514,7 +529,7 @@ if(native.browser)window.addEventListener('pagehide',()=>{
   stop(false)
   for(const r of live())void detach(r)
 })
-document.addEventListener('visibilitychange',()=>{if(document.hidden) pauseMotion()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden){sensors.pause();pauseMotion()}})
 const pad=$('pad')
 pad.onpointerdown=e=>{
   if(e.button!==0||pointer!=null||!need(true))return

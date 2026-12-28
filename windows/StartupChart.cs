@@ -8,13 +8,17 @@ using System.Windows.Forms;
 // Native so the chart is visible even before the WebView runtime starts.
 sealed class StartupChart : Control
 {
-    readonly Timer timer = new Timer { Interval=25 };
+    const float MotionSpeed = .5f;
+    const int OuterTick = 210;
+    readonly Timer timer = new Timer { Interval=15 };
     readonly System.Diagnostics.Stopwatch clock = new System.Diagnostics.Stopwatch();
     readonly PrivateFontCollection fonts = new PrivateFontCollection();
     readonly bool animate = SystemInformation.IsMenuAnimationEnabled && !SystemInformation.HighContrast;
     readonly Font script;
     IntPtr memory;
     Bitmap sky;
+    Rectangle chartBounds;
+    double lastFrame, motionTime;
     readonly Bitmap logo;
     public long Elapsed { get { return clock.ElapsedMilliseconds; } }
 
@@ -24,6 +28,7 @@ sealed class StartupChart : Control
         using(var image=Image.FromStream(file))logo=new Bitmap(image);
         Dock=DockStyle.Fill;
         DoubleBuffered=true;
+        SetStyle(ControlStyles.Opaque,true);
         ResizeRedraw=true;
         BackColor=Color.FromArgb(4,10,23);
         AccessibleName="Loading Droid Pub";
@@ -36,7 +41,7 @@ sealed class StartupChart : Control
         var families=fonts.Families;
         script=new Font(families[0],21,FontStyle.Regular,GraphicsUnit.Pixel);
         foreach(var family in families)family.Dispose();
-        timer.Tick+=(s,e)=>Invalidate();
+        timer.Tick+=(s,e)=>Invalidate(chartBounds);
     }
     public void Start()
     {
@@ -57,10 +62,26 @@ sealed class StartupChart : Control
         }
         base.Dispose(disposing);
     }
+    float MotionSeconds()
+    {
+        if(!animate)return 0;
+        // Avoid jumping ahead after WebView startup stalls the UI thread.
+        double now=clock.Elapsed.TotalSeconds;
+        motionTime+=Math.Min(now-lastFrame,1.0/30)*MotionSpeed;
+        lastFrame=now;
+        return (float)motionTime;
+    }
+    float ChartScale { get { return Math.Min(Width/490f,Height/736f); } }
+    void PositionChart(Graphics g)
+    {
+        g.TranslateTransform(Width/2f,Height*.43f);
+        g.ScaleTransform(ChartScale,ChartScale);
+        g.SmoothingMode=SmoothingMode.AntiAlias;
+    }
     void Background()
     {
         if(sky!=null)sky.Dispose();
-        sky=new Bitmap(Width,Height);
+        sky=new Bitmap(Width,Height,System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
         using(var g=Graphics.FromImage(sky))
         using(var path=new GraphicsPath()){
             g.Clear(BackColor);
@@ -79,7 +100,20 @@ sealed class StartupChart : Control
                     g.FillRectangle(star,random.Next(Width),random.Next(Height),size,size);
                 }
             }
+            // Only the chart moves. Keep the title and logo in the cached background.
+            PositionChart(g);
+            using(var center=new StringFormat { Alignment=StringAlignment.Center })
+            using(var title=new Font("Segoe UI",22,FontStyle.Bold,GraphicsUnit.Pixel))
+            using(var blue=new SolidBrush(Color.FromArgb(130,204,255))){
+                g.TextRenderingHint=TextRenderingHint.AntiAliasGridFit;
+                g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+                g.DrawImage(logo,-129,225,68,68);
+                g.DrawString("D R O I D   P U B",title,Brushes.White,30,233,center);
+                g.DrawString("DROID PUB",script,blue,30,269,center);
+            }
         }
+        float radius=OuterTick*ChartScale+2;
+        chartBounds=Rectangle.Ceiling(new RectangleF(Width/2f-radius,Height*.43f-radius,2*radius,2*radius));
     }
     static void Ring(Graphics g,Pen p,float r,float a=0,float arc=360)
     {
@@ -115,18 +149,14 @@ sealed class StartupChart : Control
         if(Width<1||Height<1)return;
         if(sky==null||sky.Size!=ClientSize)Background();
         var g=e.Graphics;
-        g.DrawImageUnscaled(sky,0,0);
-        g.SmoothingMode=SmoothingMode.AntiAlias;
-        g.TextRenderingHint=TextRenderingHint.AntiAliasGridFit;
-        float t=animate?Elapsed/1000f:0;
-        float scale=Math.Min(Width/490f,Height/736f);
-        g.TranslateTransform(Width/2f,Height*.43f);
-        g.ScaleTransform(scale,scale);
+        g.DrawImage(sky,e.ClipRectangle,e.ClipRectangle,GraphicsUnit.Pixel);
+        float t=MotionSeconds();
+        PositionChart(g);
         using(var grid=new Pen(Color.FromArgb(96,90,173,244),.8f)){
             var state=g.Save();
             g.RotateTransform(-t*15);
             for(int i=0;i<144;i++){
-                g.DrawLine(grid,195,0,i%12==0?210:i%3==0?203:198,0);
+                g.DrawLine(grid,195,0,i%12==0?OuterTick:i%3==0?203:198,0);
                 g.RotateTransform(2.5f);
             }
             for(int i=0;i<6;i++){g.DrawLine(grid,0,0,190,0);g.RotateTransform(60);}
@@ -141,14 +171,6 @@ sealed class StartupChart : Control
             Chart(g,halo,t);
             Chart(g,glow,t);
             Chart(g,light,t);
-        }
-        using(var center=new StringFormat { Alignment=StringAlignment.Center })
-        using(var title=new Font("Segoe UI",22,FontStyle.Bold,GraphicsUnit.Pixel))
-        using(var blue=new SolidBrush(Color.FromArgb(130,204,255))){
-            g.InterpolationMode=InterpolationMode.HighQualityBicubic;
-            g.DrawImage(logo,-129,225,68,68);
-            g.DrawString("D R O I D   P U B",title,Brushes.White,30,233,center);
-            g.DrawString("DROID PUB",script,blue,30,269,center);
         }
     }
 }

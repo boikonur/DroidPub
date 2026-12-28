@@ -78,7 +78,10 @@ export const cmd = {
   sound:(id,mode=0)=>[26,7,...word(id),mode],
   setVolume:level=>[26,8,byte(level)],
   lights:(front,back,logic,holo)=>[26,14,0,255,...[...front,logic,...back,holo].map(byte)],
-  stream:on=>[24,0,...word(on?200:0),0,0,0,on?0x01:0,on?0x78:0],
+  stream:on=>[24,0,...word(on?200:0),0,0,on?0x01:0,0,on?0x78:0],
+  // R2 sends the selected fields from the highest bit down, standard mask first.
+  inertial:[24,0,...word(100),0,0,7,0xe0,0x78], // angles, acceleration, position, velocity
+  inertialExtra:on=>[24,12,...(on?[7,0x80,0,0]:[0,0,0,0])], // dome angle, gyroscope
   collisions:on=>[24,17,...(on?[1,90,130,90,130,1]:[0,0,0,0,0,0])]
 }
 export const batteryLabels=['Charged','Charging','On battery','Good','Low','Critical']

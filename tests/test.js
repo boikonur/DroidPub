@@ -3,6 +3,9 @@ import {cmd,frame,Decoder,floatBytes,floats} from '../app/protocol.js'
 import {v1frame,legacyReply,V1Decoder} from '../app/legacy.js'
 import {Robot} from '../app/controller.js'
 import {SimulatedTransport} from './simulator.js'
+import {rotateBody,poseAngles} from '../app/instruments.js'
+import {spinDome} from '../app/r2-renderer.js'
+import {body as bodyMesh,dome as domeMesh} from '../app/r2-mesh.js'
 import {WindowsTransport} from '../app/transport.js'
 import {MobileTransport} from '../app/mobile.js'
 import {trajectory,patrolPlan,seconds,clock} from '../app/programs.js'
@@ -403,3 +406,92 @@ assert.deepEqual(cues[0],[actors[0],1,0])
 park.disconnect(actors[1])
 assert.equal(get('parkStatus').textContent,'Droid disconnected')
 console.log('PASS  Galaxy’s Edge bank numbers, chip and faction, beacons, tour and conversation cancellation')
+
+// R2 inertial data and Patrol use the same notification with different masks.
+{
+  const samples=[],commands=[]
+  const transport=new SimulatedTransport()
+  const device=new Robot(transport,{id:'unit',name:'Q5-TEST'},(type,r,sample)=>{
+    if(type==='sensors')samples.push(sample)
+  })
+  const call=transport.call.bind(transport)
+  transport.call=(op,args)=>{
+    if(op==='write'){
+      const [{did,cid,data}]=new Decoder().push(args.packet)
+      commands.push([did,cid,...data])
+    }
+    return call(op,args)
+  }
+  transport.event=({data})=>device.receive(data)
+  await transport.call('connect',{id:'unit',model:'Q5'})
+  device.active=true
+  const setup=device.startSensors()
+  device.stopSensors()
+  assert.equal(await setup,false)
+  assert.equal(await device.startSensors(),true)
+  assert.deepEqual(commands,[cmd.stream(false),cmd.stream(false),cmd.inertialExtra(false),
+    cmd.stream(false),cmd.inertialExtra(true),cmd.inertial])
+  const fields=[-5,1,2,-.01,.09,.96,.2,-.4,.03,.04,4.5,-.05,.1,.2]
+  for(const sample of [fields.slice(0,5),fields.slice(0,13),[NaN,...fields.slice(1)]]){
+    device.receive(notice(24,2,...sample.flatMap(floatBytes)))
+  }
+  assert.equal(samples.length,0)
+  assert.equal(device.odometry,null)
+  for(const b of notice(24,2,...fields.flatMap(floatBytes)))device.receive([b])
+  const {angles,accel,position,velocity,dome,gyro}=samples[0]
+  assert.deepEqual([...angles,...accel,...position,...velocity,dome,...gyro],fields.map(Math.fround))
+  await wait(180)
+  assert.ok(samples.length>=2)
+  device.stopSensors()
+  const count=samples.length
+  await device.send(cmd.stream(true),{ack:true})
+  assert.deepEqual(commands.slice(-3),[cmd.stream(false),cmd.inertialExtra(false),cmd.stream(true)])
+  await wait(280)
+  assert.equal(samples.length,count)
+  assert.ok(device.odometry)
+  await device.close()
+  assert.equal(await device.startSensors(),false)
+  const invalid=new Robot(null,{name:'BB-TEST'},()=>{})
+  invalid.active=true
+  assert.equal(await invalid.startSensors(),false)
+  const failed=[],unsupported=new Robot({call:async(op,{packet})=>{
+    const [{did,cid,seq,data}]=new Decoder().push(packet)
+    failed.push([did,cid,...data])
+    unsupported.receive(frame([did,cid,cid===12&&data[0]===7?3:0],seq,9))
+  }},{name:'D2-TEST'},()=>{})
+  unsupported.active=true
+  await assert.rejects(unsupported.startSensors(),/Unsupported feature/)
+  assert.equal(unsupported.sensorSession,null)
+  await unsupported.send(cmd.battery,{ack:true})
+  assert.deepEqual(failed,[cmd.stream(false),cmd.inertialExtra(true),cmd.stream(false),cmd.inertialExtra(false),cmd.battery])
+  const front=rotateBody([0,0,90])([0,1,0])
+  assert.ok(Math.abs(front[0]-1)<1e-8&&Math.abs(front[1])<1e-8)
+  const normal=rotateBody([15,20,45])([0,0,1])
+  assert.ok(Math.abs(Math.hypot(...normal)-1)<1e-8)
+  const readings=[{time:0,angles:[0,0,179]},{time:100,angles:[20,-10,-179]}]
+  assert.deepEqual(poseAngles([],0,200),[])
+  assert.deepEqual(poseAngles(readings.slice(0,1),50,200),[0,0,179])
+  assert.deepEqual(poseAngles(readings,200,200),[10,-5,-180])
+  assert.deepEqual(poseAngles(readings,100,0),[20,-10,-179])
+  assert.deepEqual(poseAngles(readings,200,200,100),[20,-10,-179])
+  readings.push({time:200,angles:[40,-20,-177]})
+  assert.deepEqual(poseAngles(readings,200,200),[10,-5,-180])
+  assert.deepEqual(poseAngles(readings,250,200),[20,-10,-179])
+  assert.deepEqual(poseAngles(readings,400,200),[40,-20,-177])
+  readings.push({time:1200,angles:[0,0,0]})
+  assert.deepEqual(poseAngles(readings,1200,200),[0,0,0])
+  const head=[{time:0,angles:[0,0,45],dome:-175},{time:100,angles:[0,0,45],dome:175}]
+  assert.deepEqual(poseAngles(head,200,200),[0,0,45,180])
+  assert.deepEqual(poseAngles(head,300,200),[0,0,45,175])
+  assert.equal(bodyMesh.faces.length+domeMesh.faces.length,1072)
+  for(const part of [bodyMesh,domeMesh])for(const [a,b,c,material] of part.faces){
+    assert.ok(part.vertices[a]&&part.vertices[b]&&part.vertices[c])
+    assert.ok(material>=0&&material<5)
+  }
+  const lens=[350,980,4280]
+  const turned=spinDome(90)(lens)
+  assert.ok(turned[0]>lens[0])
+  const restored=spinDome(-90)(turned)
+  assert.ok(restored.every((n,i)=>Math.abs(n-lens[i])<1e-8))
+  console.log('PASS  R2 sensor masks, split frames, cancellation, Patrol handoff, 3D body and dome')
+}

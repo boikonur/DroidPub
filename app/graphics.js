@@ -1,4 +1,7 @@
 const icons={
+  studio:'M4 5h16M4 12h16M4 19h16M9 3v4M15 10v4M8 17v4',
+  sensors:'M2 12h4l3-9 5 18 3-9h5M3 19h4m10-14h4',
+  pause:'M8 5v14M16 5v14',
   drive:'M7 6h10q3 0 4 5l1 6q0 4-3 3l-4-4H9l-4 4q-3 1-3-3l1-6q1-5 4-5z M6 11h4m-2-2v4m7-1h.1m2.8-2.2h.1',
   routes:'M8 6a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M21 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M8 6h9a3 3 0 1 1 0 6H7a3 3 0 1 0 0 6h9',
   patrol:'M21 10a9 9 0 1 1-7-7m3 8a5 5 0 1 1-5-4m0 5 8-8m-7 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0',
@@ -63,7 +66,7 @@ export function padFace() {
 
 // Compact counterpart of the Windows startup chart. CSS owns the animation.
 export function scanChart(){
-  const orbits=[[39,4,36,6],[29,7,154,-4.7],[19,4,258,3.2],[11,3,84,-2.6]]
+  const orbits=[[39,4,36,12],[29,7,154,-9.4],[19,4,258,6.4],[11,3,84,-5.2]]
   return `<svg id="scanChart" viewBox="-50 -50 100 100" width="48" height="48" aria-hidden="true" hidden>
     <circle r="46" opacity=".65" stroke-dasharray="1.5 4.52"/>
     <circle r="42" stroke-width="1" opacity=".5"/>

@@ -13,7 +13,7 @@
 
 The Windows startup chart uses [FT Aurebesh](https://github.com/ChewKeanHo/visuals-fonts-ft-aurebesh/releases/tag/v1.0.0) by Rodrigo Fuenzalida, distributed by Chew Kean Ho under the [SIL Open Font License](FT-Aurebesh-OFL.txt). The embedded resource is the original variable TTF encoded as Base64. No system font installation is required.
 
-Cinema supports your own timed cues and a short example. BB-8 actions are approximations. See [sources and limits](Sources.txt).
+Cinema supports custom cues and nine built-in timelines. BB-8 actions are approximations. See [sources and limits](Sources.txt).
 
 ### Sphero interface artwork
 

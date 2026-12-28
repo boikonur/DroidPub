@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {WebBluetoothTransport,chooserOptions} from '../app/webble.js'
+import {cmd,frame} from '../app/protocol.js'
 import {profiles} from '../app/mobile.js'
 
 const delay=ms=>new Promise(r=>setTimeout(r,ms))
@@ -44,6 +45,14 @@ for(const [model,profile] of Object.entries({D2:profiles.modern,Q5:profiles.mode
   assert.equal(device.gatt.connected,false)
   await host.call('connect',{id,model})
   assert.deepEqual(device.writes,profile.init.map(([service,uuid,bytes])=>({service,uuid,bytes})))
+  if(model==='D2'||model==='Q5'){
+    // Patrol expects yaw (standard bit 16), locator XY and velocity XY.
+    for(const on of [true,false]){
+      await host.call('write',{id,packet:frame(cmd.stream(on),7)})
+      const expected=on?[24,0,0,200,0,0,1,0,120]:[24,0,0,0,0,0,0,0,0]
+      assert.deepEqual(device.writes.at(-1).bytes,frame(expected,7))
+    }
+  }
   device.rx.value=new DataView(Uint8Array.from([0,2,3,4]).buffer,1,2)
   device.rx.dispatchEvent(new Event('characteristicvaluechanged'))
   assert.deepEqual(events.at(-1),{id,kind:'rx',data:[2,3]})
