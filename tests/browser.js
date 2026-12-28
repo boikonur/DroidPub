@@ -25,7 +25,7 @@ try {
   // GPU-less runners need a software WebGL context for the dome drag test.
   browser=await chromium.launch({
     channel:process.env.CHROME_CHANNEL||'chrome',headless:true,
-    args:process.env.CI ? ['--use-angle=swiftshader','--enable-unsafe-swiftshader'] : []
+    args:process.env.CI ? ['--enable-unsafe-swiftshader','--disable-accelerated-2d-canvas'] : []
   })
   for(const viewport of [{width:1366,height:850},{width:390,height:844}]){
     await testStudio(browser,'http://127.0.0.1:'+server.address().port+'/DroidPub/',viewport)
@@ -399,19 +399,29 @@ try {
       const canvas=document.getElementById('attitude')
       const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve))
       await nextFrame()
-      // Send two packets together, then let the display animate without more data.
-      for(const yaw of [22,92]){
-        const values=[-4.9,-.9,yaw,.03,.09,.96,.12,-.2,.03,.04,4.5,.1,-.2,.3]
-        window.droidTransport.event({kind:'rx',id:'TWO',data:frame([24,2,...values.flatMap(floatBytes)],255,0)})
-      }
-      await nextFrame()
-      const yaw=document.querySelector('.angles div:last-child b').innerText
-      const images=new Set([canvas.toDataURL()])
-      for(let i=0;i<4;i++){
+      // Advance the animation clock independently of software canvas readback time.
+      const originalFrame=window.requestAnimationFrame
+      const start=performance.now()
+      let elapsed=0
+      window.requestAnimationFrame=callback=>originalFrame(()=>callback(start+elapsed))
+      try {
+        // Send two packets together, then let the display animate without more data.
+        for(const yaw of [22,92]){
+          const values=[-4.9,-.9,yaw,.03,.09,.96,.12,-.2,.03,.04,4.5,.1,-.2,.3]
+          window.droidTransport.event({kind:'rx',id:'TWO',data:frame([24,2,...values.flatMap(floatBytes)],255,0)})
+        }
         await nextFrame()
-        images.add(canvas.toDataURL())
+        const yaw=document.querySelector('.angles div:last-child b').innerText
+        const images=new Set([canvas.toDataURL()])
+        for(let i=0;i<4;i++){
+          elapsed+=80
+          await nextFrame()
+          images.add(canvas.toDataURL())
+        }
+        return {yaw,frames:images.size}
+      } finally {
+        window.requestAnimationFrame=originalFrame
       }
-      return {yaw,frames:images.size}
     })
     assert.equal(motion.yaw,'92.0°')
     assert.ok(motion.frames>=3,'3D view should animate between packets')
