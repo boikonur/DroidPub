@@ -6,7 +6,7 @@ saved [sel('details p').innerText,err]
 simulate el('close').click();void connectTestFleet()
 wait 2400
 wait 1500
-movie go('cinema');el('filmTrack').value='SW7';el('filmTrack').onchange();el('nextScene').click();[el('elapsed').textContent,el('filmInfo').textContent,err]
+movie go('cinema');el('filmTrack').value='SW8';el('filmTrack').onchange();el('nextScene').click();[el('elapsed').textContent,el('filmInfo').textContent,err]
 arm el('arm').click();el('clockToggle').click()
 wait 1600
 playing [el('cueStatus').innerText,err]

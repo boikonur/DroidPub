@@ -53,7 +53,7 @@ sealed class Desktop : Form
     }
     Desktop()
     {
-        Text = "Droid Pub 1.9.0";
+        Text = "Droid Pub " + System.Windows.Forms.Application.ProductVersion;
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         BackColor = web.DefaultBackgroundColor = chart.BackColor;
         StartPosition = FormStartPosition.CenterScreen;

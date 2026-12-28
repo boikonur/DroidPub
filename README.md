@@ -17,7 +17,7 @@ Wake your droid, close other connected apps and select **Connect**. Start at low
 
 Connect two or more droids from the same family to reveal its **All** button. **Stop all** covers both families.
 
-Select **BB-8** or **BB-9E** and open **Sounds** to play recordings on your phone or computer. **View all** lets you browse by category. You can try the sounds without connecting a droid.
+Select **BB-8** or **BB-9E** and open **Sounds** to import your own BB-sounds.json and play recordings on your phone or computer. **View all** lets you browse by category. You can try the sounds without connecting a droid.
 
 ## New in 1.9.0
 
@@ -26,7 +26,7 @@ Select **BB-8** or **BB-9E** and open **Sounds** to play recordings on your phon
 - Check firmware files locally and review pending updates without flashing the droid.
 - In **Cinema**, select Episodes I–VIII or Rogue One and sync the droid with your own video.
 
-[Download Droid Pub 1.9.0 for Windows x64](https://github.com/boikonur/DroidPub/releases/download/v1.9.0/DroidPub-1.9.0-Windows-x64.zip)
+[Download Droid Pub 1.9.1 for Windows x64](https://github.com/boikonur/DroidPub/releases/download/v1.9.1/DroidPub-1.9.1-Windows-x64.zip)
 
 ## Find a guide
 

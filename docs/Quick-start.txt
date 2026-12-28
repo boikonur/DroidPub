@@ -117,7 +117,7 @@ wait for the next battery reading or retry. A low battery may cut a session
 short. Close any other app controlling the droid before reconnecting.
 
 BB AUDIO
-Choose Sphero BB-8 or BB-9E and open Sounds. The recordings play on the
+Choose Sphero BB-8 or BB-9E and open Sounds. Import your own BB-sounds.json. The recordings play on the
 device running Droid Pub. You can try them without a Bluetooth connection.
 Use View all for individual clips. Volume and Stop
 sound control BB playback separately from the R2 speaker.

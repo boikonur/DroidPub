@@ -22,6 +22,8 @@ jobs:
         with:
           node-version: 22
       - run: npm ci --ignore-scripts
+      - name: Stamp the web release from package.json
+        run: node -e "const fs=require('fs'),p='app/index.html';fs.writeFileSync(p,fs.readFileSync(p,'utf8').replaceAll('__APP_VERSION__',require('./package.json').version))"
       - name: Validate JavaScript and Bluetooth behavior
         run: |
           for f in app/*.js; do node --check "$f"; done

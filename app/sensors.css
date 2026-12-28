@@ -1,14 +1,14 @@
 /* Keep the seventh mode visible next to Firmware and Stop all. */
-.fleet #modes:has([data-page="sensors"]){justify-content:space-between;gap:6px}
+.fleet #modes:has([data-page="studio"]){justify-content:space-between;gap:6px}
 @media(min-width:941px) and (max-width:1260px){
-  #modes:has([data-page="sensors"]) button{flex-direction:column;gap:3px;font-size:12px}
+  #modes:has([data-page="studio"]) button{flex-direction:column;gap:3px;font-size:12px}
 }
 @media(max-width:520px){
-  #modes:has([data-page="sensors"]) button{font-size:clamp(9px,2.7vw,12px);padding-inline:0;min-width:0;letter-spacing:0}
-  #modes:has([data-page="sensors"]) :is(.modeGlyph,svg){display:none}
+  #modes:has([data-page="studio"]) button{font-size:clamp(9px,2.7vw,12px);padding-inline:0;min-width:0;letter-spacing:0}
+  #modes:has([data-page="studio"]) :is(.modeGlyph,svg){display:none}
 }
-#sensors{
-  grid-template-rows:auto minmax(430px,1fr) auto auto;
+#sensors:not([hidden]){
+  display:grid;grid-template-rows:auto minmax(430px,1fr) auto auto;
   min-height:clamp(625px,calc(100dvh - 196px),785px);
   row-gap:14px;font-variant-numeric:tabular-nums
 }

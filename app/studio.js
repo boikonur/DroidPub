@@ -2,9 +2,9 @@ import {StudioControl,validateCue,validateTimeline,reactions} from './studio-con
 import {sounds} from './catalog.js'
 import {models,photo} from './models.js'
 
-const pages={living:'Living Droid',timeline:'Timeline',tracks:'Tracks & stance',diagnostics:'Diagnostics'}
+const pages={living:'Living Droid',timeline:'Timeline',tracks:'Tracks & stance',sensors:'Sensors',diagnostics:'Diagnostics'}
 const types={reaction:'Reaction',dome:'Dome',lights:'Lights',sound:'Sound',stance:'Stance',wait:'Wait'}
-const icons={living:'wave',timeline:'studio',tracks:'drive',diagnostics:'sensors'}
+const icons={living:'wave',timeline:'studio',tracks:'drive',sensors:'sensors',diagnostics:'sensors'}
 const storage=model=>'droidpub.sequence.v1.'+model
 const example=()=>[
   {kind:'lights',value:[65,145,255,170,255,70,30,115],ms:500},
@@ -23,8 +23,8 @@ function summary(model,{kind,value}){
   return 'Pause'
 }
 
-export function installStudio({$,icon,choice,connections}){
-  const root=$('studio')
+export function installStudio({$,icon,choice,connections,sensors}){
+  const root=$('studioTools')
   let model,robot,control,mode='living',list,edit=-1,hold=null
   const drafts=new Map()
   const button=(id,label,primary=false)=>'<button id="'+id+'" class="'+(primary?'primary':'ghost')+'" data-ready>'+label+'</button>'
@@ -288,12 +288,19 @@ export function installStudio({$,icon,choice,connections}){
       render()
     }
     $('studioCancel').onclick=cancel
+    const showSensors=mode==='sensors'
+    $('sensors').hidden=showSensors===false
+    $('studioBody').hidden=showSensors
+    $('studioMessage').hidden=showSensors
+    sensors.select(showSensors,robot)
+    if(showSensors)return
     ;({living,timeline,tracks,diagnostics})[mode]()
     busy('')
     status(robot?'Ready · Single droid':'Offline · Connect '+models[model]+' to use live controls')
   }
   function select(show,next,target){
     if(!show){
+      sensors.select(false,null)
       control?.dispose()
       robot=control=model=null
       hold=null

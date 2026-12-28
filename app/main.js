@@ -1,4 +1,5 @@
-import {modeIcon,showLibrary} from './library.js'
+const appVersion = document.querySelector('meta[name="app-version"]')?.content?.replace(/^__APP_VERSION__$/, "")
+import {modeIcon} from './library.js'
 import {galaxyPanel,identify} from './galaxy.js'
 import {grids,sprites,groupGrid} from './emote-icons.js'
 import { cmd, degrees, clamp } from './protocol.js'
@@ -61,7 +62,7 @@ const dialog=$('modal')
 const choice=(obj,chosen)=>Object.entries(obj).map(([v,s])=>`<option value="${v}" ${String(chosen)===v?'selected':''}>${s}</option>`).join('')
 const modes=installModes({$,icon,selected,primary,need,stop,toast,choice,send,readSpeed:()=>Number($('speed').value)})
 const sensors=installSensors({$,icon,connections})
-const studio=installStudio({$,icon,choice,connections})
+const studio=installStudio({$,icon,choice,connections,sensors})
 const panel=depotPanel({$,icon,choice,need,toast,release,selected,profile})
 const park=galaxyPanel({$,native,modal,current:activeDepot,units:depotUnits,choice,sound:(r,bank,track)=>r.playTrack(bank,track)})
 const refreshFirmware=firmwarePanel({$,modal,live:()=>live().filter(r=>r.model!=='D2'||r.id===d2Id),detach,native,target:()=>target,connections})
@@ -196,12 +197,12 @@ function refresh() {
     target=match?depotKey(match):'DD:'+slot
   }
   const group=selected(), first=group[0], count=live().length-depotUnits().length
-  if((page==='sensors'||page==='studio')&&!isR2(target)) {
+  if(page==='studio'&&!isR2(target)) {
     switchPage('drive')
     return
   }
   studio.select(page==='studio',first,target)
-  sensors.select(page==='sensors',first)
+
   renderFleet()
   $('depotControls').hidden=!depot()
   $('spheroControls').hidden=$('aim').hidden=depot()
@@ -404,7 +405,7 @@ function help() {
     <h3>Group control</h3><p>Droid Depot All appears after two Depot droids are connected and configured. Drive and sounds apply to the whole group. Choose one droid for Galaxy’s Edge modes.</p>
     <h3>Galaxy’s Edge</h3><p>Locations plays a single reaction. Sound tour cycles through six locations. Conversation plays a call and reply between two connected Depot droids. Clips can move your droid, so keep the area clear.</p>
     ${native.bridge?'<p>Droid beacon broadcasts a visiting personality to nearby droids. Leave them awake and disconnected.</p>':''}
-    <p>Choose an individual R2-D2 or R2-Q5 and open Sensors to see orientation, acceleration and rotation. Zero yaw changes only the display.</p>
+    <p>Choose an individual R2-D2 or R2-Q5 and open Studio → Sensors to see orientation, acceleration and rotation. Zero yaw changes only the display.</p>
     <p>Routes, Patrol, Interact, Cinema, Explore and firmware checks are available when you select a Sphero droid.</p>`)
   modal('Using Droid Pub',`<h3>Connect and aim</h3>
     <p>Enable Bluetooth. ${native.browser?'Use Choose droid to grant access, then press Connect. Keep this tab visible.':''} Place each unplugged droid on clear, level flooring away from stairs. Choose Connect, then select the advertised name. For multiple R2-D2s, connect each separately and select its named tile. Sphero All appears when two or more Sphero droids are connected and controls them together. Aim each separately and leave space between them.</p>
@@ -414,18 +415,9 @@ function help() {
     <p>Some reactions travel. Supervise automatic modes. Bluetooth stops are best effort and cannot reach a disconnected robot. Routes are timed and may drift.</p>
     <p>R2 units play onboard audio. BB-8 and BB-9E recordings play on this device. Open Sounds to adjust their volume or try a clip without connecting. BB-8 uses custom lights and turns. BB-9E uses its own animations. Dance and Panic are custom routines. Cinema uses your local movie and cues. Explore uses an original virtual ship.</p>
     <p>Select a Droid Depot tile for Galaxy’s Edge locations, sound tours and conversations.</p>
-    <small>Independent remote for Sphero and Droid Depot · v1.9.0 · Galaxy’s Edge features inspired by Ruthsarian’s Droid Toolbox</small>`)
+    <small>Independent remote for Sphero and Droid Depot · ${appVersion ? `v${appVersion} \u00b7 ` : ""}Galaxy’s Edge features inspired by Ruthsarian’s Droid Toolbox</small>`)
 }
-function openHelp(){
-  help()
-  const browse=document.createElement('button')
-  browse.id='artLibrary'
-  browse.className='ghost'
-  browse.textContent='Browse Sphero icons'
-  browse.onclick=()=>showLibrary($,modal,openHelp)
-  $('content').append(browse)
-}
-$('help').onclick=openHelp
+$('help').onclick=help
 function renderModes(){
   const nav=$('modes'),family=depotAll()?'Droid Depot group':depot()?'Droid Depot':'Sphero'
   const layout=depot()?family:target
@@ -433,7 +425,7 @@ function renderModes(){
   nav.dataset.layout=layout
   nav.setAttribute('aria-label',family+' modes')
   const entries=depotAll()?{drive:'Drive'}:depot()?park.menu:{drive:'Drive',routes:'Routes',patrol:'Patrol',interact:'Interact',cinema:'Cinema',explore:'Explore'}
-  if(isR2(target))Object.assign(entries,{sensors:'Sensors',studio:'Studio'})
+  if(isR2(target))Object.assign(entries,{studio:'Studio'})
   nav.innerHTML=Object.entries(entries).map(([id,label])=>
     `<button data-page="${id}" ${depot()&&id!=='drive'?'aria-haspopup="dialog"':''}>${modeIcon(target,id,icon)}${label}</button>`).join('')
   for(const el of all('[data-page]',nav))el.onclick=()=>{
@@ -636,7 +628,7 @@ function fire(id,raw=false) {
 }
 function quickSound(category) {
   if(!round()&&!need())return
-  const local=bbModels()
+  const local=bb.ready?bbModels():[]
   for(const model of local)bb.category(model,category)
   const sent=forR2().map(r=>r.playClip(sounds[r.model][category],category))
   if(!sent.length&&!bb.volume)return toast('Raise the BB volume to hear this clip.')
@@ -668,6 +660,18 @@ function effects() {
   if(tab==='Sounds') {
     const local=localOnly()
     $('quick').dataset.local=String(local)
+    if(local&&!bb.ready){
+      $('library').hidden=true
+      $('quick').innerHTML='<p>BB sounds play on this device. Choose BB-sounds.json once to enable the original recordings.</p><input id="bbPack" type="file" accept=".json,application/json" hidden><button class="primary" id="loadBB">Load BB sounds</button>'
+      $('loadBB').onclick=()=>$('bbPack').click()
+      $('bbPack').onchange=async e=>{
+        const file=e.target.files[0]
+        if(!file)return
+        try{await bb.load(file);effects()}
+        catch{e.target.value='';toast('Choose a valid BB-sounds.json file.')}
+      }
+      return
+    }
     if(local){
       $('volume').setAttribute('aria-label','BB volume on this device')
       $('quick').insertAdjacentHTML('beforeend','<small>Plays on this device</small>')
@@ -719,6 +723,8 @@ function effects() {
   }
 }
 $('effectTabs').onclick=e=>{if(e.target.dataset.tab){tab=e.target.dataset.tab;effects()}}
+// Resume inside the user gesture, before a BB-9E sends its delayed sound cue.
+document.addEventListener('click',()=>{if(bbModels().length)bb.unlock()},true)
 document.addEventListener('click',e=>{
   const button=e.target.closest('[data-reaction],[data-sound],[data-file],[data-gb],[data-oval]')
   if(!button)return
@@ -752,7 +758,7 @@ $('library').onclick=()=>{
   } else if(tab==='Sounds'){
     const bank=target==='both'?forR2()[0]?.model??bbModels()[0]:target
     const banks=localOnly()?{}:{D2:'R2-D2 sounds',Q5:'R2-Q5 sounds'}
-    if(bbModels().length){
+    if(bb.ready&&bbModels().length){
       for(const model of ['BB','GB'])banks[model]=models[model]+' · This device'
     }
     modal(localOnly()?'BB recordings':target==='both'?'Droid sounds':'Onboard sounds','<div class="row"><select id="bank" aria-label="Sound bank">'+choice(banks,bank)+'</select><button id="quiet">Stop sound</button></div><div class="stack" id="files"></div>',true)
@@ -827,3 +833,4 @@ window.addEventListener('keyup',e=>{
   if(keys.delete(key)&&movement.includes(key))steer()
 })
 choose('D2')
+bb.restore().then(()=>{if(bb.ready&&$('bbPack'))effects()})

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 
 // Mount at the same subpath as Pages. Never open a real Bluetooth chooser.
 const root=resolve('app')
-const types={'.mp3':'audio/mpeg','.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon'}
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon'}
 const server=createServer(async(req,res)=>{
   try {
     const url=new URL(req.url,'http://localhost')
@@ -69,17 +69,6 @@ try {
     assert.match(await page.locator('#content').innerText(),/Keyboard shortcuts/i)
     assert.equal(await page.locator('#content > :first-child').innerText(),'Connect and aim')
     assert.ok(await page.locator('#modal').evaluate(d=>d.scrollWidth<=d.clientWidth+1))
-    await page.click('#artLibrary')
-    const artwork=page.locator('#artResults img')
-    assert.equal(await artwork.count(),194)
-    await artwork.evaluateAll(images=>Promise.all(images.map(i=>{i.loading='eager';return i.decode()})))
-    assert.equal(await artwork.evaluateAll(images=>new Set(images.map(i=>i.src)).size),194)
-    assert.ok(await page.locator('#modal').evaluate(d=>d.scrollWidth<=d.clientWidth+1))
-    await page.selectOption('#artGroup','Driving')
-    await page.fill('#artSearch','boost')
-    assert.equal(await artwork.count(),3)
-    await page.click('#backHelp')
-    assert.ok(await page.locator('#artLibrary').isVisible())
     await page.click('#close')
     assert.equal(await page.locator('html').evaluate(el=>getComputedStyle(el).colorScheme),'dark')
     const checkMenuOrder=async()=>{
@@ -206,13 +195,14 @@ try {
     await page.locator('#devices').waitFor({state:'attached'})
     await page.click('#close')
     await page.click('[data-target="D2"]')
-    assert.deepEqual(await modeIds(),['drive','routes','patrol','interact','cinema','explore','sensors','studio'])
+    assert.deepEqual(await modeIds(),['drive','routes','patrol','interact','cinema','explore','studio'])
     assert.ok(await page.locator('#fwOpen').isVisible())
     for(const mode of await page.locator('#modes button').all()){
       await mode.click()
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),await mode.innerText())
     }
     const ship=page.locator('#ship')
+    await page.click('[data-tool="sensors"]')
     assert.equal(await page.locator('#sensorToggle').innerText(),'Connect')
     assert.equal(await page.locator('#accel b').first().innerText(),'—')
     await page.click('[data-target="BB"]')
@@ -323,7 +313,8 @@ try {
     const modeIcons=()=>desktop.locator('#modes img').evaluateAll(images=>images.map(img=>img.getAttribute('src')))
     const r2Icons=await modeIcons()
     assert.equal(r2Icons.length,6)
-    await desktop.click('[data-page="sensors"]')
+    await desktop.click('[data-page="studio"]')
+    await desktop.click('[data-tool="sensors"]')
     await desktop.locator('#sensorState.receiving').waitFor()
     await desktop.waitForFunction(()=>document.querySelector('.angles b:last-of-type').innerText!=='—')
     assert.equal(await desktop.locator('#sensorName').innerText(),'D2-TWO')
@@ -480,28 +471,53 @@ try {
     await desktop.waitForFunction(()=>window.r2Sounds.some(([id,clip,mode])=>id==='Q5'&&clip===3929&&mode===1))
     assert.equal(await desktop.locator('#content [data-audio-status]').count(),0)
     await desktop.click('#close')
-    await desktop.evaluate(()=>{
-      const Original=window.Audio
-      window.Audio=class extends Original{
-        constructor(src){super(src);this.muted=true;window.lastClip=this}
-      }
+    await desktop.click('[data-target="BB"]')
+    assert.equal(await desktop.locator('#effectTabs .active').getAttribute('data-tab'),'Sounds')
+    assert.ok(await desktop.locator('#loadBB').isVisible())
+    await desktop.setInputFiles('#bbPack',{name:'bad.json',mimeType:'application/json',buffer:Buffer.from('{}')})
+    await desktop.getByText('Choose a valid BB-sounds.json file.').waitFor()
+    console.log('PASS',viewport.width,'px: equal R2 sound panels, Q5 onboard sounds and BB pack prompt')
+    // Recorded assets are local, so CI can also run without an Android archive.
+    const pack=await readFile('.build/bb-voice/BB-sounds.json').catch(error=>{
+      if(error.code!=='ENOENT')throw error
     })
-    for(const [model,count] of [['BB',245],['GB',33]]){
-      await desktop.click('[data-target="'+model+'"]')
-      await desktop.click('[data-sound="Hey"]')
-      await desktop.waitForFunction(()=>window.lastClip?.currentTime>0&&!window.lastClip.paused)
-      await desktop.click('#silence')
-      assert.ok(await desktop.evaluate(()=>window.lastClip.paused))
-      await desktop.click('#library')
-      assert.equal(await desktop.locator('[data-recording]').count(),count)
-      await desktop.selectOption('#bbFilter','Hey')
-      assert.equal(await desktop.locator('[data-recording]').count(),model==='BB'?13:2)
-      await desktop.locator('[data-recording]').first().click()
-      await desktop.waitForFunction(()=>window.lastClip.currentTime>0&&!window.lastClip.paused)
-      await desktop.click('#quiet')
-      await desktop.click('#close')
+    if(pack){
+      await desktop.evaluate(()=>{
+        window.played=[]
+        const start=AudioBufferSourceNode.prototype.start
+        AudioBufferSourceNode.prototype.start=function(){
+          window.played.push(this.buffer.length)
+          this.disconnect()
+          return start.call(this)
+        }
+      })
+      await desktop.setInputFiles('#bbPack',{name:'BB-sounds.json',mimeType:'application/json',buffer:pack})
+      const before=await desktop.evaluate(()=>window.r2Sounds.length)
+      for(const [model,count] of [['BB',245],['GB',33]]){
+        await desktop.click('[data-target="'+model+'"]')
+        await desktop.click('[data-sound="Hey"]')
+        await desktop.waitForFunction(()=>window.played.length===1)
+        await desktop.click('#silence')
+        await desktop.click('#library')
+        assert.equal(await desktop.locator('[data-recording]').count(),count)
+        await desktop.selectOption('#bbFilter','Hey')
+        assert.equal(await desktop.locator('[data-recording]').count(),model==='BB'?13:2)
+        assert.ok(await desktop.locator('#modal').evaluate(d=>d.scrollWidth<=d.clientWidth+1))
+        await desktop.locator('[data-recording]').first().click()
+        await desktop.waitForFunction(()=>window.played.length===2)
+        await desktop.click('#quiet')
+        await desktop.click('#close')
+        assert.ok(await desktop.evaluate(()=>window.played.every(n=>n>0)))
+        await desktop.evaluate(()=>window.played=[])
+      }
+      assert.equal(await desktop.evaluate(()=>window.r2Sounds.length),before)
+      await desktop.reload()
+      await desktop.click('[data-target="BB"]')
+      await desktop.click('[data-tab="Sounds"]')
+      await desktop.locator('#volume').waitFor()
+      assert.equal(await desktop.locator('#loadBB').count(),0)
+      console.log('PASS',viewport.width,'px: BB recordings, local playback, stop, library and persistent import')
     }
-    console.log('PASS',viewport.width,'px: BB playback, sound libraries and stop')
     await desktop.close()
   }
 } finally {

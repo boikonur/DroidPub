@@ -1,8 +1,8 @@
-import {recoverTrophy} from './studio-control.js'
 import {cmd, frame, Decoder, errors, number16, floats, degrees, batteryLabels} from './protocol.js'
 import {v1frame, V1Decoder} from './legacy.js'
 import {isR2,toGB} from './models.js'
 import {names} from './tracks.js'
+import {recoverTrophy} from './studio-control.js'
 
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 const packetKey=(d,c,s)=>[d,c,s].join('/')
@@ -24,11 +24,8 @@ export class Robot {
   waddling=false
   waddleStop=null
   volume=128
-  audioCount=0
-  audioState=''
   lastClip=new Map()
   audioLockedUntil=0
-  audioMode=1
   powerState=''
   voltageState=''
   get battery(){
@@ -106,10 +103,10 @@ export class Robot {
     const id=options[Math.floor(Math.random()*options.length)]
     this.lastClip.set(category,id)
     if(!q5){this.send(cmd.sound(id));return true}
-    // Busy clips are skipped by the firmware. Never replay a missing ACK.
+    // Q5 mode 1 only plays when idle. Never replay a missing ACK.
     this.audioWaiting=true
     this.audioLockedUntil=performance.now()+500
-    this.send(cmd.sound(id,this.audioMode),{key:'sound',ack:true})
+    this.send(cmd.sound(id,1),{key:'sound',ack:true})
       .catch(e=>{if(!this.closed)this.report('error',this,e.message)})
       .finally(()=>{this.audioWaiting=false})
     return true
@@ -162,16 +159,7 @@ export class Robot {
       }
       if(this.legacy) this.decoder.track(command,seq)
       const key=packetKey(command[0],command[1],seq)
-      const audio=this.model==='Q5' && command[0]===26 && command[1]===7
-      const ticket=audio?++this.audioCount:0
-      const audioStatus=status=>{
-        if(!ticket||ticket!==this.audioCount||this.closed)return
-        this.audioState='Q5 · Play #'+ticket+' · Clip '+number16(command.slice(2))+' · '+status
-        this.report('audio',this)
-      }
-      audioStatus('Sending')
       const finishError=message=>{
-        audioStatus(message)
         if (opts.ack) reject(Error(message))
         else {
           resolve(false)
@@ -184,7 +172,7 @@ export class Robot {
         if (opts.key===motionKey && this.moving && performance.now()-(this.lastDriveReply||0)>1350)
           this.report('halt',this,'No drive acknowledgment. Stopping.')
       },opts.timeout??(opts.ack?3500:1500))
-      this.pending.set(key,{resolve,finishError,opts,timer,audioStatus})
+      this.pending.set(key,{resolve,finishError,opts,timer})
       this.nextWrite=performance.now()+120
       try {
         await this.transport.call('write',{id:this.id,packet,fallback,clear:!!opts.clear,duration:opts.duration})
@@ -237,7 +225,6 @@ export class Robot {
           continue
         }
         if(job.opts.key===motionKey) this.lastDriveReply=performance.now()
-        job.audioStatus('Acknowledged')
         job.opts.onReply?.()
         if(job.opts.ack) job.resolve(job.opts.readData?data:job.opts.legState?data[0]:true)
       }

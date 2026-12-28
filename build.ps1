@@ -1,4 +1,9 @@
-param([switch]$ScanOnly, [switch]$TestUI)
+[CmdletBinding(DefaultParameterSetName='Dev')]
+param(
+    [Parameter(ParameterSetName='Scan')][switch]$ScanOnly,
+    [Parameter(ParameterSetName='Test')][switch]$TestUI,
+    [Parameter(ParameterSetName='Release')][switch]$Release
+)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $framework = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
@@ -15,6 +20,23 @@ if ($ScanOnly) {
     if ($LASTEXITCODE) {throw 'Status check compilation failed'}
     return
 }
+$appVersion = (Get-Content "$PSScriptRoot\package.json" -Raw | ConvertFrom-Json).version
+$displayVersion = if ($Release) { $appVersion } else { "$appVersion-dev.$([DateTime]::UtcNow.ToString('yyyyMMddHHmmss'))" }
+$metadata = @"
+[assembly: System.Reflection.AssemblyFileVersion("$appVersion.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("$displayVersion")]
+"@
+[IO.File]::WriteAllText("$build\Version.cs", $metadata)
+$dir = if ($TestUI) {
+    "$build\preview"
+} elseif ($Release) {
+    "$PSScriptRoot\dist\DroidPub-$appVersion"
+} else {
+    "$PSScriptRoot\dist\dev"
+}
+if (Get-Process -Name DroidPub -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq "$dir\DroidPub.exe" }) {
+    throw "Close $dir\DroidPub.exe before rebuilding it. No app files have been updated."
+}
 $version = '1.0.4402.50'
 $file = "$build\WebView2.zip"
 if (!(Test-Path $file)) {
@@ -23,7 +45,6 @@ if (!(Test-Path $file)) {
 if ((Get-FileHash $file -Algorithm SHA256).Hash -ne 'CE932A5FC2E49A050839434EEC3D31F8FF0B7CB8E2FFCC79CB541B256F4B1F2B') {throw 'Invalid WebView2 download'}
 $wv = "$build\WebView2"
 Expand-Archive $file -DestinationPath $wv -Force
-$dir = if ($TestUI) { "$build\preview" } else { "$PSScriptRoot\dist\DroidPub-1.9.0" }
 New-Item -ItemType Directory -Force $dir,"$dir\app" | Out-Null
 foreach ($component in 'Core','WinForms') {
     $lib = "Microsoft.Web.WebView2.$component.dll"
@@ -34,6 +55,17 @@ Copy-Item "$wv\runtimes\win-x64\native\WebView2Loader.dll" $dir -Force
 Copy-Item "$wv\LICENSE.txt" "$dir\WebView2-license.txt"
 Copy-Item "$wv\NOTICE.txt" "$dir\WebView2-notice.txt"
 Copy-Item app\* "$dir\app" -Force -Recurse
+$html = "$dir\app\index.html"
+[IO.File]::WriteAllText($html, [IO.File]::ReadAllText($html).Replace('__APP_VERSION__', $displayVersion))
+# Keep the user's Android effects out of published packages.
+$voices = "$build\bb-voice\BB-sounds.json"
+if (!$Release -and (Test-Path -LiteralPath $voices)) {
+    $json = [IO.File]::ReadAllText($voices)
+    $quoted = ConvertTo-Json -InputObject $json -Compress
+    [IO.File]::WriteAllText("$dir\app\bb-recordings.js", "export default JSON.parse($quoted)")
+    Copy-Item -LiteralPath $voices -Destination "$dir\BB-sounds.json" -Force
+}
+Get-ChildItem docs\R2-* -File | Copy-Item -Destination $dir -Force
 Copy-Item docs\*.txt $dir -Force
 Copy-Item docs\BB8-archive.csv $dir -Force
 Copy-Item docs\Droid-firmware-sources.* $dir -Force
@@ -48,10 +80,10 @@ if ($TestUI) {
     Copy-Item tests\loss.js "$dir\mock.js" -Force
     (Get-Content tests\simulator.js -Raw).Replace('../app/', './') | Set-Content "$dir\app\simulator.js" -Encoding UTF8
 }
-Copy-Item "$PSScriptRoot\app\droiddeck.ico" "$build\app.ico" -Force
+& "$PSScriptRoot\windows\Icon.ps1" -Path "$build\app.ico"
 Copy-Item "$build\app.ico" "$dir\app\droiddeck.ico" -Force
 $options += "/win32icon:$build\app.ico"
-& $compiler @options @references windows\Bluetooth.cs windows\Desktop.cs windows\StartupChart.cs
+& $compiler @options @references "$build\Version.cs" windows\Bluetooth.cs windows\Desktop.cs windows\StartupChart.cs
 if ($LASTEXITCODE) { throw 'Droid Pub compilation failed' }
-if (!$TestUI) { Compress-Archive -Path $dir -DestinationPath dist\DroidPub-1.9.0-Windows-x64.zip -Force }
-Write-Host "Built $dir\DroidPub.exe"
+if ($Release) { Compress-Archive -Path $dir -DestinationPath "$dir-Windows-x64.zip" -Force }
+Write-Host "Built $displayVersion at $dir\DroidPub.exe"

@@ -1,0 +1,29 @@
+name: Publish Windows release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - name: Validate release version
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($env:GITHUB_REF_NAME -ne "v$version") { throw 'Tag differs from package version' }
+      - run: npm test
+      - run: ./build.ps1 -Release
+      - name: Publish Windows ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $zip = Get-Item dist/DroidPub-*-Windows-x64.zip
+          gh release create $env:GITHUB_REF_NAME $zip.FullName --verify-tag --title "Droid Pub $($env:GITHUB_REF_NAME.TrimStart('v'))" --generate-notes
