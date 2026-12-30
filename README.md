@@ -6,6 +6,8 @@ Droid Pub is a Bluetooth remote for custom **Droid Depot** droids from Galaxy’
 
 [![Validate and deploy](https://github.com/boikonur/DroidPub/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/boikonur/DroidPub/actions/workflows/pages.yml)
 
+![Droid Pub’s Drive tab with R2-Q5 selected, showing the driving pad, dome and stance controls, and reactions](docs/DroidPub-drive.png)
+
 ## Connect your droid
 
 Open the app in Chrome or Edge on Windows, or Chrome on Android. The iPhone adapter is still a prototype.
